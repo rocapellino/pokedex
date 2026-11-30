@@ -713,6 +713,12 @@ test('🔒 AUD-CI-PUBDAG-002: publish espera vía publish-gate a Infra CI y Fron
   const gateScript = scriptsOf(gate.steps ?? []).join('\n');
   assert.match(gateScript, /⚙️ Infra CI \//, 'publish-gate debe vigilar Infra CI');
   assert.match(gateScript, /🌐 Frontend Web CI \//, 'publish-gate debe vigilar Frontend Web CI');
+  assert.doesNotMatch(gateScript, /gh api[^\n]*--slurp[^\n]*--jq/, 'gh api no soporta combinar --slurp con --jq');
+  assert.match(
+    gateScript,
+    /gh api[^\n]*--slurp[^\n]*\|\s*jq/,
+    'publish-gate debe encadenar gh api --paginate --slurp con | jq',
+  );
 
   const publishJob = ci.jobs.publish;
   const needs: string[] = Array.isArray(publishJob.needs) ? publishJob.needs : [publishJob.needs];
