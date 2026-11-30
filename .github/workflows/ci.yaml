@@ -521,7 +521,7 @@ jobs:
           REQUIRED_PREFIXES=("⚙️ Infra CI /" "🌐 Frontend Web CI /")
           MAX_ATTEMPTS=90
           for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
-            JOBS_JSON=$(gh api --paginate --slurp "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --jq '[.[].jobs[]]')
+            JOBS_JSON=$(gh api --paginate --slurp "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" | jq '[.[].jobs[]]')
             PENDING=0
             FAILED=""
             for prefix in "${REQUIRED_PREFIXES[@]}"; do
