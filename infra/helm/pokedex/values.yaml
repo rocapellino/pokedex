@@ -14,7 +14,7 @@ api:
   replicaCount: 1
   image:
     repository: pokedex-api
-    tag: "1.9.5"
+    tag: ""
     digest: ""
     pullPolicy: IfNotPresent
   port: 3000
@@ -73,7 +73,7 @@ web:
   replicaCount: 1
   image:
     repository: pokedex-web
-    tag: "1.9.5"
+    tag: ""
     digest: ""
     pullPolicy: IfNotPresent
   port: 8080
