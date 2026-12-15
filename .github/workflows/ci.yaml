@@ -731,11 +731,11 @@ jobs:
         run: |
           echo "Verificando firma criptográfica de imagen Docker..."
           cosign verify "${IMAGE_REF}@${IMAGE_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "Verificando atestación criptográfica de SBOM CycloneDX..."
           cosign verify-attestation --type cyclonedx "${IMAGE_REF}@${IMAGE_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "✅ Firma de imagen y Atestación de SBOM verificadas criptográficamente con éxito."
 
@@ -745,7 +745,7 @@ jobs:
           CHART_DIGEST: ${{ steps.helm-push.outputs.chart_digest }}
         run: |
           cosign verify "${REGISTRY}/${GITHUB_REPOSITORY_OWNER}/charts/pokedex@${CHART_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "✅ Firma de Helm Chart verificada criptográficamente con éxito."
 
