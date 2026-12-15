@@ -23,6 +23,9 @@ metadata:
     app: redis
 spec:
   replicas: {{ .Values.redis.replicaCount }}
+  # PVC ReadWriteOnce requiere Recreate para evitar Multi-Attach en clústeres multi-nodo (AUD-INF-VALUES-002).
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: redis

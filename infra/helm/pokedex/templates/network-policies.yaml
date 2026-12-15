@@ -376,44 +376,5 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.postgresql.port }}
-{{- if and .Values.backup .Values.backup.enabled (not (and .Values.ciliumNetworkPolicy .Values.ciliumNetworkPolicy.enabled)) }}
----
-# Réplica Off-site Google Drive (AUD-INF-EGRESS-001): egress HTTPS acotado bloqueando IMDS en entornos sin Cilium.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: {{ include "pokedex.fullname" . }}-allow-backup-gdrive-egress
-  labels:
-    {{- include "pokedex.labels" . | nindent 4 }}
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/component: backup-gdrive
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 169.254.169.254/32
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-              - 127.0.0.0/8
-      ports:
-        - protocol: TCP
-          port: 443
-{{- end }}
 {{- end }}
 {{- end }}
