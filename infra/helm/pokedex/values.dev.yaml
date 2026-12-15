@@ -80,9 +80,6 @@ monitoring:
   serviceMonitor:
     enabled: false
 
-hpa:
-  enabled: false
-
 reloader:
   enabled: false
 

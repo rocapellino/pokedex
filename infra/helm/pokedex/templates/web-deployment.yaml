@@ -7,8 +7,13 @@ metadata:
     app.kubernetes.io/component: web
   annotations:
     argocd.argoproj.io/sync-wave: "3"
+  {{- $reloaderEnabled := and .Values.reloader .Values.reloader.enabled }}
   {{- with .Values.web.deploymentAnnotations }}
-    {{- toYaml . | nindent 4 }}
+    {{- range $k, $v := . }}
+      {{- if and (ne $v nil) (or $reloaderEnabled (not (hasPrefix "reloader.stakater.com/" $k))) }}
+    {{ $k }}: {{ $v | toString | quote }}
+      {{- end }}
+    {{- end }}
   {{- end }}
 spec:
   {{- if not (and .Values.web.autoscaling .Values.web.autoscaling.enabled) }}

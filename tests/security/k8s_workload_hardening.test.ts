@@ -560,3 +560,38 @@ test('🏷️ Kubernetes Taxonomy: Namespace único canónico pokemon-app y segr
     'ADR-030: setup_vault.yaml no debe crear el rol de la prod Proxmox retirada',
   );
 });
+
+test('🛡️ AUD-INF-RELOADER-001: Deployment solo emite reloader.stakater.com/auto cuando reloader.enabled es true', () => {
+  for (const [profileName, files] of [
+    ['base', PROFILES.base],
+    ['dev', PROFILES.dev],
+    ['preprod', PROFILES.preprod],
+  ] as const) {
+    const docs = renderChart(files);
+    for (const name of ['pokemon-api', 'pokedex-web']) {
+      const deploy = docs.find((d) => d.kind === 'Deployment' && d.metadata.name === name);
+      assert.ok(deploy, `[${profileName}] Deployment/${name} debe renderizarse`);
+      assert.equal(
+        deploy.metadata.annotations?.['reloader.stakater.com/auto'],
+        undefined,
+        `[${profileName}] Deployment/${name} no debe emitir reloader.stakater.com/auto con reloader.enabled: false`,
+      );
+    }
+  }
+
+  for (const [profileName, files] of [
+    ['prod', PROFILES.prod],
+    ['cloud', PROFILES.cloud],
+  ] as const) {
+    const docs = renderChart(files);
+    for (const name of ['pokemon-api', 'pokedex-web']) {
+      const deploy = docs.find((d) => d.kind === 'Deployment' && d.metadata.name === name);
+      assert.ok(deploy, `[${profileName}] Deployment/${name} debe renderizarse`);
+      assert.equal(
+        deploy.metadata.annotations?.['reloader.stakater.com/auto'],
+        'true',
+        `[${profileName}] Deployment/${name} debe emitir reloader.stakater.com/auto: "true" con reloader.enabled: true`,
+      );
+    }
+  }
+});
