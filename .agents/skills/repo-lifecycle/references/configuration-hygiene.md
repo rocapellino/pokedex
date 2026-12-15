@@ -84,7 +84,7 @@ Cada hallazgo o regla evaluada se clasifica en uno de los siguientes estados:
 
 > [!NOTE]
 > Esta taxonomía es **exclusiva del dominio `.*ignore`**. No debe aplicarse a otros
-> dominios. El registro completo de vocabularios vive en
+> dominios. El registro completo de vocabularios vive en [`_shared/state-model.md`](../../_shared/state-model.md) §3.
 
 ## 6. Modelo de Evidencia Estructurada
 
@@ -126,5 +126,3 @@ por dominio (`.dockerignore` → regla `docker`, `.markdownlintignore` → regla
 `documentation`). Ante un patrón no clasificado aplica la política **fail-closed** y se
 despacha Full CI. La matriz completa está en
 [`_shared/change-impact-matrix.md`](../../_shared/change-impact-matrix.md) §4.
-
-> [`_shared/state-model.md`](../../_shared/state-model.md) §3.
