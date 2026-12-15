@@ -3,5 +3,5 @@ nodejs 24.22.1
 opentofu 1.13.11
 # renovate: datasource=github-releases depName=helm/helm extractVersion=^v(?<version>.+)$
 helm 3.22.2
-kubectl 1.30.0
+kubectl 1.36.4
 ansible-core 2.17.7

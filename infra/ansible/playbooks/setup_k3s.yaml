@@ -9,17 +9,17 @@
 # - --flannel-backend=none     : Delega el CNI a Cilium eBPF
 # - --disable-network-policy  : Delega NetworkPolicies a Cilium / CiliumNetworkPolicy
 # - --disable servicelb        : Desactiva Klipper LB (evita conflictos de IP pública)
-# - --disable local-storage    : Desactiva local-path-provisioner predeterminado
 # - --write-kubeconfig-mode 644: Permite lectura controlada para automatización local
+# Nota: se conserva local-storage (local-path) activo como StorageClass por defecto en LXC 800 (proxmox-preprod).
 # ==============================================================================
 - name: Aprovisionar Runtime Kubernetes K3s y CNI Cilium
   hosts: k8s_control_plane
   become: true
   vars:
-    k3s_version: "v1.31.2+k3s1"
+    k3s_version: "v1.36.4+k3s1"
     cilium_version: "1.16.1"
     cni_provider: "{{ cni_provider | default('cilium') }}"
-    k3s_install_exec: "{{ '--flannel-backend=none --disable-network-policy --disable servicelb --disable local-storage --write-kubeconfig-mode 644' if (cni_provider | default('cilium')) == 'cilium' else '--write-kubeconfig-mode 644' }}"
+    k3s_install_exec: "{{ '--flannel-backend=none --disable-network-policy --disable servicelb --write-kubeconfig-mode 644' if (cni_provider | default('cilium')) == 'cilium' else '--write-kubeconfig-mode 644' }}"
     cilium_namespace: "kube-system"
     cilium_operator_replicas: 1
     cilium_hubble_enabled: false
