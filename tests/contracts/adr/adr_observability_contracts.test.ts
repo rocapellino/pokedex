@@ -216,3 +216,41 @@ test('🛡️ Observabilidad Distribuida: ADR-018 formaliza OpenTelemetry, W3C T
   );
   assertDocsPortalLinksAdrIndex(docsReadmeContent);
 });
+
+test('🛡️ Infra Hygiene: ServiceMonitor único, sin políticas huérfanas backup-gdrive, Redis Recreate y Alloy user (AUD-INF-METRICS-002 / NETPOL-001 / VALUES-002)', () => {
+  const apiTpl = fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/templates/api-deployment.yaml'), 'utf-8');
+  const smTpl = fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/templates/servicemonitor.yaml'), 'utf-8');
+  const netpolTpl = fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/templates/network-policies.yaml'), 'utf-8');
+  const ciliumTpl = fs.readFileSync(
+    path.join(ROOT_DIR, 'infra/helm/pokedex/templates/cilium-network-policies.yaml'),
+    'utf-8',
+  );
+  const redisTpl = fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/templates/redis-deployment.yaml'), 'utf-8');
+  const composeDev = fs.readFileSync(path.join(ROOT_DIR, 'docker-compose.dev.yaml'), 'utf-8');
+
+  const scrapeLabelMatches = apiTpl.match(/monitoring\.pokedex\.io\/scrape:\s*"true"/g) ?? [];
+  assert.equal(scrapeLabelMatches.length, 1, 'Solo pokemon-api-svc debe portar monitoring.pokedex.io/scrape: "true"');
+  assert.ok(
+    smTpl.includes('monitoring.pokedex.io/scrape: "true"'),
+    'ServiceMonitor debe filtrar por monitoring.pokedex.io/scrape: "true"',
+  );
+
+  assert.ok(
+    !netpolTpl.includes('backup-gdrive'),
+    'network-policies.yaml no debe contener políticas huérfanas backup-gdrive',
+  );
+  assert.ok(
+    !ciliumTpl.includes('backup-gdrive'),
+    'cilium-network-policies.yaml no debe contener políticas huérfanas backup-gdrive',
+  );
+
+  assert.match(
+    redisTpl,
+    /strategy:\s*\r?\n\s+type:\s*Recreate/,
+    'redis-deployment.yaml debe declarar strategy.type: Recreate para PVC RWO',
+  );
+  assert.ok(
+    composeDev.includes('${POSTGRES_USER:-pokedex_app}') && !composeDev.includes('${POSTGRES_USER:-postgres}'),
+    'docker-compose.dev.yaml debe usar ${POSTGRES_USER:-pokedex_app} en POSTGRES_DATA_SOURCE_NAME',
+  );
+});

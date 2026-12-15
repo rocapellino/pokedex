@@ -5,6 +5,7 @@ metadata:
   labels:
     {{- include "pokedex.labels" . | nindent 4 }}
     app: pokemon-api
+    monitoring.pokedex.io/scrape: "true"
 spec:
   type: {{ .Values.api.service.type }}
   ports:
@@ -55,6 +56,7 @@ spec:
   template:
     metadata:
       labels:
+        {{- include "pokedex.selectorLabels" . | nindent 8 }}
         app: pokemon-api
         app.kubernetes.io/component: api
       annotations:

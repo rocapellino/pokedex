@@ -724,3 +724,43 @@ test('🔒 AUD-CI-PUBDAG-002: publish espera vía publish-gate a Infra CI y Fron
   const needs: string[] = Array.isArray(publishJob.needs) ? publishJob.needs : [publishJob.needs];
   assert.ok(needs.includes('publish-gate'), 'publish debe depender de publish-gate');
 });
+
+test('🔐 AUD-CI-COSIGN-001: cosign verify en ci.yaml exige la identidad OIDC exacta del workflow en main', () => {
+  const ci = workflow('ci.yaml');
+  const publishScripts = scriptsOf(ci.jobs.publish.steps ?? []).join('\n');
+  const expectedIdentity =
+    '--certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main"';
+
+  assert.doesNotMatch(
+    publishScripts,
+    /--certificate-identity-regexp/,
+    'ci.yaml no debe usar --certificate-identity-regexp sin anclaje al verificar firmas o atestaciones Cosign',
+  );
+
+  const matches = publishScripts.match(/--certificate-identity="[^"]+"/g) ?? [];
+  assert.equal(
+    matches.length,
+    3,
+    `Se esperaban 3 verificaciones Cosign con identidad exacta en publish (actual: ${matches.length})`,
+  );
+  for (const flag of matches) {
+    assert.equal(flag, expectedIdentity);
+  }
+});
+
+test('⚙️ AUD-CI-PIPE-002: governance-ruleset-parity fija Node 24 y release-tag protege npm version con --ignore-scripts', () => {
+  const parity = workflow('governance-ruleset-parity.yaml');
+  const paritySteps = parity.jobs['ruleset-parity'].steps ?? [];
+  assert.ok(
+    paritySteps.some((s: { uses?: string }) => usesAction(s, 'actions/setup-node')),
+    'governance-ruleset-parity.yaml debe fijar actions/setup-node',
+  );
+
+  const release = workflow('release-tag.yaml');
+  const releaseScripts = scriptsOf(release.jobs['auto-tag-and-release'].steps ?? []).join('\n');
+  assert.match(
+    releaseScripts,
+    /npm version "\$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts/,
+    'release-tag.yaml debe ejecutar npm version con --ignore-scripts',
+  );
+});

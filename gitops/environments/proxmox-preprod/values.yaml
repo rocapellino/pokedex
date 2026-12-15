@@ -155,6 +155,10 @@ pgbouncer:
 reloader:
   enabled: false
 
+# En LXC 800 api y web corren con replicaCount: 1; minAvailable: 1 bloquearía kubectl drain (AUD-INF-PDB-001).
+podDisruptionBudget:
+  enabled: false
+
 externalSecrets:
   enabled: true
   refreshInterval: "1h"

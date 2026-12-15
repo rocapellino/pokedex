@@ -803,6 +803,31 @@
       "description": "Valida vínculos internos, anclas, sintaxis y consistencia de navegación en el portal documental."
     },
     {
+      "path": "tests/contracts/governance/eso_feature_parity.test.ts",
+      "suite": "contracts",
+      "type": "Contract / GitOps",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "GitOps / Paridad ExternalSecrets y Capacidades",
+      "targetArtifacts": [
+        "infra/helm/pokedex/values.yaml",
+        "infra/helm/pokedex/values.prod.yaml",
+        "gitops/environments/cloud/values.yaml",
+        "gitops/environments/proxmox-preprod/values.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que todo entorno con ExternalSecrets habilitado sincronice gdriveToken y metricsToken cuando backup.gdrive o ServiceMonitor están activos."
+    },
+    {
       "path": "tests/contracts/governance/ignore_hygiene.test.ts",
       "suite": "contracts",
       "type": "Contract / Hygiene",
@@ -873,6 +898,31 @@
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
       "description": "Verifica que los scripts que CI y package.json ejecutan con node --experimental-strip-types importen sus dependencias con extensión .ts y que los módulos compartidos se carguen realmente con Node sin tsx."
+    },
+    {
+      "path": "tests/contracts/governance/pdb_selector_contract.test.ts",
+      "suite": "contracts",
+      "type": "Contract / Helm",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Helm / PodDisruptionBudget y Etiquetas",
+      "targetArtifacts": [
+        "infra/helm/pokedex/templates/pdb.yaml",
+        "infra/helm/pokedex/templates/api-deployment.yaml",
+        "infra/helm/pokedex/templates/web-deployment.yaml",
+        "gitops/environments/proxmox-preprod/values.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que los pods de api y web emitan pokedex.selectorLabels para coincidir con pdb.yaml y que proxmox-preprod desactive PDB con 1 réplica."
     },
     {
       "path": "tests/contracts/governance/pr_template_governance.test.ts",
@@ -3113,6 +3163,29 @@
       "description": "Verifica que validatePokemonPayload y validateImageUrl rechacen XSS, pseudo-protocolos, IPs privadas (anti-SSRF), campos desconocidos y valores fuera de rango."
     },
     {
+      "path": "tests/security/cilium_dns_namespace_contract.test.ts",
+      "suite": "security",
+      "type": "Security / Network",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Cilium L7 / Namespace DNS en kube-system",
+      "targetArtifacts": [
+        "infra/helm/pokedex/templates/cilium-network-policies.yaml",
+        "infra/helm/pokedex/templates/backup-gdrive-cronjob.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:security"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que toda regla DNS con k8s-app: kube-dns en CiliumNetworkPolicy fije k8s:io.kubernetes.pod.namespace=kube-system."
+    },
+    {
       "path": "tests/security/dr_backup_security.test.ts",
       "suite": "security",
       "type": "Security / Backup",
@@ -3676,6 +3749,29 @@
       "description": "Verifica el generador y el catálogo: classificationOf (el mítico prevalece), enriquecimiento del catálogo, validación y propagación del campo al backend."
     },
     {
+      "path": "tests/unit/compose_backoffice_allowlist.test.ts",
+      "suite": "unit",
+      "type": "Contract / Security",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Docker Compose / Allowlist Backoffice",
+      "targetArtifacts": [
+        "docker-compose.yaml",
+        "apps/frontend/nginx.conf.template"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que services.web autorice la subred frontend-net en BACKOFFICE_ALLOWED_IP_1."
+    },
+    {
       "path": "tests/unit/compose_migrate_service.test.ts",
       "suite": "unit",
       "type": "Contract / Persistence",
@@ -3719,7 +3815,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Regresión: el API en Compose no debe exigir TLS a un PostgreSQL local que no lo ofrece."
+      "description": "Regresión: el API y migrate en Compose no deben exigir TLS a un PostgreSQL local que no lo ofrece."
     },
     {
       "path": "tests/unit/drizzle_contract.test.ts",
@@ -4175,6 +4271,28 @@
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
       "description": "Valida operaciones de consulta, filtrado por tipo, búsqueda por nombre, paginación y transformaciones de atributos."
+    },
+    {
+      "path": "tests/unit/postgres_direct_url.test.ts",
+      "suite": "unit",
+      "type": "Unit",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Persistencia / URL Directa de PostgreSQL",
+      "targetArtifacts": [
+        "apps/backend/src/services/postgres.ts"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que getDirectDatabaseUrl priorice DIRECT_DATABASE_URL y variables POSTGRES_* directas sobre DATABASE_URL (PgBouncer)."
     },
     {
       "path": "tests/unit/postgres_fail_closed.test.ts",

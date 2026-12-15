@@ -266,7 +266,6 @@ jobs:
     steps:
       - name: 1. Evaluar el resultado agregado de los pipelines
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
           # Conclusions reportadas por GitHub para cada job del run actual.
           DETECT_IMPACT: ${{ needs.detect-impact.result }}

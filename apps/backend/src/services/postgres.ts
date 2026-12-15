@@ -19,7 +19,7 @@ export function getDatabaseUrl(): string | undefined {
 }
 
 export function getDirectDatabaseUrl(): string | undefined {
-  return process.env.DIRECT_DATABASE_URL || getDatabaseUrl();
+  return process.env.DIRECT_DATABASE_URL || composePostgresUrl(process.env) || process.env.DATABASE_URL;
 }
 
 const POKEDEX_ID_SEQUENCE_SYNC_SQL =

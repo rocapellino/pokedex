@@ -42,7 +42,20 @@ export const BACKEND_FILE_METADATA: Record<string, FileMetadata> = {
     type: 'Contract / Persistence',
     targetDomain: 'Docker Compose / TLS de PostgreSQL',
     targetArtifacts: ['docker-compose.yaml', `${BE}/services/postgres.ts`],
-    description: 'Regresión: el API en Compose no debe exigir TLS a un PostgreSQL local que no lo ofrece.',
+    description: 'Regresión: el API y migrate en Compose no deben exigir TLS a un PostgreSQL local que no lo ofrece.',
+  },
+  'tests/unit/compose_backoffice_allowlist.test.ts': {
+    type: 'Contract / Security',
+    targetDomain: 'Docker Compose / Allowlist Backoffice',
+    targetArtifacts: ['docker-compose.yaml', 'apps/frontend/nginx.conf.template'],
+    description: 'Verifica que services.web autorice la subred frontend-net en BACKOFFICE_ALLOWED_IP_1.',
+  },
+  'tests/unit/postgres_direct_url.test.ts': {
+    type: 'Unit',
+    targetDomain: 'Persistencia / URL Directa de PostgreSQL',
+    targetArtifacts: [`${BE}/services/postgres.ts`],
+    description:
+      'Verifica que getDirectDatabaseUrl priorice DIRECT_DATABASE_URL y variables POSTGRES_* directas sobre DATABASE_URL (PgBouncer).',
   },
   'tests/unit/compose_migrate_service.test.ts': {
     type: 'Contract / Persistence',

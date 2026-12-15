@@ -299,7 +299,22 @@ test('🐳 AUD-CFG-DOCKERIGN-002: .dockerignore preserva migraciones SQL y exclu
     '.claude/',
     '.cursor/',
     'scratch/',
+    '**/playwright.config.ts',
+    '**/lighthouserc.json',
+    '**/*.md',
+    'apps/frontend/nginx.conf',
   ]) {
     assert.ok(lines.includes(required), `.dockerignore debe declarar explícitamente '${required}'`);
   }
+  assert.ok(!lines.includes('.pytest_cache/'), '.dockerignore no debe conservar .pytest_cache/ obsoleto');
+
+  const mdIgnore = fs
+    .readFileSync(path.join(ROOT_DIR, '.markdownlintignore'), 'utf-8')
+    .split(/\r?\n/)
+    .map((l) => l.trim());
+  assert.ok(mdIgnore.includes('**/.tofu/**'), '.markdownlintignore debe excluir **/.tofu/**');
+  assert.ok(
+    !mdIgnore.includes('.terraform/'),
+    '.markdownlintignore no debe duplicar .terraform/ junto a **/.terraform/**',
+  );
 });

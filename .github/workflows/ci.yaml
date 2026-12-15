@@ -627,21 +627,25 @@ jobs:
           echo "✅ Digest OCI inmutable verificado: $DIGEST"
 
       - name: Configurar Node.js 24 LTS
+        if: matrix.component == 'api'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
 
       - name: Instalar Dependencias
+        if: matrix.component == 'api'
         run: npm ci --ignore-scripts
 
       - name: Configurar Helm
+        if: matrix.component == 'api'
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           # renovate: datasource=github-releases depName=helm/helm
           version: 'v3.22.2'
 
       - name: Validar consistencia criptográfica de Digest en Manifiestos Renderizados (Helm Template Estricto)
+        if: matrix.component == 'api'
         run: |
           node --experimental-strip-types scripts/verify-image-digest-parity.ts --strict
 
@@ -731,11 +735,11 @@ jobs:
         run: |
           echo "Verificando firma criptográfica de imagen Docker..."
           cosign verify "${IMAGE_REF}@${IMAGE_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "Verificando atestación criptográfica de SBOM CycloneDX..."
           cosign verify-attestation --type cyclonedx "${IMAGE_REF}@${IMAGE_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "✅ Firma de imagen y Atestación de SBOM verificadas criptográficamente con éxito."
 
@@ -745,7 +749,7 @@ jobs:
           CHART_DIGEST: ${{ steps.helm-push.outputs.chart_digest }}
         run: |
           cosign verify "${REGISTRY}/${GITHUB_REPOSITORY_OWNER}/charts/pokedex@${CHART_DIGEST}" \
-            --certificate-identity-regexp="https://github.com/${{ github.repository }}" \
+            --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yaml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
           echo "✅ Firma de Helm Chart verificada criptográficamente con éxito."
 

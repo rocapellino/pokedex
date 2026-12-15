@@ -4,8 +4,8 @@ coverage/
 .gemini/
 apps/backend/dist/
 apps/frontend/dist/
-.terraform/
 **/.terraform/**
+**/.tofu/**
 .tools/
 scratch/
 tmp/
