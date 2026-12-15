@@ -96,6 +96,7 @@ test('🌐 Nginx SSOT: el generador unificado sustituye las variables y falla si
         BACKOFFICE_ALLOWED_IP_1: '10.42.0.1/32',
         BACKOFFICE_ALLOWED_IP_2: '192.168.1.50/32',
         METRICS_ALLOWED_CIDR: '10.42.0.0/24',
+        NGINX_REAL_IP_TRUSTED_CIDR: '10.42.0.0/16',
       },
     });
     const rendered = fs.readFileSync(outOk, 'utf-8');
@@ -103,6 +104,10 @@ test('🌐 Nginx SSOT: el generador unificado sustituye las variables y falla si
     assert.ok(
       rendered.includes('allow 10.42.0.1/32;'),
       'La IP del backoffice debe quedar sustituida en la configuracion',
+    );
+    assert.ok(
+      rendered.includes('set_real_ip_from 10.42.0.0/16;'),
+      'El CIDR de confianza para real_ip debe quedar sustituido en la configuracion (AUD-ARCH-ROUTE-003)',
     );
   } finally {
     if (fs.existsSync(outOk)) fs.rmSync(outOk, { force: true });
