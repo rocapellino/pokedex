@@ -803,6 +803,26 @@
       "description": "Valida vínculos internos, anclas, sintaxis y consistencia de navegación en el portal documental."
     },
     {
+      "path": "tests/contracts/governance/eso_feature_parity.test.ts",
+      "suite": "contracts",
+      "type": "Automated Test",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Suite contracts",
+      "targetArtifacts": [],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Suite de pruebas contracts: eso_feature_parity.test.ts."
+    },
+    {
       "path": "tests/contracts/governance/ignore_hygiene.test.ts",
       "suite": "contracts",
       "type": "Contract / Hygiene",
@@ -873,6 +893,26 @@
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
       "description": "Verifica que los scripts que CI y package.json ejecutan con node --experimental-strip-types importen sus dependencias con extensión .ts y que los módulos compartidos se carguen realmente con Node sin tsx."
+    },
+    {
+      "path": "tests/contracts/governance/pdb_selector_contract.test.ts",
+      "suite": "contracts",
+      "type": "Automated Test",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Suite contracts",
+      "targetArtifacts": [],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Suite de pruebas contracts: pdb_selector_contract.test.ts."
     },
     {
       "path": "tests/contracts/governance/pr_template_governance.test.ts",
@@ -3113,6 +3153,26 @@
       "description": "Verifica que validatePokemonPayload y validateImageUrl rechacen XSS, pseudo-protocolos, IPs privadas (anti-SSRF), campos desconocidos y valores fuera de rango."
     },
     {
+      "path": "tests/security/cilium_dns_namespace_contract.test.ts",
+      "suite": "security",
+      "type": "Automated Test",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Suite security",
+      "targetArtifacts": [],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:security"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Suite de pruebas security: cilium_dns_namespace_contract.test.ts."
+    },
+    {
       "path": "tests/security/dr_backup_security.test.ts",
       "suite": "security",
       "type": "Security / Backup",
@@ -3676,6 +3736,26 @@
       "description": "Verifica el generador y el catálogo: classificationOf (el mítico prevalece), enriquecimiento del catálogo, validación y propagación del campo al backend."
     },
     {
+      "path": "tests/unit/compose_backoffice_allowlist.test.ts",
+      "suite": "unit",
+      "type": "Automated Test",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Suite unit",
+      "targetArtifacts": [],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Suite de pruebas unit: compose_backoffice_allowlist.test.ts."
+    },
+    {
       "path": "tests/unit/compose_migrate_service.test.ts",
       "suite": "unit",
       "type": "Contract / Persistence",
@@ -4175,6 +4255,26 @@
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
       "description": "Valida operaciones de consulta, filtrado por tipo, búsqueda por nombre, paginación y transformaciones de atributos."
+    },
+    {
+      "path": "tests/unit/postgres_direct_url.test.ts",
+      "suite": "unit",
+      "type": "Automated Test",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Suite unit",
+      "targetArtifacts": [],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Suite de pruebas unit: postgres_direct_url.test.ts."
     },
     {
       "path": "tests/unit/postgres_fail_closed.test.ts",
