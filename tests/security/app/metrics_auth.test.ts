@@ -74,7 +74,7 @@ test('🔐 Metrics Auth: el token no se exige en /healthz ni /readyz (sondas de 
   });
 });
 
-test('🔐 Metrics Auth: sin token configurado /metrics sigue abierto (despliegue gradual)', async () => {
+test('🔐 Metrics Auth: en development/test sin token configurado /metrics sigue abierto', async () => {
   await withServer(undefined, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/metrics`);
     await response.arrayBuffer();
@@ -82,20 +82,38 @@ test('🔐 Metrics Auth: sin token configurado /metrics sigue abierto (despliegu
   });
 });
 
-test('🔐 Metrics Auth: en producción sin token el arranque advierte que /metrics está abierto', () => {
+test('🔐 Metrics Auth (AUD-SEC-OBS-002): en producción sin METRICS_BEARER_TOKEN /metrics responde 503 (fail-closed)', async () => {
+  const savedNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    await withServer(undefined, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/metrics`);
+      const body = (await response.json()) as { detail?: string };
+      assert.equal(response.status, 503);
+      assert.match(body.detail ?? '', /METRICS_BEARER_TOKEN/);
+    });
+  } finally {
+    if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = savedNodeEnv;
+  }
+});
+
+test('🔐 Metrics Auth (AUD-SEC-OBS-002): en producción METRICS_BEARER_TOKEN es obligatorio al arranque', () => {
   const saved = { env: process.env.NODE_ENV, token: process.env.METRICS_BEARER_TOKEN };
   try {
     process.env.NODE_ENV = 'production';
     delete process.env.METRICS_BEARER_TOKEN;
     const withoutToken = inspectEnvironment();
-    assert.ok(withoutToken.warnings.some((w) => w.includes('METRICS_BEARER_TOKEN')));
+    assert.equal(withoutToken.valid, false);
     assert.ok(
-      !withoutToken.missingRequired.includes('METRICS_BEARER_TOKEN'),
-      'el token es opcional: no aborta el arranque',
+      withoutToken.missingRequired.includes('METRICS_BEARER_TOKEN'),
+      'el token es obligatorio en producción: debe abortar el arranque',
     );
 
     process.env.METRICS_BEARER_TOKEN = TOKEN;
-    assert.ok(!inspectEnvironment().warnings.some((w) => w.includes('METRICS_BEARER_TOKEN')));
+    const withToken = inspectEnvironment();
+    assert.ok(!withToken.missingRequired.includes('METRICS_BEARER_TOKEN'));
+    assert.ok(!withToken.warnings.some((w) => w.includes('METRICS_BEARER_TOKEN')));
   } finally {
     if (saved.env === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = saved.env;

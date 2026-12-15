@@ -51,13 +51,13 @@ export const MONITORED_ENV_VARS: EnvVarSpec[] = [
   },
   {
     name: 'REDIS_URL',
-    hint: 'String de conexión a Redis (o variables REDIS_*). Si falta, el rate limiting distribuido recurrirá a memoria local.',
-    requiredInProduction: false,
+    hint: 'String de conexión a Redis (o variable REDIS_HOST). OBLIGATORIA en producción (AUD-SEC-REDIS-001): sin ella el arranque falla en vez de degradar el rate limiting distribuido a memoria local. En desarrollo y tests es opcional.',
+    requiredInProduction: true,
   },
   {
     name: 'METRICS_BEARER_TOKEN',
-    hint: 'Token Bearer que Prometheus/Alloy debe enviar al consultar /metrics (AUD-SEC-OBS-001). Si falta, /metrics queda abierto para cualquiera que alcance la API.',
-    requiredInProduction: false,
+    hint: 'Token Bearer que Prometheus/Alloy debe enviar al consultar /metrics (AUD-SEC-OBS-002). OBLIGATORIO en producción: sin él el arranque falla y /metrics responde 503 (fail-closed). En desarrollo y tests es opcional.',
+    requiredInProduction: true,
   },
   {
     name: 'GEMINI_API_KEY',
@@ -109,10 +109,6 @@ export function inspectEnvironment(): EnvCheckResult {
         warnings.push(
           `REDIS_URL / REDIS_* no configurado: rate limiter distribuido inactivo (fallback en memoria local activo)`,
         );
-      } else if (spec.name === 'METRICS_BEARER_TOKEN') {
-        if (isProduction) {
-          warnings.push(`METRICS_BEARER_TOKEN no configurado: /metrics responde sin autenticación`);
-        }
       } else if (spec.name === 'GEMINI_API_KEY') {
         warnings.push(`GEMINI_API_KEY no configurado: servicios de IA en modo fallback generativo local`);
       }
