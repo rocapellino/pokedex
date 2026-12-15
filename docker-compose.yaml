@@ -82,6 +82,8 @@ services:
     environment:
       NODE_ENV: "production"
       DIRECT_DATABASE_URL: "${DIRECT_DATABASE_URL:-postgresql://${POSTGRES_USER:-pokedex_app}:${POSTGRES_PASSWORD:?Error: Variable POSTGRES_PASSWORD requerida en .env}@postgres:5432/${POSTGRES_DB:-pokedex_db}}"
+      # El PostgreSQL local de Compose no ofrece TLS; con NODE_ENV=production migrate lo exigiría.
+      DB_SSL: "${DB_SSL:-false}"
     depends_on:
       postgres:
         condition: service_healthy
