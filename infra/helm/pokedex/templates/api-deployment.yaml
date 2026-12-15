@@ -55,6 +55,7 @@ spec:
   template:
     metadata:
       labels:
+        {{- include "pokedex.selectorLabels" . | nindent 8 }}
         app: pokemon-api
         app.kubernetes.io/component: api
       annotations:
