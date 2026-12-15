@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getCompleteTaskfileContent } from '../../helpers/taskfile.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
+import { workflowJobs } from '../../helpers/yaml.js';
 import {
   evaluateHierarchicalTagRetention,
   parseSemverTag,
@@ -331,13 +332,19 @@ test('🔒 Workflow: tag-retention.yaml declara inputs de jerarquía SemVer y pe
   assert.ok(content.includes('concurrency:'));
   assert.ok(content.includes('cancel-in-progress: false'));
 
-  // Pinning inmutable por SHA-1 exacto de 40 hex (sin sufijos mutables y en todas las apariciones)
-  const checkoutUses = [...content.matchAll(/^\s*uses:\s*actions\/checkout@(\S+)/gm)];
-  const setupNodeUses = [...content.matchAll(/^\s*uses:\s*actions\/setup-node@(\S+)/gm)];
+  // Pinning inmutable por SHA-1 exacto de 40 hex en los steps reales parseados del YAML
+  const jobs = workflowJobs('.github/workflows/tag-retention.yaml');
+  const allUses = Object.values(jobs)
+    .flatMap((job) => job.steps)
+    .map((step) => step.uses)
+    .filter((uses): uses is string => typeof uses === 'string');
+
+  const checkoutUses = allUses.filter((uses) => uses.startsWith('actions/checkout@'));
+  const setupNodeUses = allUses.filter((uses) => uses.startsWith('actions/setup-node@'));
   assert.ok(checkoutUses.length >= 2, 'tag-retention.yaml debe declarar actions/checkout en sus jobs');
   assert.ok(setupNodeUses.length >= 2, 'tag-retention.yaml debe declarar actions/setup-node en sus jobs');
-  for (const [, ref] of [...checkoutUses, ...setupNodeUses]) {
-    assert.match(ref, /^[0-9a-f]{40}$/, `Referencia de Action debe ser un SHA-1 exacto de 40 hex: ${ref}`);
+  for (const uses of allUses) {
+    assert.match(uses, /^[^@\s]+@[0-9a-f]{40}$/, `Action sin pinning SHA-1 exacto de 40 hex: ${uses}`);
   }
 });
 
