@@ -17,6 +17,7 @@ test('🛡️ APPS-008: produccion exige PostgreSQL y acepta la alternativa POST
     'POSTGRES_PORT',
     'REDIS_URL',
     'REDIS_HOST',
+    'METRICS_BEARER_TOKEN',
     'GEMINI_API_KEY',
     'ADMIN_API_KEY',
     'ADMIN_SESSION_SECRET',
@@ -70,6 +71,8 @@ test('🛡️ APPS-008: produccion exige PostgreSQL y acepta la alternativa POST
     process.env.ADMIN_API_KEY = 'test-admin-key';
     process.env.ADMIN_SESSION_SECRET = 'x'.repeat(32);
     process.env.CORS_ORIGINS = 'https://pokedex.example.com';
+    process.env.REDIS_URL = 'redis://127.0.0.1:6379/0';
+    process.env.METRICS_BEARER_TOKEN = 'test-metrics-token-secret'; // gitleaks:allow
 
     process.env.POSTGRES_HOST = 'pg-proxmox';
     process.env.POSTGRES_USER = 'pokedex';
@@ -117,12 +120,17 @@ test('🛡️ Startup Env Check: detecta variables requeridas faltantes en produ
     delete process.env.ADMIN_API_KEY;
     delete process.env.ADMIN_SESSION_SECRET;
     delete process.env.CORS_ORIGINS;
+    delete process.env.REDIS_URL;
+    delete process.env.REDIS_HOST;
+    delete process.env.METRICS_BEARER_TOKEN;
 
     const result = inspectEnvironment();
     assert.equal(result.valid, false);
     assert.ok(result.missingRequired.includes('ADMIN_API_KEY'));
     assert.ok(result.missingRequired.includes('ADMIN_SESSION_SECRET'));
     assert.ok(result.missingRequired.includes('CORS_ORIGINS'));
+    assert.ok(result.missingRequired.includes('REDIS_URL'));
+    assert.ok(result.missingRequired.includes('METRICS_BEARER_TOKEN'));
 
     assert.throws(() => checkRequiredEnvVars({ throwOnError: true, logWarnings: false }), /ERROR DE ARRANQUE/);
   } finally {
@@ -138,6 +146,8 @@ test('🛡️ Startup Env Check: pasa exitosamente en producción si variables c
     process.env.ADMIN_SESSION_SECRET = 'pokedex-internal-hmac-session-secret-entropy'; // gitleaks:allow
     process.env.CORS_ORIGINS = 'https://pokedex.local';
     process.env.DATABASE_URL = 'postgresql://127.0.0.1:5432/pokedex';
+    process.env.REDIS_URL = 'redis://127.0.0.1:6379/0';
+    process.env.METRICS_BEARER_TOKEN = 'pokedex-metrics-bearer-token-test-value'; // gitleaks:allow
 
     const result = inspectEnvironment();
     assert.equal(result.valid, true);
@@ -174,6 +184,37 @@ test('🛡️ Startup Env Check: SKIP_ENV_CHECK=true sí permite bypass en entor
     const result = checkRequiredEnvVars({ throwOnError: true, logWarnings: false });
     assert.equal(result.valid, true);
     assert.equal(result.missingRequired.length, 0);
+  } finally {
+    process.env = prevEnv;
+  }
+});
+
+test('🛡️ AUD-SEC-REDIS-001: producción exige REDIS_URL o REDIS_HOST y desarrollo degrada a memoria', () => {
+  const prevEnv = { ...process.env };
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.ADMIN_API_KEY = 'test-admin-key';
+    process.env.ADMIN_SESSION_SECRET = 'x'.repeat(32);
+    process.env.CORS_ORIGINS = 'https://pokedex.example.com';
+    process.env.DATABASE_URL = 'postgresql://127.0.0.1:5432/pokedex';
+    process.env.METRICS_BEARER_TOKEN = 'test-metrics-token-secret'; // gitleaks:allow
+    delete process.env.REDIS_URL;
+    delete process.env.REDIS_HOST;
+
+    const sinRedis = inspectEnvironment();
+    assert.equal(sinRedis.valid, false);
+    assert.ok(sinRedis.missingRequired.includes('REDIS_URL'));
+
+    process.env.REDIS_HOST = 'pokemon-redis-svc';
+    const conRedisHost = inspectEnvironment();
+    assert.equal(conRedisHost.valid, true);
+    assert.ok(!conRedisHost.missingRequired.includes('REDIS_URL'));
+
+    process.env.NODE_ENV = 'development';
+    delete process.env.REDIS_HOST;
+    const dev = inspectEnvironment();
+    assert.equal(dev.valid, true);
+    assert.ok(dev.warnings.some((w) => w.includes('REDIS_URL')));
   } finally {
     process.env = prevEnv;
   }
