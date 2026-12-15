@@ -35,7 +35,7 @@ export function sanitizeAIHtml(rawHtml: string): string {
     return '';
   }
 
-  if (/<(?:iframe|object|embed|frame|frameset|applet|base|link|meta)\b/i.test(trimmed)) {
+  if (/<(?:iframe|object|embed|frame|frameset|applet|base|link|meta|style)\b/i.test(trimmed)) {
     console.warn('[AI Security] Salida de IA rechazada: contiene elementos incrustados no permitidos.');
     return '';
   }

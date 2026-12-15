@@ -57,7 +57,7 @@ COPY --from=builder /app/apps/frontend/dist/ /usr/share/nginx/html/
 RUN envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR} ${NGINX_REAL_IP_TRUSTED_CIDR}' \
         < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && \
     chown -R nginx:nginx /usr/share/nginx/html && \
-    chmod -R 755 /usr/share/nginx/html && \
+    chmod -R a+rX,go-w /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /etc/nginx/templates && \
     touch /var/run/nginx.pid && \
     chown -R nginx:nginx /var/run/nginx.pid

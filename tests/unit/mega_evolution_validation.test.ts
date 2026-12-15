@@ -123,3 +123,14 @@ test('🧬 Mega: el payload rechaza más de 6 megaevoluciones, claves repetidas 
     false,
   );
 });
+
+test('🧬 AUD-SEC-APP-09: el objeto evoluciones solo acepta la clave arbol (rechaza claves extra)', () => {
+  assert.equal(
+    validatePokemonPayload({ ...basePokemon, evoluciones: { arbol: { id: 1, nombre: 'Bulbasaur' }, extra: 1 } }).valid,
+    false,
+  );
+  assert.equal(
+    validatePokemonPayload({ ...basePokemon, evoluciones: { arbol: { id: 1, nombre: 'Bulbasaur' } } }).valid,
+    true,
+  );
+});

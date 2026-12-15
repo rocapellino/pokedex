@@ -29,6 +29,9 @@ test('🛡️ AI Security [Unit]: sanitizeAIHtml rechaza elementos incrustados (
 
   const dangerousObject = '<object data="malicious.pdf"></object>';
   assert.equal(sanitizeAIHtml(dangerousObject), '');
+
+  const dangerousStyle = '<style>body{display:none}</style><p>contenido</p>';
+  assert.equal(sanitizeAIHtml(dangerousStyle), '');
 });
 
 test('🛡️ AI Security [Unit]: sanitizeAIHtml rechaza pseudo-protocolos en href y src', () => {

@@ -1,5 +1,10 @@
 import express, { type Request, type Response } from 'express';
-import { authRateLimiter, authRateLimiterStandard } from '../middleware/rate-limiter.js';
+import {
+  authRateLimiter,
+  authRateLimiterStandard,
+  sessionReadRateLimiter,
+  sessionReadRateLimiterStandard,
+} from '../middleware/rate-limiter.js';
 import {
   extractSessionTokenFromRequest,
   safeCompareKeys,
@@ -43,6 +48,8 @@ authRouter.post('/api/v1/auth/session', authRateLimiterStandard, authRateLimiter
 
 authRouter.get(
   '/api/v1/auth/session',
+  sessionReadRateLimiterStandard,
+  sessionReadRateLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const token = extractSessionTokenFromRequest(req);
     if (!token) {

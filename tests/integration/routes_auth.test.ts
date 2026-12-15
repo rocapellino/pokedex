@@ -1,5 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Request } from 'express';
+import { validateSessionCsrf } from '../../apps/backend/src/middleware/auth.js';
 import { api, nextClientIp, randomSecret, startApp, type RunningApp } from '../helpers/http-app.js';
 
 const ADMIN_KEY = randomSecret('admin');
@@ -169,4 +171,43 @@ test('🚪 POST /auth/logout: un token con firma apócrifa responde 400', async 
   assert.equal(forged.status, 400);
   assert.match(forged.body.detail, /inválido|apócrifa/);
   assert.equal(forged.headers.get('set-cookie'), null, 'no debe emitir Set-Cookie de logout si el token es inválido');
+});
+
+test('🛡️ AUD-SEC-APP-07: validateSessionCsrf rechaza mismo Host con protocolo HTTP en producción', async () => {
+  const prevEnv = process.env.NODE_ENV;
+  const prevCors = process.env.CORS_ORIGINS;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.CORS_ORIGINS = 'https://pokedex.example.com';
+
+    const makeReq = (origin: string): Request =>
+      ({
+        method: 'POST',
+        path: '/api/v1/auth/logout',
+        headers: {
+          cookie: 'pokedex_admin_session=fake-token',
+          host: 'pokedex.internal',
+          origin,
+        },
+      }) as unknown as Request;
+
+    const rejected = validateSessionCsrf(makeReq('http://pokedex.internal'));
+    assert.equal(rejected?.status, 403);
+    assert.match(rejected?.detail ?? '', /CSRF/);
+
+    assert.equal(validateSessionCsrf(makeReq('https://pokedex.internal')), null);
+
+    const sessionRes = await call('/api/v1/auth/session');
+    assert.equal(sessionRes.status, 200);
+    assert.equal(
+      sessionRes.headers.get('ratelimit-limit'),
+      '60',
+      'GET /api/v1/auth/session debe exponer cabecera de rate limit (60 req/min)',
+    );
+  } finally {
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
+    if (prevCors === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = prevCors;
+  }
 });
