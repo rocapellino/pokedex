@@ -124,6 +124,10 @@ externalSecrets:
     kind: "ClusterSecretStore"
   remoteRef:
     key: "pokedex/prod"
+  # Requerido por ServiceMonitor y middleware Bearer en /metrics (AUD-INF-ESO-001).
+  metricsToken: true
+  # Requerido por CronJob backup.gdrive (sin esta entrada el pod cae en CreateContainerConfigError).
+  gdriveToken: true
 
 # Stakater Reloader: ESO actualiza el Secret de forma asíncrona tras una rotación
 # en el backend de secretos, y checksum/config no detecta ese cambio (ADR-005).
