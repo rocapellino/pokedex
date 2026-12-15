@@ -212,7 +212,12 @@ test('🧹 CLEAN-001: las allowlist de Terraform historico quedan justificadas',
     /CLEAN-001\s*\/\s*AUD-CFG-GITLEAKS-001[\s\S]*minioadmin_secure_password/,
     'AUD-CFG-GITLEAKS-001: la excepcion historica minioadmin_secure_password debe documentar CLEAN-001',
   );
-  assert.match(raw, /infra\/opentofu/, 'Debe mantenerse la allowlist vigente de OpenTofu');
+  assert.match(raw, /infra\/opentofu/, 'Debe mantenerse la allowlist vigente de OpenTofu (.tfvars.example)');
+  assert.doesNotMatch(
+    raw,
+    /\^\s*infra\/opentofu\/\.\*\/\(variables\|outputs\)\\\.tf\$/,
+    'AUD-CFG-GITLEAKS-002: .gitleaks.toml no debe excluir variables.tf ni outputs.tf de OpenTofu',
+  );
 });
 
 test('🔒 SEC-002: la exclusion de Semgrep sobre infra/ esta justificada', () => {

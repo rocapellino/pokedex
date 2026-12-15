@@ -12,9 +12,8 @@ description = "Permitir archivos de plantilla y placeholders de prueba conocidos
 paths = [
   # Variables de entorno de ejemplo documentadas
   '''(?i)(^|/)\.env\.example$''',
-  # OpenTofu: declaración de variables e infraestructura de ejemplo
-  # (la migración de Terraform a OpenTofu se completó en abd86b7).
-  '''(?i)^infra/opentofu/.*/(variables|outputs)\.tf$''',
+  # OpenTofu: plantillas de variables de ejemplo (.tfvars.example). Las definiciones
+  # variables.tf y outputs.tf ya no se excluyen tras validar 0 fugas sobre historial completo (AUD-CFG-GITLEAKS-002).
   '''(?i)^infra/opentofu/.*\.tfvars\.example$''',
   # CLEAN-001: reglas históricas de Terraform. La ruta `infra/terraform/` se
   # eliminó al migrar a OpenTofu, por lo que hoy no coinciden con nada en el
@@ -41,18 +40,9 @@ commits = [
   "5b1d60f7eae4d0c6ef57ef69e5a8a4ed6862a8fb",
 ]
 regexes = [
-  # Placeholders de CI/CD, desarrollo local y pruebas documentadas
-  '''(?i)a-very-long-secret-key-that-is-at-least-32-chars-long''',
+  # Placeholders vigentes en tests unitarios (startup_env_check.test.ts)
   '''(?i)pokedex-super-admin-entropy-key-change-me''',
-  '''(?i)pokedex-ai-service-entropy-key-change-me''',
   '''(?i)pokedex-internal-hmac-session-secret-entropy''',
-  '''(?i)redis_secure_password_k8s''',
-  '''(?i)redis_dev_secret_password''',
   # CLEAN-001 / AUD-CFG-GITLEAKS-001: placeholder histórico fuera del árbol vigente; conservado para --log-opts
   '''(?i)minioadmin_secure_password''',
-  '''(?i)ci-validation-dummy-pass''',
-  '''(?i)^ci-key$''',
-  '''(?i)^ci-pass$''',
-  '''(?i)^dummy-pass$''',
-  '''(?i)^mock-key$''',
 ]
