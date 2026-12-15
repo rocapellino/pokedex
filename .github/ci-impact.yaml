@@ -130,7 +130,7 @@ rules:
       - "scripts/validate-docs-governance.ts"
       # CLI canónico del monorepo referenciado en contratos documentales
       - "Taskfile.yaml"
-      - "taskfiles/**.yaml"
+      - "taskfiles/*.yaml"
     triggers:
       documentation: true
 
@@ -157,7 +157,6 @@ rules:
       - "scripts/generate-nginx-conf.mjs"
       - "scripts/lighthouse-stack.ts"
       - "scripts/lighthouse-summary.ts"
-      - "apps/frontend/lighthouserc.json"
     triggers:
       frontend: true
       tests: true
@@ -189,7 +188,7 @@ rules:
       - "scripts/dr_verify_restore.sh"
       # Tareas de clúster, ArgoCD y validación de plataforma
       - "Taskfile.yaml"
-      - "taskfiles/**.yaml"
+      - "taskfiles/k8s.yaml"
     triggers:
       kubernetes: true
       tests: true
@@ -205,7 +204,7 @@ rules:
       - "scripts/lib/helm.ts"
       # Tareas de empaquetado, render y validación de Helm
       - "Taskfile.yaml"
-      - "taskfiles/**.yaml"
+      - "taskfiles/k8s.yaml"
     triggers:
       helm: true
       kubernetes: true
@@ -221,7 +220,7 @@ rules:
       - "infra/opentofu/**"
       # Tareas de formateo y validación OpenTofu
       - "Taskfile.yaml"
-      - "taskfiles/**.yaml"
+      - "taskfiles/infra.yaml"
     triggers:
       opentofu: true
       tests: true
@@ -235,7 +234,7 @@ rules:
       - "infra/ansible/**"
       # Tareas de ejecución y sintaxis de playbooks Ansible
       - "Taskfile.yaml"
-      - "taskfiles/**.yaml"
+      - "taskfiles/infra.yaml"
     triggers:
       ansible: true
       tests: true
@@ -246,11 +245,9 @@ rules:
   docker:
     description: "Definiciones de contenedores, retención OCI y orquestación multi-servicio"
     paths:
-      - "Dockerfile"
       - ".dockerignore"
       - "docker-compose.yaml"
       - "docker-compose.dev.yaml"
-      - "infra/docker/**"
       - "scripts/ghcr-retention.ts"
     triggers:
       docker: true
@@ -265,7 +262,6 @@ rules:
     description: "Cambios que activan linters de sintaxis, higiene y configuración"
     # Workflows transversales se evalúan en global.paths con Full CI
     paths:
-      - 'Dockerfile'
       - 'apps/**/Dockerfile'
       - 'infra/**/*.yaml'
       # Dashboards de Grafana: contrato validado por tests/contracts/observability/grafana_portability.test.ts
@@ -273,7 +269,10 @@ rules:
       # Documentación operacional de soporte a infraestructura
       - 'infra/**/README.md'
       - 'scripts/**/*.sh'
-      - 'dr_verify_restore.sh'
+      - 'taskfiles/ci.yaml'
+      - 'taskfiles/dev.yaml'
+      - 'taskfiles/quality.yaml'
+      - 'taskfiles/security.yaml'
       - 'scripts/check-ignore-hygiene.ts'
       - 'scripts/check-yaml-extension.ts'
       - 'scripts/check-ruleset-parity.ts'
@@ -351,6 +350,7 @@ rules:
     description: "Suites de pruebas automatizadas del monorepo"
     paths:
       - "tests/**"
+      - "taskfiles/testing.yaml"
       - "scripts/test-surface.ts"
       - "scripts/test-surface/**"
     triggers:
@@ -431,6 +431,7 @@ unknown:
     opentofu: true
     ansible: true
     documentation: true
+    linting: true
     agent_governance: true
     security:
       secrets: true

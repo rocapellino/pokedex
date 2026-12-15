@@ -427,7 +427,7 @@ jobs:
           git checkout -B "$BRANCH" "${GITHUB_SHA}"
           # npm version actualiza package.json y package-lock.json (versión raíz)
           # de forma atómica; npm pkg set solo tocaría package.json (VER-001).
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
           sed -i "s/^version: .*/version: ${VERSION}/" infra/helm/pokedex/Chart.yaml
           sed -i "s/^appVersion: .*/appVersion: \"${VERSION}\"/" infra/helm/pokedex/Chart.yaml
           node --experimental-strip-types scripts/update-gitops-pin.ts --tag="${NEW_TAG}"

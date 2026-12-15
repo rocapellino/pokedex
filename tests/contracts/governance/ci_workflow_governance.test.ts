@@ -747,3 +747,20 @@ test('🔐 AUD-CI-COSIGN-001: cosign verify en ci.yaml exige la identidad OIDC e
     assert.equal(flag, expectedIdentity);
   }
 });
+
+test('⚙️ AUD-CI-PIPE-002: governance-ruleset-parity fija Node 24 y release-tag protege npm version con --ignore-scripts', () => {
+  const parity = workflow('governance-ruleset-parity.yaml');
+  const paritySteps = parity.jobs['ruleset-parity'].steps ?? [];
+  assert.ok(
+    paritySteps.some((s) => (s.uses ?? '').startsWith('actions/setup-node@')),
+    'governance-ruleset-parity.yaml debe fijar actions/setup-node',
+  );
+
+  const release = workflow('release-tag.yaml');
+  const releaseScripts = scriptsOf(release.jobs['auto-tag-and-release'].steps ?? []).join('\n');
+  assert.match(
+    releaseScripts,
+    /npm version "\$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts/,
+    'release-tag.yaml debe ejecutar npm version con --ignore-scripts',
+  );
+});

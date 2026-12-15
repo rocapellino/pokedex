@@ -450,3 +450,27 @@ test('🎯 CI Impact: scripts de soporte mapeados activan sus dominios correspon
     );
   }
 });
+
+test('🎯 AUD-CI-IMPACT-003: taskfiles se desagregan por dominio y unknown activa linting', () => {
+  const testingTask = analyzeChangeImpact({ files: ['taskfiles/testing.yaml'], configPath: CONFIG_PATH });
+  assert.equal(testingTask.isUnknown, false);
+  assert.equal(testingTask.triggers.tests, true);
+  assert.equal(testingTask.triggers.kubernetes, false, 'taskfiles/testing.yaml no debe disparar Kind/Kubernetes');
+  assert.equal(testingTask.triggers.helm, false, 'taskfiles/testing.yaml no debe disparar Helm');
+  assert.equal(testingTask.triggers.opentofu, false, 'taskfiles/testing.yaml no debe disparar OpenTofu');
+  assert.equal(testingTask.triggers.ansible, false, 'taskfiles/testing.yaml no debe disparar Ansible');
+
+  const k8sTask = analyzeChangeImpact({ files: ['taskfiles/k8s.yaml'], configPath: CONFIG_PATH });
+  assert.equal(k8sTask.triggers.kubernetes, true);
+  assert.equal(k8sTask.triggers.helm, true);
+  assert.equal(k8sTask.triggers.opentofu, false);
+
+  const infraTask = analyzeChangeImpact({ files: ['taskfiles/infra.yaml'], configPath: CONFIG_PATH });
+  assert.equal(infraTask.triggers.opentofu, true);
+  assert.equal(infraTask.triggers.ansible, true);
+  assert.equal(infraTask.triggers.kubernetes, false);
+
+  const unknownRes = analyzeChangeImpact({ files: ['ruta/inexistente/foo.xyz'], configPath: CONFIG_PATH });
+  assert.equal(unknownRes.isUnknown, true);
+  assert.equal(unknownRes.triggers.linting, true, 'unknown.triggers debe activar linting en modo fail-closed');
+});
