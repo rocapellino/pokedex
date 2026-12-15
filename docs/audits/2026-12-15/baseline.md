@@ -46,7 +46,7 @@ Auditoría integral de 16 etapas ejecutada sobre `main` (`625e00a0baee84ea8a7801
 | `npm.cmd run lint` | `PASS` | `biome check .` (`358` archivos), `tsc --noEmit` en root, `@pokedex/backend` y `@pokedex/frontend` |
 | `npm.cmd run lint:ignore:strict` | `PASS` | `5` archivos `.ignore` evaluados en modo estricto |
 | `npm.cmd run lint:yaml:strict` | `PASS` | `0` extensiones `.yml` detectadas |
-| `npm.cmd run lint:docs:refs` | `PASS` | `0` referencias `.yml` obsoletas (`8` excepciones declaradas tras actualizar `.agents/skills/repo-maintenance/SKILL.md`) |
+| `npm.cmd run lint:docs:refs` | `PASS` | `0` referencias `.yml` obsoletas (`7` excepciones declaradas tras enlazar SSOT en `.agents/skills/repo-maintenance/SKILL.md`) |
 | `npm.cmd run docs:validate` | `PASS` | Contratos e inventario documental consistentes |
 | `npm.cmd run lint:md` | `PASS` | `155` archivos validados (`0` errores `MDxxx`) |
 | `npm.cmd run test:surface:check` | `PASS` | `204` archivos / `183` suites activas / `1336` casos registrados |
@@ -56,12 +56,12 @@ Auditoría integral de 16 etapas ejecutada sobre `main` (`625e00a0baee84ea8a7801
 | `npm.cmd run aas:governance` | `PASS` | AAS Core `18.6.0`, `8` referencias sin materialización |
 | `npm.cmd run mcp:validate` / `mcp:scan` / `mcp:generate:check` | `PASS` | `9` servidores (`8` habilitados), `8` perfiles, `5` clientes sincronizados, `0` hallazgos |
 | `npm.cmd run secrets:audit-rotation` | `PASS` | `12/12` controles de rotación dual en cumplimiento estricto |
-| `npm.cmd run gitops:verify-parity` / `gitops:pin:check` | `PASS` | Paridad 1:1 en `v1.120.6` y digests SHA-256 consistentes |
+| `npm.cmd run gitops:verify-parity:strict` / `gitops:pin:check` | `PASS` | Paridad 1:1 en `v1.120.6` y digests SHA-256 con renderizado Helm real (`alpine/helm:3.22.2` vía Docker) |
 | `npm.cmd run lint:ruleset` | `PASS` | Paridad total con ruleset live `main-protection.json` |
 | `npm.cmd run worktree:doctor` | `PASS` | `370` archivos inspeccionados, `0` worktrees fuera de regla tras migración a base canónica |
 | `npm.cmd audit --json` | `PASS` | `0` vulnerabilidades (`info=0`, `low=0`, `moderate=0`, `high=0`, `critical=0`) |
 | `npm.cmd run test:unit` / `test:frontend` / `mcp:test` / `test:fuzz` / `evals` | `PASS` | `test:unit` (`272/272`), `test:frontend` (`380/380`), `mcp:test` (`48/48`), `test:fuzz` (`7/7`), `evals` (`10/10`) |
-| `npm.cmd test` (completo local) | `CI_REQUIRED` | `1301 PASS`, `13 skipped`, `43 FAIL` exclusivamente por ausencia de binario `helm` / Docker daemon inactivo en local; suite completa verificada en verde en CI run `49612608235` sobre `625e00a0` |
+| `npm.cmd run validate` (suite completa) | `PASS` | `lint`, `lint:ignore`, `lint:yaml`, `build:css:check`, `test:surface:check`, `build`, `npm test` (`1365 pass`, `0 fail`, `2 skipped`) y `test:fuzz` (`7/7`); CI remoto `49612608235` en `625e00a0` |
 
 ## 3. Catálogo Consolidado de Hallazgos
 
@@ -84,7 +84,7 @@ Vocabulario aplicado por dominio según `_shared/state-model.md` §3: **Estado d
 | `AUD-CI-IMPACT-003` | `P2` | CI / Impacto | `.github/ci-impact.yaml` | Desagregados `taskfiles/*.yaml` por dominio real evitando disparar Kind/Helm/Tofu/Ansible ante cambios de dev/tests, retirados `4` patrones obsoletos (`Dockerfile` raíz, `infra/docker/**`, `dr_verify_restore.sh` raíz) y añadido `linting: true` en `unknown.triggers` | `IN_PROGRESS` |
 | `AUD-CI-PIPE-002` | `P2` | CI / Workflows | `.github/workflows/ci.yaml:629-647`, `governance-ruleset-parity.yaml:29-34`, `release-tag.yaml:430`, `change-impact.yaml:267-270` | Restringidos pasos Node/Helm de `publish` a `matrix.component == 'api'`, fijado `actions/setup-node` en `governance-ruleset-parity.yaml`, añadido `--ignore-scripts` a `npm version` y retirado `GH_TOKEN` sin uso en `quality-gate` | `IN_PROGRESS` |
 | `AUD-CFG-DOCKERIGN-003` | `P2` | Config / Higiene | `.dockerignore`, `.markdownlintignore` | Corregidos `**/playwright.config.ts`, `**/lighthouserc.json` y `**/*.md`, retirado `.pytest_cache/`, excluidos dotfiles/configs de tooling no consumidos por Dockerfiles y añadido `**/.tofu/**` en `.markdownlintignore` (`KEEP_IMPROVE` / `REMOVE`) | `IN_PROGRESS` |
-| `AUD-DOC-SKL-001` | `P2` | Gobernanza / Skills | `.agents/skills/repo-lifecycle/references/configuration-hygiene.md`, `repo-maintenance/SKILL.md:35`, `_shared/methodology.md:74` | Reparado callout partido hacia `_shared/state-model.md`, alineado ejemplo `sigstore/gitsign/.github/workflows/release.yml` con el scanner `DOC-002` y actualizado stack a `Valkey 8 / Redis distribuido` | `IN_PROGRESS` |
+| `AUD-DOC-SKL-001` | `P2` | Gobernanza / Skills | `.agents/skills/repo-lifecycle/references/configuration-hygiene.md`, `repo-maintenance/SKILL.md:35`, `_shared/methodology.md:74` | Reparado callout partido hacia `_shared/state-model.md`, enlazado SSOT (`release-tag.yaml` / `supply_chain_tooling_pinning.test.ts`) sin literal `.yml` y actualizado stack a `Valkey 8 / Redis distribuido` | `IN_PROGRESS` |
 
 ### 3.2 Hallazgos Abiertos para Seguimiento (`OPEN`)
 
@@ -183,5 +183,5 @@ Se descubrieron dinámicamente **10 archivos** de exclusión y políticas estát
 - [x] Enlace en `docs/README.md` actualizado a `./audits/2026-12-15/baseline.md`
 - [x] `7/7` hallazgos `P1` y `7` hallazgos `P2` remediados con tests previos de regresión en `fix/lifecycle-audit-2026-12-15`
 - [x] Reporte con taxonomías declaradas (`_shared/state-model.md` §3), trazabilidad de entornos y `Configuration Hygiene` completa (7 subsecciones)
-- [x] Gates locales ejecutados sin convertir `CI_REQUIRED` (`helm` / Docker daemon ausentes en local) en `PASS`; estado completo certificado en CI run `49612608235` sobre `625e00a0`
+- [x] `npm.cmd run validate` (`1365/1367`, `0 fail`, `2 skipped`) y `gitops:verify-parity:strict` ejecutados con render Helm vía Docker (`alpine/helm:3.22.2`); gates exclusivos de CI (`test:e2e`, `perf:lighthouse`, SAST/SCA/IaC/Config Linters) declarados `CI_REQUIRED` (verificados en CI run `49612608235` sobre `625e00a0`)
 - [x] Contrato `audit-freshness.ts`, `lint:md`, `docs:validate`, `lint:docs:refs` y `test:surface:check` validados sobre la versión final
