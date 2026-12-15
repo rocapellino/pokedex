@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@pokedex/contracts": "*",
-    "dompurify": "^3.4.17"
+    "dompurify": "^3.5.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

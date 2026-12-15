@@ -331,9 +331,9 @@ test('🔒 Workflow: tag-retention.yaml declara inputs de jerarquía SemVer y pe
   assert.ok(content.includes('concurrency:'));
   assert.ok(content.includes('cancel-in-progress: false'));
 
-  // Pinning por SHA
-  assert.ok(content.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
-  assert.ok(content.includes('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'));
+  // Pinning inmutable por SHA completo (sin acoplar el contrato a un commit puntual)
+  assert.match(content, /actions\/checkout@[0-9a-f]{40}\b/);
+  assert.match(content, /actions\/setup-node@[0-9a-f]{40}\b/);
 });
 
 test('🔧 CLI y Tareas: Taskfile y package.json exponen la retención de tags', () => {
