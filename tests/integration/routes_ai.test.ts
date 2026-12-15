@@ -49,13 +49,15 @@ test('🤖 IA: una clave incorrecta responde 401', async () => {
   assert.match(res.body.detail, /inválida/);
 });
 
-test('🤖 IA: sin AI_API_KEY ni GEMINI_API_KEY en el servidor responde 503 (fail-closed)', async () => {
+test('🤖 IA: sin AI_API_KEY en el servidor responde 503 aunque GEMINI_API_KEY exista (AUD-SEC-AI-002)', async () => {
   delete process.env.AI_API_KEY;
+  process.env.GEMINI_API_KEY = 'gemini-provider-secret-do-not-accept';
   try {
-    const res = await post('/api/v1/ai/diagram', { prompt: 'hola' });
+    const res = await post('/api/v1/ai/diagram', { prompt: 'hola' }, { 'x-api-key': process.env.GEMINI_API_KEY });
     assert.equal(res.status, 503);
     assert.match(res.body.detail, /AI_API_KEY/);
   } finally {
+    delete process.env.GEMINI_API_KEY;
     process.env.AI_API_KEY = AI_KEY;
   }
 });
@@ -136,12 +138,21 @@ test('🤖 POST /ai/mock: la plantilla local conserva la estructura propia y esc
   assert.equal((html.match(/<h3/g) ?? []).length, 1, 'el prompt no puede abrir ni cerrar elementos');
 });
 
-test('🤖 POST /ai/image: devuelve la imagen de fallback con la proporción pedida', async () => {
+test('🤖 POST /ai/image: devuelve la imagen de fallback con la proporción pedida y rechaza aspect_ratio inválido (AUD-SEC-AI-002)', async () => {
   const res = await post('/api/v1/ai/image', { prompt: 'Pikachu', aspect_ratio: '16:9' });
   assert.equal(res.status, 200);
   assert.equal(res.body.success, true);
   assert.equal(res.body.aspect_ratio, '16:9');
   assert.match(res.body.image_url, /^https:\/\//);
+
+  const defaultRatio = await post('/api/v1/ai/image', { prompt: 'Pikachu' });
+  assert.equal(defaultRatio.status, 200);
+  assert.equal(defaultRatio.body.aspect_ratio, '1:1');
+
+  for (const invalidRatio of ['99:1', { bad: true }, 'x'.repeat(200)]) {
+    const invalid = await post('/api/v1/ai/image', { prompt: 'Pikachu', aspect_ratio: invalidRatio });
+    assert.equal(invalid.status, 400, `aspect_ratio inválido debe responder 400: ${JSON.stringify(invalidRatio)}`);
+  }
 });
 
 test('🤖 IA: la longitud del prompt se acota (la ruta a 1000 y sanitizePrompt a 500 caracteres)', async () => {

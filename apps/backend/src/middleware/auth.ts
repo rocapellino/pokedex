@@ -250,7 +250,7 @@ export function requireWritableStorage(_req: Request, res: Response, next: NextF
 }
 
 export function verifyAIKey(req: Request, res: Response, next: NextFunction) {
-  const expectedAiKey = process.env.AI_API_KEY || process.env.GEMINI_API_KEY;
+  const expectedAiKey = process.env.AI_API_KEY;
   const configuredAdminKey = process.env.ADMIN_API_KEY;
 
   if (!expectedAiKey) {
