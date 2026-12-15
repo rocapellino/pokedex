@@ -5,7 +5,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as yaml from 'js-yaml';
 import { getCompleteTaskfileContent } from '../helpers/taskfile.js';
-import { type K8sDoc, PROFILES, podSpecOf, renderChart } from '../helpers/helm-render.js';
+import { CHART_DIR, type K8sDoc, PROFILES, podSpecOf, renderChart } from '../helpers/helm-render.js';
+import { runHelm } from '../../scripts/lib/helm.js';
 import { ROOT_DIR } from '../helpers/repo.js';
 import { readYaml } from '../helpers/yaml.js';
 
@@ -519,4 +520,31 @@ test('🔔 Disaster Recovery: las alertas cubren el sync a Drive y los Jobs atas
   assert.match(stuck.expr, /kube_job_status_active/);
   assert.match(stuck.expr, /kube_job_status_start_time/);
   assert.match(stuck.expr, /pokemon-app/, 'Debe acotarse al namespace de la aplicación');
+});
+
+test('🛡️ AUD-INF-BACKUP-001: backup.offsite aplica exclusiones anti-SSRF y prohíbe puerto 80', () => {
+  const out = runHelm([
+    'template',
+    'pokedex',
+    CHART_DIR,
+    '--set',
+    'backup.offsite.enabled=true',
+    '-s',
+    'templates/backup-cronjob.yaml',
+  ]);
+  const docs = (yaml.loadAll(out) as K8sDoc[]).filter(Boolean);
+  const policy = named(docs, 'NetworkPolicy', 'pokedex-allow-backup-egress');
+  assert.ok(policy, 'Debe renderizarse NetworkPolicy pokedex-allow-backup-egress');
+
+  const ipBlockRule = policy.spec.egress.find((rule: any) => rule.to?.some((peer: any) => peer.ipBlock));
+  assert.ok(ipBlockRule, 'backup.offsite debe restringir el CIDR egress con ipBlock anti-SSRF');
+  const block = ipBlockRule.to.find((peer: any) => peer.ipBlock)?.ipBlock;
+  assert.equal(block.cidr, '0.0.0.0/0');
+  for (const cidr of [IMDS, '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8']) {
+    assert.ok(block.except?.includes(cidr), `backup.offsite debe excluir ${cidr}`);
+  }
+  const ports = (ipBlockRule.ports ?? []).map((p: any) => p.port);
+  assert.ok(ports.includes(443), 'backup.offsite debe permitir TCP 443');
+  assert.ok(ports.includes(9000), 'backup.offsite debe permitir TCP 9000');
+  assert.ok(!ports.includes(80), 'backup.offsite no debe permitir puerto 80 en claro');
 });
