@@ -42,9 +42,11 @@ allowlist descarta una métrica que usan las alertas o si desaparece el endpoint
 | Scrape de `/metrics` de la API (con token Bearer) | `grafana-cloud-values.yaml` (`collectors.alloy.extraConfig`, `AUD-SEC-OBS-001`) |
 | Logs de pods (`podLogsViaLoki`) y receptor OTLP (`extraConfig`) | `grafana-cloud-values.yaml` |
 
-### Token de `/metrics` (`AUD-SEC-OBS-001`)
+### Token de `/metrics` (`AUD-SEC-OBS-001` / `AUD-SEC-OBS-002`)
 
-La API exige `Authorization: Bearer <token>` en `/metrics` cuando define `METRICS_BEARER_TOKEN`.
+En `NODE_ENV=production`, `METRICS_BEARER_TOKEN` es obligatorio: el arranque aborta si falta y el
+middleware de `/metrics` falla cerrado con `503`. En `development` y `test` sigue siendo opcional
+y la API exige `Authorization: Bearer <token>` únicamente si la variable está definida.
 El Alloy lo recibe como variable de entorno desde el Secret `alloy-metrics-token` del namespace
 `monitoring`. Un pod no lee Secrets de otro namespace, así que el release crea (`extraObjects`) un
 `ExternalSecret` propio que lee la misma propiedad de Vault que usa la API (`pokedex/preprod`).

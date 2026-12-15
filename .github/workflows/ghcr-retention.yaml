@@ -90,13 +90,12 @@ jobs:
       # dentro del mismo job.
       #
       # NO es una redundancia exacta, y conviene dejarlo explícito: la acción de
-      # terceros es tag-aware (`keep-n-tagged` + `delete-untagged`), mientras que
-      # `calculateVersionsToPrune` ordena por fecha sin inspeccionar los tags. La
-      # limpieza de versiones untagged NO se pierde porque `ci.yaml` la ejecuta en
-      # CADA publicación a main (`delete-untagged: true`, Nivel 1 de la política).
-      #
-      # Si en el futuro `ci.yaml` dejara de purgar untagged, este workflow ya no
-      # sería un sustituto: habría que restituir el paso, no confiar en el script.
+      # terceros era tag-aware (`keep-n-tagged` + `delete-untagged`), mientras que
+      # `calculateVersionsToPrune` (`scripts/ghcr-retention.ts`) ordena por fecha
+      # las imágenes etiquetadas e ignora deliberadamente las versiones sin tag
+      # (referrers/firmas Cosign y capas multi-arch) hasta disponer de validación
+      # completa del grafo de referrers OCI. Asimismo, `ci.yaml` retiró el paso
+      # `delete-untagged` para proteger digests desplegados y artefactos Cosign.
       #
       # La arquitectura de tres niveles y los triggers (schedule, workflow_run,
       # workflow_dispatch) NO cambian. Ver docs/operations/GHCR_RETENTION_POLICY.md

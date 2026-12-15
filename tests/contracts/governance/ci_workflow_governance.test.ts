@@ -713,6 +713,12 @@ test('🔒 AUD-CI-PUBDAG-002: publish espera vía publish-gate a Infra CI y Fron
   const gateScript = scriptsOf(gate.steps ?? []).join('\n');
   assert.match(gateScript, /⚙️ Infra CI \//, 'publish-gate debe vigilar Infra CI');
   assert.match(gateScript, /🌐 Frontend Web CI \//, 'publish-gate debe vigilar Frontend Web CI');
+  assert.match(gateScript, /⚡ Config Linters \//, 'publish-gate debe vigilar Config Linters (AUD-CI-PUBGATE-001)');
+  assert.match(
+    gateScript,
+    /🛡️ Security Code Scanning \//,
+    'publish-gate debe vigilar Security Code Scanning (AUD-CI-PUBGATE-001)',
+  );
   assert.doesNotMatch(gateScript, /gh api[^\n]*--slurp[^\n]*--jq/, 'gh api no soporta combinar --slurp con --jq');
   assert.match(
     gateScript,
@@ -762,5 +768,14 @@ test('⚙️ AUD-CI-PIPE-002: governance-ruleset-parity fija Node 24 y release-t
     releaseScripts,
     /npm version "\$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts/,
     'release-tag.yaml debe ejecutar npm version con --ignore-scripts',
+  );
+});
+
+test('🧹 AUD-CI-GHCR-001: ghcr-retention.yaml no afirma que ci.yaml ejecuta delete-untagged: true', () => {
+  const ghcrRetention = workflowText('ghcr-retention.yaml');
+  assert.doesNotMatch(
+    ghcrRetention,
+    /ci\.yaml[\s\S]{0,120}delete-untagged:\s*true/,
+    'ghcr-retention.yaml no debe afirmar que ci.yaml ejecuta delete-untagged: true',
   );
 });

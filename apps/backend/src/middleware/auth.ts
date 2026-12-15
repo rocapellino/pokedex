@@ -250,7 +250,7 @@ export function requireWritableStorage(_req: Request, res: Response, next: NextF
 }
 
 export function verifyAIKey(req: Request, res: Response, next: NextFunction) {
-  const expectedAiKey = process.env.AI_API_KEY || process.env.GEMINI_API_KEY;
+  const expectedAiKey = process.env.AI_API_KEY;
   const configuredAdminKey = process.env.ADMIN_API_KEY;
 
   if (!expectedAiKey) {
@@ -336,14 +336,15 @@ export function isAdminIpAllowed(clientIp: string, entries: string[]): boolean {
 }
 
 export const adminIpRestricted = (req: Request, res: Response, next: NextFunction) => {
-  const allowed = process.env.ADMIN_ALLOWED_IPS;
-  if (allowed) {
-    const list = allowed
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+  const list = (process.env.ADMIN_ALLOWED_IPS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (list.length > 0 || isProduction) {
     const clientIp = req.ip || req.socket.remoteAddress || '';
-    if (list.length > 0 && !isAdminIpAllowed(clientIp, list)) {
+    if (!isAdminIpAllowed(clientIp, list)) {
       return res.status(403).json({ error: 'Acceso restringido: IP no autorizada para el panel de administración' });
     }
   }
