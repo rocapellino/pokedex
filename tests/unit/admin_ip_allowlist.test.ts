@@ -38,10 +38,12 @@ test('🛡️ Admin IP: las entradas inválidas se ignoran y nunca autorizan (fa
   assert.equal(isAdminIpAllowed('10.42.0.1', ['basura', '10.42.0.1']), true);
 });
 
-function runMiddleware(ip: string, allowed: string | undefined) {
+function runMiddleware(ip: string, allowed: string | undefined, nodeEnv?: string) {
   const previous = process.env.ADMIN_ALLOWED_IPS;
+  const previousEnv = process.env.NODE_ENV;
   if (allowed === undefined) delete process.env.ADMIN_ALLOWED_IPS;
   else process.env.ADMIN_ALLOWED_IPS = allowed;
+  if (nodeEnv !== undefined) process.env.NODE_ENV = nodeEnv;
   try {
     let status = 200;
     let nextCalled = false;
@@ -61,6 +63,8 @@ function runMiddleware(ip: string, allowed: string | undefined) {
   } finally {
     if (previous === undefined) delete process.env.ADMIN_ALLOWED_IPS;
     else process.env.ADMIN_ALLOWED_IPS = previous;
+    if (previousEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnv;
   }
 }
 
@@ -69,7 +73,15 @@ test('🛡️ Admin IP: el middleware responde 403 fuera de la lista y deja pasa
   assert.deepEqual(runMiddleware('203.0.113.9', '10.42.0.0/16, 192.168.1.50'), { status: 403, nextCalled: false });
 });
 
-test('🛡️ Admin IP: sin ADMIN_ALLOWED_IPS el panel no se restringe por IP', () => {
-  assert.deepEqual(runMiddleware('203.0.113.9', undefined), { status: 200, nextCalled: true });
-  assert.deepEqual(runMiddleware('203.0.113.9', ''), { status: 200, nextCalled: true });
+test('🛡️ Admin IP: sin ADMIN_ALLOWED_IPS fuera de producción el panel no se restringe por IP', () => {
+  assert.deepEqual(runMiddleware('203.0.113.9', undefined, 'development'), { status: 200, nextCalled: true });
+  assert.deepEqual(runMiddleware('203.0.113.9', '', 'test'), { status: 200, nextCalled: true });
+});
+
+test('🛡️ Admin IP: en producción sin ADMIN_ALLOWED_IPS aplica fail-closed y solo permite loopback (AUD-SEC-IP-001)', () => {
+  assert.deepEqual(runMiddleware('203.0.113.9', undefined, 'production'), { status: 403, nextCalled: false });
+  assert.deepEqual(runMiddleware('203.0.113.9', '', 'production'), { status: 403, nextCalled: false });
+  assert.deepEqual(runMiddleware('203.0.113.9', '   ', 'production'), { status: 403, nextCalled: false });
+  assert.deepEqual(runMiddleware('127.0.0.1', undefined, 'production'), { status: 200, nextCalled: true });
+  assert.deepEqual(runMiddleware('::1', '', 'production'), { status: 200, nextCalled: true });
 });
