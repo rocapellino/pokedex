@@ -46,7 +46,7 @@ backups/
 # Documentación y archivos de diseño (No requeridos en runtime)
 # ==============================================================================
 docs/
-*.md
+**/*.md
 LICENSE
 
 # ==============================================================================
@@ -63,6 +63,19 @@ Taskfile.yaml
 .task/
 .pre-commit-config.yaml
 .gitleaks.toml
+.checkov.yaml
+.kube-linter.yaml
+.markdownlint.json
+.markdownlintignore
+.semgrepignore
+.git-blame-ignore-revs
+.editorconfig
+.nvmrc
+.tool-versions
+biome.json
+renovate.json
+apps/backend/drizzle.config.ts
+apps/frontend/nginx.conf
 taskfiles/
 docker-compose*.yaml
 scratch/
@@ -74,15 +87,14 @@ coverage/
 .nyc_output/
 reports/
 *.lcov
-.pytest_cache/
 test-results/
 playwright-report/
 lighthouse-results/
 .lighthouseci/
 .scannerwork/
 sonar-project.properties
-playwright.config.ts
-lighthouserc.json
+**/playwright.config.ts
+**/lighthouserc.json
 commitlint.config.js
 
 # ==============================================================================
