@@ -30,12 +30,11 @@ Se adopta **ArgoCD** bajo el paradigma **GitOps** como el **mecanismo oficial y 
 
 Se implementan anotaciones `argocd.argoproj.io/sync-wave` en las plantillas del Chart de Helm, garantizando el despliegue secuencial por capas de dependencia:
 
-- **Ola 0 (Capa Base y Persistencia)**: `ConfigMap`, `Secret`, `ClusterSecretStore`, `ExternalSecret`, `PostgreSQL StatefulSet` y `Redis Deployment`. Garantiza que el almacenamiento, las credenciales y los motores de datos estén disponibles y saludables antes de cualquier otra acción.
-- **Ola 1 (Capa de Migraciones y Ciclo de Vida)**: las migraciones de esquema las aplica la API al arrancar (`connectPg`). El `Job/pokedex-db-seed` corre como hook `argocd.argoproj.io/hook: PostSync` (`hook-delete-policy: BeforeHookCreation,HookSucceeded`), una vez que PostgreSQL, Redis y la API están sanos, y siembra los datos canónicos de forma idempotente. Antes era `PreSync`, que corría antes de crear el StatefulSet de PostgreSQL y fallaba en la primera instalación (ADR-030).
-  *(Nota de Enmienda ADR-011/ADR-031: en producción las migraciones DDL se ejecutan mediante el Job dedicado `db-migrator` con conexión directa a PostgreSQL en puerto 5432 antes del despliegue de la API).*
-- **Ola 2 (Capa de Servicios y Negocio)**: `PgBouncer Deployment`, `pokemon-api Deployment` y `ServiceAccount`. La API solo se despliega y recibe tráfico interno una vez que la base de datos ha completado las migraciones.
-- **Ola 3 (Capa de Presentación y Autoescalado)**: `pokedex-web Deployment` (Nginx reverse proxy), `HorizontalPodAutoscaler` y `PodDisruptionBudget`.
-- **Ola 4 (Capa de Perímetro y Enrutamiento L7)**: `Ingress`, `NetworkPolicies` y `CiliumNetworkPolicy`. El tráfico externo solo se habilita cuando la totalidad del stack de backend y frontend está validada como `Healthy`.
+- **Ola 0 (Capa Base y Persistencia)**: `PostgreSQL StatefulSet` declara `sync-wave: "0"` junto a los recursos base sin ola explícita (`ConfigMap`, `Secret`, `ClusterSecretStore`, `ExternalSecret`, `Redis` y `PgBouncer`). Garantiza que el almacenamiento, las credenciales y los motores de datos estén disponibles antes de la ola siguiente.
+- **Ola 1 (Capa de Migraciones y Ciclo de Vida)**: `Job` `migrate-job.yaml` (`argocd.argoproj.io/hook: Sync`, `argocd.argoproj.io/sync-wave: "1"`, `hook-delete-policy: BeforeHookCreation`) ejecuta las migraciones DDL con conexión directa a PostgreSQL en puerto 5432 antes de desplegar la API (ADR-011). El `Job/pokedex-db-seed` corre aparte como `argocd.argoproj.io/hook: PostSync` (`hook-delete-policy: BeforeHookCreation,HookSucceeded`), sembrando el catálogo de forma idempotente tras quedar saludable la pila. Antes era `PreSync`, que corría antes de crear el StatefulSet de PostgreSQL y fallaba en la primera instalación (ADR-030).
+- **Ola 2 (Capa de Servicios y Negocio)**: `pokemon-api Deployment` declara `sync-wave: "2"`. La API solo se despliega y recibe tráfico interno una vez completadas las migraciones de Ola 1.
+- **Ola 3 (Capa de Presentación y Certificado TLS)**: `pokedex-web Deployment` (Nginx reverse proxy) e `ingress-tls-externalsecret` declaran `sync-wave: "3"`.
+- **Ola 4 (Capa de Perímetro y Enrutamiento L7)**: `Ingress` declara `sync-wave: "4"`. El tráfico externo solo se habilita cuando la totalidad del stack de backend, frontend y secreto TLS ha convergido.
 
 ### 3. Custom Health Checks Declarativos en Lua
 

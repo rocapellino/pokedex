@@ -563,8 +563,8 @@ test('🏷️ Kubernetes Taxonomy: Namespace único canónico pokemon-app y segr
 
 test('🛡️ AUD-INF-RELOADER-001: Deployment solo emite reloader.stakater.com/auto cuando reloader.enabled es true', () => {
   for (const [profileName, files] of [
-    ['base', PROFILES.base],
-    ['dev', PROFILES.dev],
+    ['default', PROFILES.default],
+    ['dev', ['infra/helm/pokedex/values.dev.yaml']],
     ['preprod', PROFILES.preprod],
   ] as const) {
     const docs = renderChart(files);
@@ -581,7 +581,7 @@ test('🛡️ AUD-INF-RELOADER-001: Deployment solo emite reloader.stakater.com/
 
   for (const [profileName, files] of [
     ['prod', PROFILES.prod],
-    ['cloud', PROFILES.cloud],
+    ['cloud', ['infra/helm/pokedex/values.prod.yaml', 'gitops/environments/cloud/values.yaml']],
   ] as const) {
     const docs = renderChart(files);
     for (const name of ['pokemon-api', 'pokedex-web']) {
@@ -593,5 +593,24 @@ test('🛡️ AUD-INF-RELOADER-001: Deployment solo emite reloader.stakater.com/
         `[${profileName}] Deployment/${name} debe emitir reloader.stakater.com/auto: "true" con reloader.enabled: true`,
       );
     }
+  }
+});
+
+test('🛡️ AUD-ARCH-ADR-002: HPA api y web declaran ventanas de estabilización asimétricas (ADR-014)', () => {
+  const docs = renderChart(PROFILES.prod);
+  for (const name of ['pokedex-api-hpa', 'pokedex-web-hpa']) {
+    const hpa = docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === name) as
+      | {
+          spec?: {
+            behavior?: {
+              scaleUp?: { stabilizationWindowSeconds?: number };
+              scaleDown?: { stabilizationWindowSeconds?: number };
+            };
+          };
+        }
+      | undefined;
+    assert.ok(hpa, `HorizontalPodAutoscaler/${name} debe renderizarse en prod`);
+    assert.equal(hpa.spec?.behavior?.scaleUp?.stabilizationWindowSeconds, 0, `${name} scaleUp debe ser 0s`);
+    assert.equal(hpa.spec?.behavior?.scaleDown?.stabilizationWindowSeconds, 300, `${name} scaleDown debe ser 300s`);
   }
 });
