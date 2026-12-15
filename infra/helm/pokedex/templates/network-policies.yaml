@@ -179,9 +179,6 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: api
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/component: db-seeder
       ports:
         - protocol: TCP
           port: 6432
@@ -270,9 +267,6 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: api
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/component: db-seeder
       ports:
         - protocol: TCP
           port: 6379
