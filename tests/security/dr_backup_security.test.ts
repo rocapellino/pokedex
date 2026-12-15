@@ -527,6 +527,8 @@ test('🛡️ AUD-INF-BACKUP-001: backup.offsite aplica exclusiones anti-SSRF y 
     'template',
     'pokedex',
     CHART_DIR,
+    '-f',
+    path.join(ROOT_DIR, 'infra/helm/pokedex/values.prod.yaml'),
     '--set',
     'backup.offsite.enabled=true',
     '-s',
