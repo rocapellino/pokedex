@@ -43,7 +43,8 @@ RUN apk upgrade --no-cache && \
 # Variables de entorno con valores por defecto (sobreescribir en docker-compose o Helm values)
 ENV BACKOFFICE_ALLOWED_IP_1=10.42.0.1/32 \
     BACKOFFICE_ALLOWED_IP_2=192.168.1.50/32 \
-    METRICS_ALLOWED_CIDR=10.42.0.0/24
+    METRICS_ALLOWED_CIDR=10.42.0.0/24 \
+    NGINX_REAL_IP_TRUSTED_CIDR=10.42.0.0/16
 
 # Copiar la plantilla de configuración de Nginx (IPs configurables por variable de entorno)
 COPY apps/frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
@@ -53,7 +54,7 @@ COPY --from=builder /app/apps/frontend/dist/ /usr/share/nginx/html/
 
 # Pre-renderizar configuración por defecto y ajustar permisos para usuario no privilegiado de Nginx
 # hadolint ignore=SC2016
-RUN envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR}' \
+RUN envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR} ${NGINX_REAL_IP_TRUSTED_CIDR}' \
         < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && \
     chown -R nginx:nginx /usr/share/nginx/html && \
     chmod -R 755 /usr/share/nginx/html && \
@@ -72,6 +73,6 @@ EXPOSE 8080
 
 CMD ["/bin/sh", "-c", \
     "if [ -w /etc/nginx/conf.d ]; then \
-      envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR}' \
+      envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR} ${NGINX_REAL_IP_TRUSTED_CIDR}' \
       < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf; \
     fi && nginx -g 'daemon off;'"]

@@ -2,8 +2,9 @@
 
 ## Estado
 
-Aceptado (enmendado el 2026-10-03 para los entornos Proxmox con Traefik y el 2026-10-04 por
-el modelo de entornos de ADR-030; ver las secciones *Enmienda*)
+Aceptado (enmendado el 2026-10-03 para los entornos Proxmox con Traefik, el 2026-10-04 por
+el modelo de entornos de ADR-030 y el 2026-12-15 para paridad de cabeceras HTTP y `/metrics` fail-closed;
+ver las secciones *Enmienda*)
 
 ## Contexto
 
@@ -42,10 +43,11 @@ Se adopta una arquitectura de hardening del punto de entrada L7 articulada en ci
    - Se inyectan las siguientes cabeceras en todas las respuestas mediante la anotación
      `nginx.ingress.kubernetes.io/configuration-snippet`:
      - `Strict-Transport-Security: max-age=31536000; includeSubDomains` (HSTS, 1 año).
-     - `X-Frame-Options: DENY` (protección contra *clickjacking*).
+     - `X-Frame-Options: SAMEORIGIN` (protección contra *clickjacking*, alineado con CSP `frame-ancestors 'self'`, Express y Nginx).
      - `X-Content-Type-Options: nosniff` (desactiva el MIME-sniffing).
+     - `X-XSS-Protection: 0` (desactiva el filtro auditor legacy en navegadores modernos conforme a OWASP).
      - `Referrer-Policy: strict-origin-when-cross-origin`.
-     - `Permissions-Policy: camera=(), microphone=(), geolocation=()` (desactiva APIs de hardware innecesarias).
+     - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` (desactiva APIs sensibles del navegador).
      - `Content-Security-Policy: default-src 'self'; ...` (política restrictiva configurada por entorno).
 
 3. **Bloqueo Declarativo de Endpoints Internos**:
@@ -149,3 +151,16 @@ en producción. El orden de activación es:
 
 Activar el paso 2 antes del 1 rompe la sincronización de todo el Secret; el paso 3 debe preceder a la
 verificación del 4 o se pierde la métrica.
+
+## Enmienda 2026-12-15: Paridad de Cabeceras HTTP y `/metrics` Fail-Closed (`AUD-ARCH-ADR-002`, `AUD-SEC-OBS-002`)
+
+1. **Paridad de cabeceras HTTP (`AUD-ARCH-ADR-002`):** Se enmienda la Directiva 2 fijando
+   `X-Frame-Options: SAMEORIGIN` como estándar único entre Express (`apps/backend/server.ts`),
+   Nginx (`apps/frontend/nginx.conf.template`) y el `Ingress` NGINX del Chart Helm
+   (`infra/helm/pokedex/values.yaml` y `values.prod.yaml`), en coherencia con
+   `Content-Security-Policy: frame-ancestors 'self'`. Asimismo, los snippets del Ingress
+   incorporan `X-XSS-Protection: 0` y `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`.
+2. **Graduación de `/metrics` a fail-closed en producción (`AUD-SEC-OBS-002`):** Superada la ventana
+   de despliegue gradual de la enmienda `2026-10-08`, `METRICS_BEARER_TOKEN` pasa a ser
+   **obligatorio** cuando `NODE_ENV === 'production'`: `startup-env-check.ts` aborta el arranque
+   si falta y `requireMetricsToken` responde `503` cerrado (fuera de producción continúa opcional).

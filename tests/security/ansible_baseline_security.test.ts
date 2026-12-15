@@ -465,3 +465,31 @@ test('🔍 Coherencia Operacional E2E: Auditoría de 8 eslabones, alineación de
     'PROXMOX_DEPLOYMENT_GUIDE.md debe documentar resolución para k8s-preprod.internal.lan',
   );
 });
+
+test('🛡️ AUD-INF-ANSIBLE-001: setup_k3s.yaml alinea K3s 1.36.x, kubectl en .tool-versions y conserva local-storage', () => {
+  const [play] = readYaml(`${ANSIBLE}/playbooks/setup_k3s.yaml`) as Array<{
+    vars?: { k3s_version?: string; k3s_install_exec?: string };
+  }>;
+  const k3sVersion = play?.vars?.k3s_version ?? '';
+  const k3sMatch = k3sVersion.match(/^v(\d+)\.(\d+)\.\d+\+k3s\d+$/);
+  assert.ok(
+    k3sMatch && Number(k3sMatch[1]) === 1 && Number(k3sMatch[2]) >= 36,
+    `setup_k3s.yaml debe fijar k3s_version >= v1.36.x coherente con LXC 800 y Traefik 40 (actual: "${k3sVersion}")`,
+  );
+
+  const installExec = play?.vars?.k3s_install_exec ?? '';
+  assert.ok(
+    !installExec.includes('--disable local-storage'),
+    'setup_k3s.yaml no debe incluir --disable local-storage para preservar StorageClass local-path en LXC 800',
+  );
+
+  const toolVersions = read('.tool-versions');
+  const kubectlMatch = toolVersions.match(/^kubectl\s+(\d+)\.(\d+)\.(\d+)/m);
+  assert.ok(kubectlMatch, '.tool-versions debe fijar la versión semántica de kubectl');
+  assert.equal(kubectlMatch[1], k3sMatch[1], 'kubectl y K3s deben compartir versión major');
+  const minorDiff = Math.abs(Number(kubectlMatch[2]) - Number(k3sMatch[2]));
+  assert.ok(
+    minorDiff <= 1,
+    `kubectl (${kubectlMatch[1]}.${kubectlMatch[2]}) debe mantenerse dentro de ±1 minor de K3s (${k3sMatch[1]}.${k3sMatch[2]})`,
+  );
+});

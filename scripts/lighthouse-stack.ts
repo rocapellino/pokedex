@@ -45,6 +45,7 @@ const MEASUREMENT_ENV = {
   BACKOFFICE_ALLOWED_IP_1: '172.16.0.0/12',
   BACKOFFICE_ALLOWED_IP_2: '192.168.0.0/16',
   METRICS_ALLOWED_CIDR: '10.42.0.0/24',
+  NGINX_REAL_IP_TRUSTED_CIDR: '10.42.0.0/16',
 };
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };

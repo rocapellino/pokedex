@@ -22,3 +22,4 @@ data:
   BACKOFFICE_ALLOWED_IP_1: {{ .Values.web.env.backofficeAllowedIp1 | default "10.42.0.1/32" | quote }}
   BACKOFFICE_ALLOWED_IP_2: {{ .Values.web.env.backofficeAllowedIp2 | default "192.168.1.50/32" | quote }}
   METRICS_ALLOWED_CIDR: {{ .Values.web.env.metricsAllowedCidr | default "10.42.0.0/24" | quote }}
+  NGINX_REAL_IP_TRUSTED_CIDR: {{ .Values.web.env.realIpTrustedCidr | default "10.42.0.0/16" | quote }}

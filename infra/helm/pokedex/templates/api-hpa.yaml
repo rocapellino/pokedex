@@ -13,6 +13,11 @@ spec:
     name: pokemon-api
   minReplicas: {{ .Values.api.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 300
   metrics:
     {{- if .Values.api.autoscaling.targetCPUUtilizationPercentage }}
     - type: Resource

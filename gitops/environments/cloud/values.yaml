@@ -14,6 +14,7 @@
 #      `pokedex/prod` queda reservada para este entorno.
 #   3. StorageClass de PostgreSQL, Redis y backups (vacío = la default del clúster).
 #   4. Hosts públicos, TLS y orígenes CORS.
+#   5. web.env (realIpTrustedCidr, backofficeAllowedIp1/2 y metricsAllowedCidr).
 # ==============================================================================
 
 global:
@@ -60,6 +61,12 @@ web:
     enabled: true
     minReplicas: 2
     maxReplicas: 6
+  env:
+    # PUNTO DE VARIACIÓN 5: CIDRs del entorno (subred del Ingress controller/pods del proveedor y allowlists de backoffice/métricas).
+    realIpTrustedCidr: "10.42.0.0/16"
+    backofficeAllowedIp1: "10.42.0.1/32"
+    backofficeAllowedIp2: "192.168.1.50/32"
+    metricsAllowedCidr: "10.42.0.0/24"
 
 # PUNTO DE VARIACIÓN 3: "" usa la StorageClass por defecto del clúster.
 postgresql:

@@ -560,3 +560,57 @@ test('🏷️ Kubernetes Taxonomy: Namespace único canónico pokemon-app y segr
     'ADR-030: setup_vault.yaml no debe crear el rol de la prod Proxmox retirada',
   );
 });
+
+test('🛡️ AUD-INF-RELOADER-001: Deployment solo emite reloader.stakater.com/auto cuando reloader.enabled es true', () => {
+  for (const [profileName, files] of [
+    ['default', PROFILES.default],
+    ['dev', ['infra/helm/pokedex/values.dev.yaml']],
+    ['preprod', PROFILES.preprod],
+  ] as const) {
+    const docs = renderChart(files);
+    for (const name of ['pokemon-api', 'pokedex-web']) {
+      const deploy = docs.find((d) => d.kind === 'Deployment' && d.metadata.name === name);
+      assert.ok(deploy, `[${profileName}] Deployment/${name} debe renderizarse`);
+      assert.equal(
+        deploy.metadata.annotations?.['reloader.stakater.com/auto'],
+        undefined,
+        `[${profileName}] Deployment/${name} no debe emitir reloader.stakater.com/auto con reloader.enabled: false`,
+      );
+    }
+  }
+
+  for (const [profileName, files] of [
+    ['prod', PROFILES.prod],
+    ['cloud', ['infra/helm/pokedex/values.prod.yaml', 'gitops/environments/cloud/values.yaml']],
+  ] as const) {
+    const docs = renderChart(files);
+    for (const name of ['pokemon-api', 'pokedex-web']) {
+      const deploy = docs.find((d) => d.kind === 'Deployment' && d.metadata.name === name);
+      assert.ok(deploy, `[${profileName}] Deployment/${name} debe renderizarse`);
+      assert.equal(
+        deploy.metadata.annotations?.['reloader.stakater.com/auto'],
+        'true',
+        `[${profileName}] Deployment/${name} debe emitir reloader.stakater.com/auto: "true" con reloader.enabled: true`,
+      );
+    }
+  }
+});
+
+test('🛡️ AUD-ARCH-ADR-002: HPA api y web declaran ventanas de estabilización asimétricas (ADR-014)', () => {
+  const docs = renderChart(PROFILES.prod);
+  for (const name of ['pokedex-api-hpa', 'pokedex-web-hpa']) {
+    const hpa = docs.find((d) => d.kind === 'HorizontalPodAutoscaler' && d.metadata.name === name) as
+      | {
+          spec?: {
+            behavior?: {
+              scaleUp?: { stabilizationWindowSeconds?: number };
+              scaleDown?: { stabilizationWindowSeconds?: number };
+            };
+          };
+        }
+      | undefined;
+    assert.ok(hpa, `HorizontalPodAutoscaler/${name} debe renderizarse en prod`);
+    assert.equal(hpa.spec?.behavior?.scaleUp?.stabilizationWindowSeconds, 0, `${name} scaleUp debe ser 0s`);
+    assert.equal(hpa.spec?.behavior?.scaleDown?.stabilizationWindowSeconds, 300, `${name} scaleDown debe ser 300s`);
+  }
+});

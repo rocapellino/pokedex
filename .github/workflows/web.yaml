@@ -65,6 +65,7 @@ jobs:
           export BACKOFFICE_ALLOWED_IP_1="10.42.0.1/32"
           export BACKOFFICE_ALLOWED_IP_2="192.168.1.50/32"
           export METRICS_ALLOWED_CIDR="10.42.0.0/24"
+          export NGINX_REAL_IP_TRUSTED_CIDR="10.42.0.0/16"
 
           RENDERED="${RUNNER_TEMP}/default.conf"
           node scripts/generate-nginx-conf.mjs --render "${RENDERED}"
