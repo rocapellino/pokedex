@@ -511,14 +511,14 @@ jobs:
     permissions:
       actions: read
     steps:
-      - name: Esperar finalización exitosa de Infra CI y Frontend Web CI
+      - name: Esperar finalización exitosa de pipelines hermanos (Infra, Web, Config Linters y Security Scanning)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          REQUIRED_PREFIXES=("⚙️ Infra CI /" "🌐 Frontend Web CI /")
+          REQUIRED_PREFIXES=("⚙️ Infra CI /" "🌐 Frontend Web CI /" "⚡ Config Linters /" "🛡️ Security Code Scanning /")
           MAX_ATTEMPTS=90
           for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
             JOBS_JSON=$(gh api --paginate --slurp "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" | jq '[.[].jobs[]]')
@@ -541,18 +541,18 @@ jobs:
               fi
             done
             if [ -n "${FAILED}" ]; then
-              echo "❌ AUD-CI-PUBDAG-002: Abortando publicación por fallo en pipelines hermanos:"
+              echo "❌ AUD-CI-PUBDAG-002 / AUD-CI-PUBGATE-001: Abortando publicación por fallo en pipelines hermanos:"
               printf '%s\n' "${FAILED}"
               exit 1
             fi
             if [ "${PENDING}" -eq 0 ]; then
-              echo "✅ AUD-CI-PUBDAG-002: Infra CI y Frontend Web CI concluyeron correctamente."
+              echo "✅ AUD-CI-PUBDAG-002 / AUD-CI-PUBGATE-001: Pipelines hermanos concluyeron correctamente."
               exit 0
             fi
-            echo "⏳ Intento ${attempt}/${MAX_ATTEMPTS}: esperando finalización de Infra CI y Frontend Web CI..."
+            echo "⏳ Intento ${attempt}/${MAX_ATTEMPTS}: esperando finalización de Infra, Web, Config Linters y Security Scanning..."
             sleep 15
           done
-          echo "❌ AUD-CI-PUBDAG-002: Timeout esperando a Infra CI y Frontend Web CI."
+          echo "❌ AUD-CI-PUBDAG-002 / AUD-CI-PUBGATE-001: Timeout esperando a pipelines hermanos."
           exit 1
 
   # =======================================================
