@@ -12,6 +12,40 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
     description:
       'Verifica sobre los workflows parseados la topología de CI (reusables sin concurrency ni pull_request, serialización por PR, Quality Gate fail-closed que depende de todos los jobs y coincide con el ruleset), permisos mínimos, secretos permitidos, SHA pineados y los gates de Sonar, Gitleaks, Trivy, Zizmor y docs.',
   },
+  'tests/contracts/governance/eso_feature_parity.test.ts': {
+    type: 'Contract / GitOps',
+    targetDomain: 'GitOps / Paridad ExternalSecrets y Capacidades',
+    targetArtifacts: [
+      'infra/helm/pokedex/values.yaml',
+      'infra/helm/pokedex/values.prod.yaml',
+      'gitops/environments/cloud/values.yaml',
+      'gitops/environments/proxmox-preprod/values.yaml',
+    ],
+    description:
+      'Verifica que todo entorno con ExternalSecrets habilitado sincronice gdriveToken y metricsToken cuando backup.gdrive o ServiceMonitor están activos.',
+  },
+  'tests/contracts/governance/pdb_selector_contract.test.ts': {
+    type: 'Contract / Helm',
+    targetDomain: 'Helm / PodDisruptionBudget y Etiquetas',
+    targetArtifacts: [
+      'infra/helm/pokedex/templates/pdb.yaml',
+      'infra/helm/pokedex/templates/api-deployment.yaml',
+      'infra/helm/pokedex/templates/web-deployment.yaml',
+      'gitops/environments/proxmox-preprod/values.yaml',
+    ],
+    description:
+      'Verifica que los pods de api y web emitan pokedex.selectorLabels para coincidir con pdb.yaml y que proxmox-preprod desactive PDB con 1 réplica.',
+  },
+  'tests/security/cilium_dns_namespace_contract.test.ts': {
+    type: 'Security / Network',
+    targetDomain: 'Cilium L7 / Namespace DNS en kube-system',
+    targetArtifacts: [
+      'infra/helm/pokedex/templates/cilium-network-policies.yaml',
+      'infra/helm/pokedex/templates/backup-gdrive-cronjob.yaml',
+    ],
+    description:
+      'Verifica que toda regla DNS con k8s-app: kube-dns en CiliumNetworkPolicy fije k8s:io.kubernetes.pod.namespace=kube-system.',
+  },
   'tests/contracts/governance/node_strip_types_entrypoints.test.ts': {
     type: 'Contract / CI',
     targetDomain: 'Scripts ejecutados con node --experimental-strip-types',
