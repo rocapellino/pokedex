@@ -43,7 +43,9 @@ apps/frontend/
 │   │   ├── 11-feedback.css     # Spinners, loading y toasts de notificación
 │   │   ├── 12-types.css        # Colores e insignias por tipo Pokémon
 │   │   ├── 13-utilities.css    # Clases de utilidad de layout para CSP estricta
-│   │   └── 14-evolutions-advanced.css # Evoluciones oficiales y ramificaciones
+│   │   ├── 14-evolutions-advanced.css # Evoluciones oficiales y ramificaciones
+│   │   ├── backoffice.css      # Estilos del panel administrativo CRUD
+│   │   └── index.css           # Punto de entrada CSS empaquetado por Vite
 │   └── shared/         # Lógica compartida (client API, constantes, formato, UI)
 │       ├── api.ts            # Cliente HTTP tipado contra el backend
 │       ├── constants.ts      # Colores por tipo, catálogos y umbrales
@@ -51,9 +53,6 @@ apps/frontend/
 │       ├── ui.ts             # Helpers de render: badges, toasts, plantillas
 │       └── index.ts          # Barrel de exportación
 └── public/             # Assets estáticos servidos al navegador
-    ├── css/            # Estilos modernos con variables CSS y glassmorphism
-    │   ├── style.css
-    │   └── backoffice.css
     ├── fonts/          # Fuentes autoalojadas (.woff2, subset latino; ver sección Tipografía)
     └── favicon.*       # Iconografía y branding
 ```
@@ -64,10 +63,10 @@ apps/frontend/
 > Edita la plantilla y ejecuta `npm run nginx:conf`. El gate
 > `npm run nginx:conf:check` falla si el artefacto queda desactualizado.
 >
-> **`src/styles/*.css` es el SSOT; `public/css/style.css` es un artefacto generado.**
-> No edites `public/css/style.css` a mano: cualquier cambio se perdería al regenerar.
-> Edita los módulos en `src/styles/` y ejecuta `npm run build:css`. El gate
-> `npm run build:css:check` falla si el artefacto queda desactualizado.
+> **`src/styles/*.css` es el SSOT único de estilos (sin artefacto duplicado en `public/css/`).**
+> `src/styles/index.css` importa los módulos numerados en orden y `src/styles/backoffice.css`
+> estiliza el panel administrativo; Vite los empaqueta, minifica y versiona por contenido en
+> `/assets/*.css` durante `npm run build`.
 >
 > `src/components/` y `src/shared/` existen para evitar duplicación entre el
 > catálogo público y el backoffice: ambos consumen los mismos helpers de API,
@@ -98,7 +97,7 @@ apps/frontend/
 
 - **Licencia:** SIL Open Font License 1.1 (ambas familias), que permite redistribuirlas.
 - **Origen:** Google Fonts (subset `latin`, versiones `v15` de Outfit y `v22` de Space Grotesk, descargadas el 2026-10-06). El subset cubre el español.
-- **Declaración:** `@font-face` con `font-display: swap` al inicio de `public/css/style.css`; `index.html` y `backoffice.html` precargan solo Outfit.
+- **Declaración:** `@font-face` con `font-display: swap` al inicio de `src/styles/01-fonts.css`; `index.html` y `backoffice.html` precargan solo Outfit.
 - **Cambiar una fuente:** reemplazar el archivo con **otro nombre** (nginx sirve `public/` con `max-age` de 1 día y sin hash) y actualizar el `@font-face`.
 - **Gate:** `tests/frontend/fonts_selfhosted.test.ts` falla si alguna página vuelve a depender de Google Fonts.
 

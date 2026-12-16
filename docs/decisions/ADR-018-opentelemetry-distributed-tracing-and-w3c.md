@@ -65,12 +65,19 @@ en parte:
   configmap inyecta `OTEL_EXPORTER_OTLP_ENDPOINT` y `OTEL_SERVICE_NAME`, pero ningún código los
   consume: no se emiten spans y no hay trazas en cascada en Tempo ni Jaeger.
 
-Decisión: la exportación OTLP queda **diferida** hasta que exista un colector operativo en un
-entorno activo. Mientras tanto, la trazabilidad se limita a la correlación de logs por
-`traceId`. Las consecuencias positivas que mencionan trazas distribuidas, la triangulación de los
+Decisión: la exportación OTLP queda **diferida** hasta que exista un colector operativo con destino
+de trazas activo en el entorno. Mientras tanto, la trazabilidad se limita a la correlación de logs
+por `traceId`. Las consecuencias positivas que mencionan trazas distribuidas, la triangulación de los
 tres pilares y los *waterfall charts* describen el objetivo, no el estado actual. Activar la
 exportación requiere incorporar `@opentelemetry/sdk-node` con un exportador OTLP, evaluado con
 `repo-dependencies`, y un test que verifique la emisión de spans.
+
+- **Revisión 2026-12-16 (`AUD-MOD-OTEL-001`):** verificado contra `infra/monitoring/grafana-cloud-values.yaml`:
+  `grafana-cloud-alloy` preconfigura el receptor OTLP (`4317/4318`, contrato `OBS-002`) únicamente
+  conectado a `prometheus` y `loki`, sin destino Tempo ni exportación de trazas activa. Por tanto,
+  se mantiene deliberadamente diferida la instalación de `@opentelemetry/sdk-node` (evitando
+  incorporar ~100 dependencias transitivas sin consumidor real) y se conservan las variables
+  `OTEL_EXPORTER_OTLP_ENDPOINT` y `OTEL_SERVICE_NAME` pre-cableadas en el chart.
 
 ## Consecuencias
 

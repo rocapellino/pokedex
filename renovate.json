@@ -50,11 +50,10 @@
     },
     {
       "customType": "regex",
-      "description": "Versiones de herramientas fijadas dentro de los workflows (Helm, OpenTofu, kubeconform, kube-linter, Kyverno CLI, Gitleaks y Gitsign), `.tool-versions` y `.agents/skills/repo-tool-exec/references/tool-catalog.yaml`. Cada una lleva encima un comentario `# renovate: datasource=... depName=...` (y `extractVersion` si el tag lleva prefijo v) que indica de dónde sale la versión",
+      "description": "Versiones de herramientas fijadas dentro de los workflows (Helm, OpenTofu, kubeconform, kube-linter, Kyverno CLI, Gitleaks y Gitsign) y `.tool-versions`. Cada una lleva encima un comentario `# renovate: datasource=... depName=...` (y `extractVersion` si el tag lleva prefijo v) que indica de dónde sale la versión",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.yaml$/",
-        "/^\\.tool-versions$/",
-        "/^\\.agents/skills/repo-tool-exec/references/tool-catalog\\.yaml$/"
+        "/^\\.tool-versions$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\s*[A-Za-z_-]+[\\s:=]+['\"]?(?:ghcr\\.io/opentofu/opentofu:)?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)['\"]?"
@@ -62,7 +61,7 @@
     },
     {
       "customType": "regex",
-      "description": "Paridad de imágenes Docker con digest SHA-256 en Taskfile.yaml, tool-catalog.yaml, security-trivy.yaml, scripts de DR y documentación técnica verificada por contratos de CI (alpine/helm, node, nginx, postgres, valkey/valkey y pgbouncer/pgbouncer)",
+      "description": "Paridad de imágenes Docker con digest SHA-256 en Taskfile.yaml, tool-catalog.yaml, security-trivy.yaml, scripts de DR y documentación técnica verificada por contratos de CI (alpine/helm, ghcr.io/opentofu/opentofu, node, nginx, postgres, valkey/valkey y pgbouncer/pgbouncer)",
       "managerFilePatterns": [
         "/^Taskfile\\.yaml$/",
         "/^\\.agents/skills/repo-tool-exec/references/tool-catalog\\.yaml$/",
@@ -73,7 +72,7 @@
         "/^scripts/dr_verify_restore\\.sh$/"
       ],
       "matchStrings": [
-        "(?<depName>alpine/helm|node|nginx|postgres|valkey/valkey|pgbouncer/pgbouncer):(?<currentValue>\\d[\\w.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "(?<depName>alpine/helm|ghcr\\.io/opentofu/opentofu|node|nginx|postgres|valkey/valkey|pgbouncer/pgbouncer):(?<currentValue>\\d[\\w.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
     }
@@ -105,7 +104,7 @@
     {
       "description": "OpenTofu vive en .tool-versions, infra.yaml y tool-catalog.yaml (adr_ci_tooling_contracts.test.ts): se agrupa en un solo PR atómico",
       "matchManagers": ["custom.regex"],
-      "matchPackageNames": ["opentofu/opentofu"],
+      "matchPackageNames": ["opentofu/opentofu", "ghcr.io/opentofu/opentofu"],
       "groupName": "opentofu",
       "groupSlug": "opentofu",
       "minimumReleaseAge": "7 days"

@@ -9,10 +9,10 @@ const SRC = 'apps/frontend/src';
 export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
   'tests/frontend/build_css.test.ts': {
     type: 'Unit / CSS Contract',
-    targetDomain: 'Estilos Modulares / Compilador CSS',
-    targetArtifacts: ['scripts/build-css.ts', 'apps/frontend/public/css/style.css'],
+    targetDomain: 'Estilos Modulares / Entrada CSS Vite',
+    targetArtifacts: ['apps/frontend/src/styles/index.css'],
     description:
-      'Valida que el compilador concatene los módulos CSS en apps/frontend/src/styles/, mantenga paridad 1:1 con style.css y respete el umbral de complejidad (< 600 LOC).',
+      'Valida que src/styles/index.css importe todos los módulos NN-*.css en orden ascendente y que cada módulo cumpla el umbral de complejidad (< 600 LOC).',
   },
   'tests/frontend/catalog_ability_controller.test.ts': {
     type: 'Component / DOM',
@@ -87,14 +87,14 @@ export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
   'tests/frontend/css_cache_busting.test.ts': {
     type: 'Contract / Frontend',
     targetDomain: 'Caché de CSS',
-    targetArtifacts: ['apps/frontend/css-version.ts', 'apps/frontend/index.html', 'apps/frontend/backoffice.html'],
+    targetArtifacts: ['apps/frontend/vite.config.ts', 'apps/frontend/index.html', 'apps/frontend/backoffice.html'],
     description:
-      'Comprueba que la versión del enlace al CSS derive de su contenido, que no se toquen otros enlaces y que las páginas no la fijen a mano.',
+      'Comprueba que index.html y backoffice.html enlacen /src/styles/*.css sin versiones manuales ni duplicados en public/css, delegando el hash a Vite.',
   },
   'tests/frontend/evolution_panel_theme.test.ts': {
     type: 'Unit / CSS Contract',
     targetDomain: 'Detalle / Tema del Panel de Evoluciones',
-    targetArtifacts: ['apps/frontend/public/css/style.css'],
+    targetArtifacts: ['apps/frontend/src/styles/index.css'],
     description:
       'Verifica que el panel de evoluciones tome su paleta de variables --evo-*, que el tema claro redefina todas y que los selectores del panel no usen colores fijos.',
   },
@@ -276,7 +276,7 @@ export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
   'tests/frontend/sticky_autohide.test.ts': {
     type: 'Component / DOM',
     targetDomain: 'Catálogo / Zona Fija Superior en Móvil',
-    targetArtifacts: [`${SRC}/shared/sticky-autohide.ts`, 'apps/frontend/public/css/style.css'],
+    targetArtifacts: [`${SRC}/shared/sticky-autohide.ts`, 'apps/frontend/src/styles/index.css'],
     description:
       'Valida que en móvil la zona fija se oculte al bajar y reaparezca al subir, que el panel abierto o el foco visible la mantengan y que fuera de móvil no se oculte.',
   },
@@ -286,7 +286,7 @@ export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
     targetArtifacts: [
       `${SRC}/shared/sticky-header.ts`,
       'apps/frontend/index.html',
-      'apps/frontend/public/css/style.css',
+      'apps/frontend/src/styles/index.css',
     ],
     description:
       'Verifica que la zona fija publique su altura al cambiar de tamaño, que el HTML la componga de cabecera, búsqueda y filtros, y que el CSS la pegue arriba y reserve su altura.',

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 
 const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../apps/frontend');
 
@@ -60,7 +61,7 @@ test('♿ Modal detalle: el botón de cierre que renderiza la ficha tiene nombre
 });
 
 test('♿ Modales: ya no se abren con la clase .active', () => {
-  const css = fs.readFileSync(path.join(FRONTEND_DIR, 'public/css/style.css'), 'utf-8');
+  const css = readFrontendStyles();
   assert.ok(!/\.modal-overlay\.active/.test(css), 'el estado abierto lo define [open], no .active');
   assert.match(css, /\.modal-overlay\[open\]/);
 });

@@ -201,3 +201,24 @@ test('🛡️ CI Tooling Parity (AUD-TOOL-CAT-001): kubeconform, kube-linter, ky
     `AUD-TOOL-CAT-001: tool-catalog.yaml debe fijar zricethezav/gitleaks:v${gitleaksVer} en paridad con security-gitleaks.yaml`,
   );
 });
+
+test('🔒 Supply Chain (AUD-MOD-TOOLS-001): todas las imágenes de tool-catalog.yaml fijan digest SHA-256 inmutable', () => {
+  const toolCatalog = fs.readFileSync(
+    path.join(ROOT_DIR, '.agents/skills/repo-tool-exec/references/tool-catalog.yaml'),
+    'utf-8',
+  );
+  const images = [...toolCatalog.matchAll(/^\s+image:\s*"([^"]+)"/gm)].map((m) => m[1]);
+  assert.ok(
+    images.length >= 14,
+    `Se esperaban al menos 14 imágenes en tool-catalog.yaml; encontradas: ${images.length}`,
+  );
+
+  for (const image of images) {
+    assert.ok(!image.includes(':latest'), `tool-catalog.yaml no puede usar :latest (${image})`);
+    assert.match(
+      image,
+      /^[^\s:@]+:[^\s@]+@sha256:[a-f0-9]{64}$/,
+      `AUD-MOD-TOOLS-001: cada imagen del catálogo debe fijar tag explícito y digest @sha256 de 64 hex (${image})`,
+    );
+  }
+});

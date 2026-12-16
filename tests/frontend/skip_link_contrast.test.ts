@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { ROOT_DIR as ROOT } from '../helpers/repo.js';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 
 /**
  * Axe no analiza el contraste del enlace de salto mientras está fuera de pantalla, así que se calcula
  * aquí con los colores declarados en la hoja de estilos: texto normal (4,5:1) y el enlace frente al
  * fondo de la página en ambos temas (3:1 para componentes de interfaz).
  */
-const CSS = fs.readFileSync(path.join(ROOT, 'apps/frontend/public/css/style.css'), 'utf-8');
+const CSS = readFrontendStyles();
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {

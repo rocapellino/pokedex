@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Pokédex Frontend — Entrada Principal CSS (Vite Native Bundling)
+   ========================================================================== */
+
+@import './01-fonts.css';
+@import './02-tokens.css';
+@import './03-base.css';
+@import './04-layout.css';
+@import './05-theme-switcher.css';
+@import './06-catalog.css';
+@import './07-modal-base.css';
+@import './08-filters.css';
+@import './09-pagination.css';
+@import './10-modal-detail.css';
+@import './11-feedback.css';
+@import './12-types.css';
+@import './13-utilities.css';
+@import './14-evolutions-advanced.css';

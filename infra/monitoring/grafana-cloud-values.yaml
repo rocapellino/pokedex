@@ -119,8 +119,10 @@ collectors:
         scrape_interval = "15s"
       }
 
-      // Receptor OTLP (gRPC :4317 / HTTP :4318). La API envía aquí métricas y logs; las trazas
-      // no se reenvían (igual que en el despliegue previo con el chart `alloy`).
+      // Receptor OTLP (gRPC :4317 / HTTP :4318) preconfigurado (contrato OBS-002) para la
+      // futura activación del SDK OpenTelemetry en la API, actualmente diferida según ADR-018.
+      // Hoy las métricas llegan vía prometheus.scrape "pokemon_api" y los logs vía podLogsViaLoki
+      // (correlacionados por traceId/spanId); no hay destino Tempo/traces habilitado.
       otelcol.receiver.otlp "pokedex_otlp" {
         grpc {
           endpoint = "0.0.0.0:4317"

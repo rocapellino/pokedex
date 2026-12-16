@@ -1,17 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 
 /**
  * El panel de evoluciones tenía colores fijos (gris oscuro) y se veía igual en los dos temas. Ahora
  * toma su paleta de variables `--evo-*`: oscura por defecto y clara bajo `[data-theme="light"]`.
  */
-const CSS = fs.readFileSync(
-  path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../apps/frontend/public/css/style.css'),
-  'utf-8',
-);
+const CSS = readFrontendStyles();
 
 function rule(selector: string): string {
   const start = CSS.indexOf(`${selector} {`);

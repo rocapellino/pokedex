@@ -171,6 +171,13 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
     description:
       'Helper assertDocsPortalLinksAdrIndex: exige que el portal enlace el índice docs/decisions/README.md en lugar de citar rangos numéricos de ADRs.',
   },
+  'tests/helpers/frontend-css.ts': {
+    type: 'Helper',
+    targetDomain: 'Estilos Fuente Frontend',
+    targetArtifacts: ['apps/frontend/src/styles/'],
+    description:
+      'Helper readFrontendStyles y styleModuleFiles: lee y ordena los módulos fuente NN-*.css en apps/frontend/src/styles/ para validaciones estáticas de contrato y accesibilidad.',
+  },
   'tests/helpers/http-app.ts': {
     type: 'Helper',
     targetDomain: 'Pruebas de Integración HTTP',
