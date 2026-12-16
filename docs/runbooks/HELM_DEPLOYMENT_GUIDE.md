@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Frontera de Uso:** Este runbook documenta la parametrización de Helm para **desarrollo local, renderizado de plantillas y pruebas manuales** (`helm template`, `helm upgrade --dry-run`). En entornos de pre-producción y producción, el despliegue es 100% automatizado y gestionado mediante GitOps con ArgoCD conforme al procedimiento estándar en [docs/operations/deployment.md](../operations/deployment.md) y [ADR-003](../decisions/ADR-003-gitops-with-argocd.md).
 
-Esta guía documenta la arquitectura, parametrización, instalación y ciclo de vida de la plataforma **Pokédex** mediante su Chart oficial de **Helm 3** (`infra/helm/pokedex`).
+Esta guía documenta la arquitectura, parametrización, instalación y ciclo de vida de la plataforma **Pokédex** mediante su Chart oficial de **Helm 4** (`infra/helm/pokedex`).
 
 ---
 
@@ -50,7 +50,9 @@ infra/helm/
         ├── web-deployment.yaml          # Deployment Nginx frontend con soporte para digest
         ├── web-service.yaml             # Servicios para frontend web (ClusterIP/LoadBalancer)
         ├── web-hpa.yaml                 # Autoscaling horizontal del frontend
-        ├── ingress.yaml                 # Ingress Controller rules y TLS
+        ├── gateway.yaml                 # Kubernetes Gateway API (Gateway TLS Terminate)
+        ├── httproute.yaml               # Kubernetes Gateway API (HTTPRoute, RequestRedirect y headers)
+        ├── ingress.yaml                 # Ingress Controller rules y TLS (transición Traefik / Kind)
         ├── network-policies.yaml        # Reglas Zero-Trust ingress/egress con Anti-SSRF
         ├── cilium-network-policies.yaml # Reglas L7 de Cilium (CiliumNetworkPolicy)
         ├── pdb.yaml                     # PodDisruptionBudgets para API y Web
@@ -78,8 +80,8 @@ infra/helm/
 ## 3. Requisitos Previos
 
 - **Kubernetes Cluster**: Versión `1.28+` (Kind, Minikube, K3s, AKS, EKS, GKE o Proxmox).
-- **Helm CLI**: Instalado en host (según [`.tool-versions`](../../.tool-versions)) o ejecución mediante contenedor inmutable `alpine/helm:3.22.2@sha256:2dba0a1e8a094be67eeb5e816998dcf21d7ca3b717382f85a14263824bcc2cca`.
-- **Ingress Controller** (Opcional, recomendado): `ingress-nginx`.
+- **Helm CLI**: Instalado en host (según [`.tool-versions`](../../.tool-versions)) o ejecución mediante contenedor inmutable `alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba`.
+- **Gateway API / Ingress Controller** (Opcional, recomendado): Controlador conformante con **Kubernetes Gateway API** (`gateway.networking.k8s.io/v1`, ej. Cilium o Traefik; `kubernetes/ingress-nginx` retirado por EOL).
 - **cert-manager** (Opcional para TLS automático en producción).
 
 ---

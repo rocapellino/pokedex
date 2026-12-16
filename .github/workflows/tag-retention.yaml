@@ -94,7 +94,7 @@ jobs:
           PATCH_COUNT: ${{ steps.export-params.outputs.patch_count }}
         run: |
           echo "Ejecutando plan de retención jerárquica de tags (majors=$MAJOR_COUNT, minors=$MINOR_COUNT, patches=$PATCH_COUNT, mode=dry-run)..."
-          node --experimental-strip-types scripts/tag-retention.ts --major="$MAJOR_COUNT" --minor="$MINOR_COUNT" --patch="$PATCH_COUNT" --dry-run
+          node scripts/tag-retention.ts --major="$MAJOR_COUNT" --minor="$MINOR_COUNT" --patch="$PATCH_COUNT" --dry-run
 
   prune-tags:
     name: "🧹 Aplicar Purga Remota Autorizada de Tags (contents: write)"
@@ -129,4 +129,4 @@ jobs:
           PATCH_COUNT: ${{ needs.plan-retention.outputs.patch_count }}
         run: |
           echo "ADVERTENCIA: Ejecutando purga remota autorizada de tags en GitHub..."
-          node --experimental-strip-types scripts/tag-retention.ts --major="$MAJOR_COUNT" --minor="$MINOR_COUNT" --patch="$PATCH_COUNT" --no-dry-run
+          node scripts/tag-retention.ts --major="$MAJOR_COUNT" --minor="$MINOR_COUNT" --patch="$PATCH_COUNT" --no-dry-run

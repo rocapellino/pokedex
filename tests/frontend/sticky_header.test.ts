@@ -25,7 +25,10 @@ class FakeResizeObserver {
   static instances: FakeResizeObserver[] = [];
   observed: Element[] = [];
   disconnected = false;
-  constructor(private readonly callback: () => void) {
+  private readonly callback: () => void;
+
+  constructor(callback: () => void) {
+    this.callback = callback;
     FakeResizeObserver.instances.push(this);
   }
   observe(el: Element): void {

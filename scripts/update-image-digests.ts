@@ -11,7 +11,7 @@
  * conserva comentarios y finales de línea.
  *
  * Uso:
- *   node --experimental-strip-types scripts/update-image-digests.ts \
+ *   node scripts/update-image-digests.ts \
  *     --api sha256:<64 hex> --web sha256:<64 hex>
  * ==============================================================================
  */
@@ -88,9 +88,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const api = argValue(args, '--api');
   const web = argValue(args, '--web');
   if (!api || !web) {
-    console.error(
-      'Uso: node --experimental-strip-types scripts/update-image-digests.ts --api sha256:<hex> --web sha256:<hex>',
-    );
+    console.error('Uso: node scripts/update-image-digests.ts --api sha256:<hex> --web sha256:<hex>');
     process.exit(1);
   }
   try {

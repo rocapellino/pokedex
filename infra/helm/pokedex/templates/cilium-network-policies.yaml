@@ -19,7 +19,7 @@ spec:
         - ports:
             - port: "{{ .Values.api.port }}"
               protocol: TCP
-    {{- if .Values.ingress.enabled }}
+    {{- if or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled) }}
     {{- with .Values.networkPolicies.ingressController }}
     # 2. Ingress Controller directo a la API (/api/ y /pokemons, AUD-ARCH-NET-001 / AUD-INF-CILIUM-002)
     - fromEndpoints:

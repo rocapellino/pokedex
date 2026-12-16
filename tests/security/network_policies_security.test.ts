@@ -86,12 +86,12 @@ test('🛡️ Helm Security: el ingreso a la API se limita a web, controlador de
     ...PROFILES,
     cloud: [...PROFILES.prod, 'gitops/environments/cloud/values.yaml'],
   };
-  const expectedController: Record<string, { namespace: string; name: string }> = {
-    default: { namespace: 'ingress-nginx', name: 'ingress-nginx' },
-    prod: { namespace: 'ingress-nginx', name: 'ingress-nginx' },
-    cloud: { namespace: 'ingress-nginx', name: 'ingress-nginx' },
+  const expectedController: Record<string, { namespace: string; labelKey: string; labelValue: string }> = {
+    default: { namespace: 'kube-system', labelKey: 'k8s-app', labelValue: 'cilium-envoy' },
+    prod: { namespace: 'kube-system', labelKey: 'k8s-app', labelValue: 'cilium-envoy' },
+    cloud: { namespace: 'kube-system', labelKey: 'k8s-app', labelValue: 'cilium-envoy' },
     // K3s despliega Traefik en kube-system; el Ingress de pre-prod enruta /api/ y /pokemons directo a la API.
-    preprod: { namespace: 'kube-system', name: 'traefik' },
+    preprod: { namespace: 'kube-system', labelKey: 'app.kubernetes.io/name', labelValue: 'traefik' },
   };
 
   for (const [profile, files] of Object.entries(profiles)) {
@@ -115,14 +115,14 @@ test('🛡️ Helm Security: el ingreso a la API se limita a web, controlador de
       `[${profile}] el frontend web del mismo namespace debe alcanzar la API`,
     );
 
-    const { namespace, name } = expectedController[profile];
+    const { namespace, labelKey, labelValue } = expectedController[profile];
     assert.ok(
       peers.some(
         (p: any) =>
           p.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === namespace &&
-          p.podSelector?.matchLabels?.['app.kubernetes.io/name'] === name,
+          p.podSelector?.matchLabels?.[labelKey] === labelValue,
       ),
-      `[${profile}] el controlador de ingress (${namespace}/${name}) debe alcanzar la API`,
+      `[${profile}] el controlador de ingress (${namespace}/${labelKey}=${labelValue}) debe alcanzar la API`,
     );
     assert.ok(
       peers.some((p: any) => p.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'monitoring'),
@@ -192,12 +192,12 @@ test('🛡️ Helm Security: CiliumNetworkPolicy aísla la API en L7 con una all
     assert.deepEqual(dnsRule.toPorts[0].rules.dns, [{ matchPattern: '*' }], 'el DNS pasa por inspección de nombres');
 
     const ingressControllerRule = cnp.spec.ingress.find(
-      (r: any) => r.fromEndpoints?.[0]?.matchLabels?.['app.kubernetes.io/name'] === 'ingress-nginx',
+      (r: any) => r.fromEndpoints?.[0]?.matchLabels?.['k8s-app'] === 'cilium-envoy',
     );
-    assert.ok(ingressControllerRule, 'debe permitir tráfico entrante desde ingressController');
+    assert.ok(ingressControllerRule, 'debe permitir tráfico entrante desde ingressController (cilium-envoy)');
     assert.equal(
       ingressControllerRule.fromEndpoints[0].matchLabels['k8s:io.kubernetes.pod.namespace'],
-      'ingress-nginx',
+      'kube-system',
       'AUD-INF-CILIUM-002: ingressController debe fijar namespace k8s:io.kubernetes.pod.namespace',
     );
 
@@ -370,15 +370,19 @@ test('🛡️ Zero-Trust Network: ADR-013 formaliza microsegmentación 4 capas, 
   assert.ok(!auditContent.includes('Corto Plazo'), 'DEVSECOPS_AUDIT.md debe tener 100% de items en Implementado');
 });
 
-test('🛡️ Ingress L7 & TLS: ADR-016 formaliza Ingress Controller, Terminación TLS y Hardening de Cabeceras HTTP', () => {
+test('🛡️ Ingress L7 & TLS: ADR-016 formaliza Gateway API, Terminación TLS y Hardening de Cabeceras HTTP (sin ingress-nginx EOL)', () => {
   const adrPath = path.join(ROOT_DIR, 'docs/decisions/ADR-016-ingress-tls-and-http-hardening.md');
   const readmePath = path.join(ROOT_DIR, 'README.md');
   const docsReadmePath = path.join(ROOT_DIR, 'docs/README.md');
-  const helmValuesPath = path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml');
 
   assert.ok(fs.existsSync(adrPath), 'ADR-016 debe existir en docs/decisions/');
   const adrContent = fs.readFileSync(adrPath, 'utf-8');
 
+  assert.ok(
+    adrContent.includes('Gateway API') && adrContent.includes('HTTPRoute') && adrContent.includes('Gateway'),
+    'ADR-016 debe documentar la adopción de Kubernetes Gateway API (Gateway/HTTPRoute)',
+  );
+  assert.ok(adrContent.includes('ingress-nginx'), 'ADR-016 debe registrar el retiro de ingress-nginx (EOL)');
   assert.ok(
     adrContent.includes('TLS') || adrContent.includes('cert-manager'),
     'ADR-016 debe documentar terminación TLS y cert-manager',
@@ -398,21 +402,71 @@ test('🛡️ Ingress L7 & TLS: ADR-016 formaliza Ingress Controller, Terminaci�
   );
   assert.ok(
     adrContent.includes('/metrics') && adrContent.includes('/healthz') && adrContent.includes('/readyz'),
-    'ADR-016 debe documentar bloqueo de /metrics, /healthz y /readyz',
+    'ADR-016 debe documentar protección de /metrics, /healthz y /readyz',
   );
 
-  const valuesContent = fs.readFileSync(helmValuesPath, 'utf-8');
-  assert.ok(
-    valuesContent.includes('limit-rps') || valuesContent.includes('limit-connections'),
-    'values.yaml debe configurar rate limiting (ADR-016)',
-  );
-  assert.ok(
-    valuesContent.includes('configuration-snippet') ||
-      valuesContent.includes('Strict-Transport-Security') ||
-      valuesContent.includes('X-Frame-Options'),
-    'values.yaml debe inyectar cabeceras de seguridad (ADR-016)',
-  );
-  assert.ok(valuesContent.includes('server-snippet'), 'values.yaml debe bloquear endpoints internos (ADR-016)');
+  // Verificación sobre el render real de Gateway API en default, prod y cloud
+  const gatewayProfiles: Array<{ name: string; files: readonly string[]; expectHsts: boolean }> = [
+    { name: 'default', files: PROFILES.default, expectHsts: false },
+    { name: 'prod', files: PROFILES.prod, expectHsts: true },
+    { name: 'cloud', files: [...PROFILES.prod, 'gitops/environments/cloud/values.yaml'], expectHsts: true },
+  ];
+
+  for (const { name, files, expectHsts } of gatewayProfiles) {
+    const docs = renderChart(files);
+    const gateway = docs.find((d) => d.kind === 'Gateway');
+    assert.ok(gateway, `[${name}] debe renderizarse un recurso Gateway`);
+    assert.equal(gateway.apiVersion, 'gateway.networking.k8s.io/v1');
+    const httpsListener = (gateway.spec.listeners ?? []).find((l: any) => l.protocol === 'HTTPS');
+    assert.ok(httpsListener, `[${name}] el Gateway debe exponer listener HTTPS`);
+    assert.equal(httpsListener.tls?.mode, 'Terminate', `[${name}] TLS debe operar en modo Terminate`);
+
+    const routes = docs.filter((d) => d.kind === 'HTTPRoute');
+    const mainRoute = routes.find((r) => !r.metadata.name.endsWith('-http-redirect'));
+    const redirectRoute = routes.find((r) => r.metadata.name.endsWith('-http-redirect'));
+    assert.ok(mainRoute, `[${name}] debe renderizarse HTTPRoute principal`);
+    assert.ok(redirectRoute, `[${name}] debe renderizarse HTTPRoute de redirección HTTP→HTTPS`);
+    assert.equal(
+      redirectRoute.spec.rules?.[0]?.filters?.[0]?.requestRedirect?.scheme,
+      'https',
+      `[${name}] la redirección HTTP debe apuntar a https`,
+    );
+
+    const headerModifier = mainRoute.spec.rules?.[0]?.filters?.find((f: any) => f.type === 'ResponseHeaderModifier');
+    const headers = new Map<string, string>(
+      (headerModifier?.responseHeaderModifier?.set ?? []).map((h: any) => [h.name, h.value]),
+    );
+    assert.equal(headers.get('X-Frame-Options'), 'SAMEORIGIN', `[${name}] debe fijar X-Frame-Options: SAMEORIGIN`);
+    assert.equal(headers.get('X-Content-Type-Options'), 'nosniff', `[${name}] debe fijar nosniff`);
+    assert.ok(headers.get('Content-Security-Policy'), `[${name}] debe fijar Content-Security-Policy`);
+    assert.equal(
+      headers.has('Strict-Transport-Security'),
+      expectHsts,
+      `[${name}] presencia de HSTS debe ser ${expectHsts}`,
+    );
+  }
+
+  // Regresión AUD-MOD-INGRESS-001: ningún values activo o cloud conserva ingress-nginx ni snippets
+  for (const rel of [
+    'infra/helm/pokedex/values.yaml',
+    'infra/helm/pokedex/values.prod.yaml',
+    'infra/helm/pokedex/values.dev.yaml',
+    'gitops/environments/cloud/values.yaml',
+  ]) {
+    const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf-8');
+    assert.ok(
+      !content.includes('ingress-nginx'),
+      `AUD-MOD-INGRESS-001: ${rel} no debe referenciar ingress-nginx (EOL)`,
+    );
+    assert.ok(
+      !content.includes('nginx.ingress.kubernetes.io/configuration-snippet'),
+      `AUD-MOD-INGRESS-001: ${rel} no debe usar configuration-snippet`,
+    );
+    assert.ok(
+      !content.includes('nginx.ingress.kubernetes.io/server-snippet'),
+      `AUD-MOD-INGRESS-001: ${rel} no debe usar server-snippet`,
+    );
+  }
 
   const readmeContent = fs.readFileSync(readmePath, 'utf-8');
   assert.ok(readmeContent.includes('ADR-016-ingress-tls-and-http-hardening.md'), 'README.md debe enlazar ADR-016');

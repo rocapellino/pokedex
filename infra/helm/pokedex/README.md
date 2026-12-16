@@ -1,6 +1,6 @@
 # ⎈ Pokédex Helm Chart (`infra/helm/pokedex/`)
 
-Helm 3 Chart canónico y oficial para el empaquetado, templating y orquestación de la plataforma **Pokédex** en Kubernetes.
+Helm 4 Chart canónico y oficial para el empaquetado, templating y orquestación de la plataforma **Pokédex** en Kubernetes.
 
 ---
 

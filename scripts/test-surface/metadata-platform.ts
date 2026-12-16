@@ -48,7 +48,7 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
   },
   'tests/contracts/governance/node_strip_types_entrypoints.test.ts': {
     type: 'Contract / CI',
-    targetDomain: 'Scripts ejecutados con node --experimental-strip-types',
+    targetDomain: 'Scripts ejecutados con node nativo (strip-types)',
     targetArtifacts: [
       'package.json',
       '.github/workflows/ci.yaml',
@@ -56,7 +56,7 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
       'scripts/lib/helm.ts',
     ],
     description:
-      'Verifica que los scripts que CI y package.json ejecutan con node --experimental-strip-types importen sus dependencias con extensión .ts y que los módulos compartidos se carguen realmente con Node sin tsx.',
+      'Verifica que los scripts que CI y package.json ejecutan directamente con node (strip-types nativo) importen sus dependencias con extensión .ts, sin el flag obsoleto --experimental-strip-types, y que los módulos compartidos se carguen con Node sin tsx.',
   },
   'tests/ci/lighthouse.test.ts': {
     type: 'Contract / CI',

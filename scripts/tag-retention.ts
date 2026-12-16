@@ -17,7 +17,7 @@
  *   - Modo seguro: Dry-run habilitado por defecto y doble verificación previa al borrado.
  *
  * Uso:
- *   node --experimental-strip-types scripts/tag-retention.ts [--major=2] [--minor=3] [--patch=1] [--dry-run] [--simulate]
+ *   node scripts/tag-retention.ts [--major=2] [--minor=3] [--patch=1] [--dry-run] [--simulate]
  * ==============================================================================
  */
 

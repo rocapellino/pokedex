@@ -16,7 +16,7 @@ Garantizar la seguridad, conformidad de esquemas y postura DevSecOps de todos lo
    - **Pre-Prod On-Premise:** Target `ACTIVE` desplegado en Proxmox VE (LXC 800) mediante `infra/helm/pokedex/` y sincronizado por `gitops/apps/app-proxmox-preprod.yaml`.
    - **Prod Cloud Blueprint:** Declarado e inactivo en `gitops/apps/app-cloud.yaml` y `gitops/environments/cloud/`.
 2. **Validación de Esquemas OpenAPI (Kubeconform):**
-   - Todo manifiesto renderizado debe validar contra la versión de Kubernetes objetivo (`1.30.0+`) sin esquemas omitidos de forma no justificada.
+   - Todo manifiesto renderizado debe validar contra la versión de Kubernetes objetivo (`1.36.4+`) sin esquemas omitidos de forma no justificada.
 3. **Buenas Prácticas y Políticas de Seguridad (Kube-Linter & Checkov):**
    - Cumplir con la configuración canónica en `.kube-linter.yaml` y `.checkov.yaml`.
    - Pods no privilegiados, `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, límites de recursos (`resources.limits` y `resources.requests`) y prohibición terminante de imágenes `:latest` en producción.

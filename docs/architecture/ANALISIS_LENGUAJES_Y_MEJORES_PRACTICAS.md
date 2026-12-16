@@ -34,7 +34,7 @@ La plataforma está construida bajo un ecosistema unificado y tipado de extremo 
 | **Caché y Coordinación** | Valkey / Redis | 8.x / 7.x (Alpine) | Caché de segundo nivel, rate limiting distribuido y revocación de sesiones |
 | **Integración IA** | Google GenAI SDK | `@google/genai` (Gemini 2.5 Flash) | Generación dinámica de diagramas y asistencia contextual |
 | **Contenerización** | Docker Multi-Stage | `node:24-alpine` / `nginx:1.31-alpine` | Contenedores ultraligeros con usuario no root (`1000:1000` API / `101:101` Web) |
-| **Orquestación** | Kubernetes & Helm | Helm 3.22 | Despliegue declarativo y gestión de configuración por entornos |
+| **Orquestación** | Kubernetes & Helm | Helm 4.3 | Despliegue declarativo y gestión de configuración por entornos |
 
 ---
 

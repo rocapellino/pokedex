@@ -244,7 +244,7 @@ test('🛡️ GitOps Configuration: pre-prod con Flannel usa el fallback L4 anti
 
 test('🛡️ Security Probe Egress: probe-egress-security.ts en modo --simulate certifica perfil Cilium L7', () => {
   const probeScript = path.join(ROOT_DIR, 'scripts/probe-egress-security.ts');
-  const output = execSync(`node --experimental-strip-types "${probeScript}" --simulate --profile=cilium-l7`, {
+  const output = execSync(`node "${probeScript}" --simulate --profile=cilium-l7`, {
     encoding: 'utf-8',
   });
   assert.match(output, /🛡️\s+Pokédex Egress Network Security & Anti-SSRF Probe/);

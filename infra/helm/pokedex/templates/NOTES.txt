@@ -3,7 +3,14 @@
 ==============================================================================
 
 1. Obtener la URL de la aplicación:
-{{- if .Values.ingress.enabled }}
+{{- if and .Values.gatewayApi .Values.gatewayApi.enabled }}
+{{- $scheme := ternary "https" "http" (and .Values.gatewayApi.tls .Values.gatewayApi.tls.enabled) }}
+{{- range $host := .Values.gatewayApi.hostnames }}
+  - Frontend Web: {{ $scheme }}://{{ $host }}/
+  - API Healthz:  {{ $scheme }}://{{ $host }}/api/healthz
+  - API Docs:     {{ $scheme }}://{{ $host }}/api/docs
+{{- end }}
+{{- else if .Values.ingress.enabled }}
 {{- range $host := .Values.ingress.hosts }}
   - Frontend Web: http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/
   - API Healthz:  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/api/healthz

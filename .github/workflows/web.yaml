@@ -59,9 +59,8 @@ jobs:
 
           # Produccion renderiza nginx.conf.template sustituyendo estas variables
           # (ver apps/frontend/Dockerfile). El renderizado se hace aqui, en el
-          # runner, en lugar de dentro del contenedor: envsubst viene de gettext,
-          # que el Dockerfile instala durante el build y por tanto NO forma parte
-          # de la imagen oficial. Instalarlo en runtime exigiria red en el runner.
+          # runner, usando el generador JS canónico para validar la sintaxis
+          # efectiva del template antes de ejecutar `nginx -t`.
           export BACKOFFICE_ALLOWED_IP_1="10.42.0.1/32"
           export BACKOFFICE_ALLOWED_IP_2="192.168.1.50/32"
           export METRICS_ALLOWED_CIDR="10.42.0.0/24"

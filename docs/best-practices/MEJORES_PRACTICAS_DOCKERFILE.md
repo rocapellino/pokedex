@@ -162,7 +162,6 @@ FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126
 ARG APP_VERSION=unknown
 ARG GIT_SHA=unknown
 RUN apk upgrade --no-cache && \
-    apk add --no-cache gettext && \
     rm -rf /etc/nginx/conf.d/* /usr/share/nginx/html/*
 ENV BACKOFFICE_ALLOWED_IP_1=10.42.0.1/32 \
     BACKOFFICE_ALLOWED_IP_2=192.168.1.50/32 \

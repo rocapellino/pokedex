@@ -31,7 +31,7 @@ services:
   # 5. Agente de Telemetría Grafana Alloy (Envío de Métricas a Grafana Cloud)
   # ============================================================================
   alloy:
-    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189 # alloy v1.20.1
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189 # alloy v1.22.0
     container_name: pokemon-alloy
     restart: unless-stopped
     command:
@@ -87,7 +87,7 @@ services:
   # Perfil bajo demanda: docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile backup run --rm backup-gdrive
   # ============================================================================
   backup-gdrive:
-    image: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466 # rclone 1.75.2
+    image: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466 # rclone 1.76.0
     container_name: pokemon-backup-gdrive
     profiles:
       - backup

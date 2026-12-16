@@ -84,7 +84,7 @@ Para una especificación exhaustiva de diseño y flujos de datos, consulta [docs
 | **Frontend** | HTML5, CSS Moderno, TypeScript, Vite | Interfaz reactiva, Bento Grid y Backoffice administrativo |
 | **Base de Datos** | PostgreSQL 17 (Drizzle ORM) + Valkey 8 | Persistencia ACID relacional + JSONB, pooling y caché distribuida |
 | **Tooling & Build** | esbuild, Taskfile, npm workspaces | Compilación ultrarrápida y orquestación de tareas |
-| **Orquestación & CI/CD** | Kubernetes, Helm 3, ArgoCD, GitHub Actions | Empaquetado declarativo y sincronización GitOps |
+| **Orquestación & CI/CD** | Kubernetes, Helm 4, ArgoCD, GitHub Actions | Empaquetado declarativo y sincronización GitOps |
 
 ---
 
@@ -158,7 +158,7 @@ La infraestructura está modelada de forma declarativa e interoperable:
 | Componente | Nivel de Soporte |
 | :--- | :--- |
 | Kubernetes (K3s on-premise / cloud gestionado) | Activo |
-| Helm 3 (OCI Artifacts) | Activo |
+| Helm 4 (OCI Artifacts) | Activo |
 | ArgoCD (GitOps) | Activo |
 | OpenTofu 1.13+ (Proxmox VE & Cloud Template) | Activo |
 

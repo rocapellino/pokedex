@@ -12,7 +12,11 @@ export class Ok<T, E = never> {
   readonly ok = true as const;
   readonly err = false as const;
 
-  constructor(readonly value: T) {}
+  readonly value: T;
+
+  constructor(value: T) {
+    this.value = value;
+  }
 
   isOk(): this is Ok<T, E> {
     return true;
@@ -47,7 +51,11 @@ export class Err<T, E> {
   readonly ok = false as const;
   readonly err = true as const;
 
-  constructor(readonly error: E) {}
+  readonly error: E;
+
+  constructor(error: E) {
+    this.error = error;
+  }
 
   isOk(): this is Ok<T, E> {
     return false;

@@ -132,7 +132,7 @@ Para aislar de manera estricta las operaciones destructivas, el workflow divide 
 
 ```bash
 # Simulación local u offline con datos sintéticos:
-node --experimental-strip-types scripts/tag-retention.ts --simulate
+node scripts/tag-retention.ts --simulate
 
 # Inspección en seco (Dry-Run) contra el repositorio remoto.
 # Requiere GITHUB_TOKEN: sin él, el script pasa a simulación automática con tags
@@ -148,7 +148,7 @@ git fetch --prune --prune-tags
 npm run tags:retention -- --no-dry-run
 
 # Parámetros personalizados de jerarquía y paginación extendida:
-node --experimental-strip-types scripts/tag-retention.ts --major=3 --minor=2 --patch=1 --max-pages=50 --dry-run
+node scripts/tag-retention.ts --major=3 --minor=2 --patch=1 --max-pages=50 --dry-run
 ```
 
 ---

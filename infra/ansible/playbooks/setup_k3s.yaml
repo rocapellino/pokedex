@@ -17,7 +17,7 @@
   become: true
   vars:
     k3s_version: "v1.36.4+k3s1"
-    cilium_version: "1.16.1"
+    cilium_version: "1.20.5"
     cni_provider: "{{ cni_provider | default('cilium') }}"
     k3s_install_exec: "{{ '--flannel-backend=none --disable-network-policy --disable servicelb --write-kubeconfig-mode 644' if (cni_provider | default('cilium')) == 'cilium' else '--write-kubeconfig-mode 644' }}"
     cilium_namespace: "kube-system"
@@ -122,7 +122,7 @@
 
     - name: Instalar Helm si no está presente en el nodo
       ansible.builtin.shell: |
-        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
       when: (cni_provider | default('cilium')) == 'cilium' and (helm_check.rc | default(1)) != 0
       register: helm_install
       changed_when: helm_install.rc == 0

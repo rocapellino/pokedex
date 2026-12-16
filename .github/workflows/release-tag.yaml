@@ -315,7 +315,7 @@ jobs:
             echo "   package.json=${PKG_VERSION} package-lock=${LOCK_VERSION} Chart.version=${CHART_VERSION} Chart.appVersion=${CHART_APP_VERSION} GitOps=${GITOPS_TAG}"
             exit 1
           fi
-          node --experimental-strip-types scripts/update-gitops-pin.ts --check
+          node scripts/update-gitops-pin.ts --check
           echo "✅ Coherencia 1:1 verificada para ${NEW_TAG}; anclando tag a ${GITHUB_SHA}."
 
           git config --local user.name "github-actions[bot]"
@@ -430,9 +430,9 @@ jobs:
           npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
           sed -i "s/^version: .*/version: ${VERSION}/" infra/helm/pokedex/Chart.yaml
           sed -i "s/^appVersion: .*/appVersion: \"${VERSION}\"/" infra/helm/pokedex/Chart.yaml
-          node --experimental-strip-types scripts/update-gitops-pin.ts --tag="${NEW_TAG}"
+          node scripts/update-gitops-pin.ts --tag="${NEW_TAG}"
           # Imágenes publicadas y firmadas por ci.yaml para este commit (paso 8b).
-          node --experimental-strip-types scripts/update-image-digests.ts --api "${API_DIGEST}" --web "${WEB_DIGEST}"
+          node scripts/update-image-digests.ts --api "${API_DIGEST}" --web "${WEB_DIGEST}"
           git add package.json package-lock.json infra/helm/pokedex/Chart.yaml gitops/apps/ gitops/environments/ infra/helm/pokedex/values.prod.yaml
           if git diff --cached --quiet; then
             echo "✅ Release y GitOps ya están sincronizados con ${NEW_TAG}."

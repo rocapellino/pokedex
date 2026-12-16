@@ -87,7 +87,7 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "RENOVATE-006: Helm v3 es contrato activo del Chart (apiVersion: v2) y del tooling de CI; se bloquean los major (Helm v4) en custom.regex y github-actions",
+      "description": "RENOVATE-006: Helm v4 es contrato activo del Chart (apiVersion: v2) y del tooling de CI; se bloquean los major futuros (Helm v5+) en custom.regex y github-actions",
       "matchManagers": ["custom.regex", "github-actions"],
       "matchPackageNames": ["helm/helm", "alpine/helm", "helm"],
       "matchUpdateTypes": ["major"],
@@ -238,7 +238,7 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Bloquear upgrades major de TypeScript (TS7 experimental) hasta revisión manual explícita",
+      "description": "Bloquear upgrades major de TypeScript (TS8+) hasta revisión manual explícita (TS7 adoptado en ADR-023)",
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
       "enabled": false,

@@ -289,7 +289,11 @@ interface ChainLink {
 }
 
 class Translator {
-  constructor(private readonly api: PokeApiLike) {}
+  private readonly api: PokeApiLike;
+
+  constructor(api: PokeApiLike) {
+    this.api = api;
+  }
 
   async resourceName(resource: NamedResource): Promise<string> {
     const data = await this.api.get<{ names?: LocalizedName[] }>(resource.url);

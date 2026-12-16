@@ -14,9 +14,9 @@
  * despliegue contra un targetRevision obsoleto.
  *
  * Uso CLI:
- *   node --experimental-strip-types scripts/update-gitops-pin.ts --tag=vX.Y.Z
- *   node --experimental-strip-types scripts/update-gitops-pin.ts --check
- *   node --experimental-strip-types scripts/update-gitops-pin.ts --tag=vX.Y.Z --dry-run
+ *   node scripts/update-gitops-pin.ts --tag=vX.Y.Z
+ *   node scripts/update-gitops-pin.ts --check
+ *   node scripts/update-gitops-pin.ts --tag=vX.Y.Z --dry-run
  * ==============================================================================
  */
 
@@ -230,8 +230,8 @@ function runCli() {
 
   console.log(`
 Uso de update-gitops-pin:
-  node --experimental-strip-types scripts/update-gitops-pin.ts --tag=<vX.Y.Z> [--dry-run]
-  node --experimental-strip-types scripts/update-gitops-pin.ts --check
+  node scripts/update-gitops-pin.ts --tag=<vX.Y.Z> [--dry-run]
+  node scripts/update-gitops-pin.ts --check
 `);
   process.exit(1);
 }

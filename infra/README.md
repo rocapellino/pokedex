@@ -21,7 +21,7 @@ Para garantizar que ningún blueprint o referencia de laboratorio sea confundido
 
 ```text
 infra/
-├── helm/                    # Helm 3 Chart oficial y orquestación unificada en Kubernetes
+├── helm/                    # Helm 4 Chart oficial y orquestación unificada en Kubernetes
 │   └── pokedex/             # Chart parametrizable (Deployments, HPA, Services, PDB, Ingress)
 │       ├── README.md        # Documentación de arquitectura y values del Chart
 │       ├── templates/       # Plantillas Kubernetes estandarizadas
@@ -60,9 +60,9 @@ infra/
 
 ## 🚀 Componentes Principales
 
-### 1. Kubernetes con Helm 3 (`infra/helm/`)
+### 1. Kubernetes con Helm 4 (`infra/helm/`)
 
-La orquestación en clúster está 100% estandarizada en **Helm 3**:
+La orquestación en clúster está 100% estandarizada en **Helm 4**:
 
 - **Servicios:** API backend (`pokedex-api`), Frontend proxy (`pokedex-web`), PostgreSQL StatefulSet con persistencia PVC y Redis caché.
 - **Resiliencia & Escalamiento:** Horizontal Pod Autoscaler (**HPA v2**) para web y API, Pod Disruption Budgets (**PDB**) y NetworkPolicies Zero-Trust.

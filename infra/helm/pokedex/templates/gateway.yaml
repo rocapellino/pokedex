@@ -1,0 +1,57 @@
+{{- if and .Values.gatewayApi .Values.gatewayApi.enabled -}}
+{{- /*
+AUD-MOD-INGRESS-001 (ADR-016): Kubernetes Gateway API (gateway.networking.k8s.io/v1).
+Reemplaza a kubernetes/ingress-nginx (EOL) y evita snippets arbitrarios.
+*/ -}}
+{{- $tlsEnabled := and .Values.gatewayApi.tls .Values.gatewayApi.tls.enabled -}}
+{{- $tlsViaEso := and .Values.gatewayApi.tlsExternalSecret .Values.gatewayApi.tlsExternalSecret.enabled -}}
+{{- $annotations := dict -}}
+{{- range $key, $value := .Values.gatewayApi.annotations -}}
+{{- $foreignCertManager := and $tlsViaEso (hasPrefix "cert-manager.io/" $key) -}}
+{{- if not $foreignCertManager -}}
+{{- $_ := set $annotations $key $value -}}
+{{- end -}}
+{{- end -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "pokedex.fullname" . }}-gateway
+  labels:
+    {{- include "pokedex.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  {{- with $annotations }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  gatewayClassName: {{ required "gatewayApi.gatewayClassName es obligatorio cuando gatewayApi.enabled es true" .Values.gatewayApi.gatewayClassName }}
+  listeners:
+  {{- if or (not $tlsEnabled) .Values.gatewayApi.redirectHttpToHttps }}
+    - name: http
+      protocol: HTTP
+      port: 80
+      {{- if and .Values.gatewayApi.hostnames (eq (len .Values.gatewayApi.hostnames) 1) }}
+      hostname: {{ first .Values.gatewayApi.hostnames | quote }}
+      {{- end }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+  {{- end }}
+  {{- if $tlsEnabled }}
+    - name: https
+      protocol: HTTPS
+      port: 443
+      {{- if and .Values.gatewayApi.hostnames (eq (len .Values.gatewayApi.hostnames) 1) }}
+      hostname: {{ first .Values.gatewayApi.hostnames | quote }}
+      {{- end }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: {{ required "gatewayApi.tls.secretName es obligatorio con TLS activo" .Values.gatewayApi.tls.secretName | quote }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+  {{- end }}
+{{- end }}

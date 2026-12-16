@@ -60,7 +60,7 @@ task ghcr:retention:dry-run
 task ghcr:retention
 
 # Ejecución en modo simulación para pruebas locales u offline:
-node --experimental-strip-types scripts/ghcr-retention.ts --simulate --keep=3
+node scripts/ghcr-retention.ts --simulate --keep=3
 ```
 
 ---

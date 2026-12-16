@@ -45,11 +45,13 @@ redis:
   persistence:
     enabled: false  # Usa emptyDir efímero para desarrollo rápido local
 
+gatewayApi:
+  enabled: false
+
 ingress:
   enabled: true
-  className: nginx
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  className: ""
+  annotations: {}
   hosts:
     - host: pokedex.local
       paths:
