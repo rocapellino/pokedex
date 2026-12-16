@@ -881,7 +881,7 @@
       "role": "TEST_FILE",
       "runner": "node:test (tsx)",
       "status": "ACTIVE",
-      "targetDomain": "Scripts ejecutados con node --experimental-strip-types",
+      "targetDomain": "Scripts ejecutados con node nativo (strip-types)",
       "targetArtifacts": [
         "package.json",
         ".github/workflows/ci.yaml",
@@ -897,7 +897,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Verifica que los scripts que CI y package.json ejecutan con node --experimental-strip-types importen sus dependencias con extensión .ts y que los módulos compartidos se carguen realmente con Node sin tsx."
+      "description": "Verifica que los scripts que CI y package.json ejecutan directamente con node (strip-types nativo) importen sus dependencias con extensión .ts, sin el flag obsoleto --experimental-strip-types, y que los módulos compartidos se carguen con Node sin tsx."
     },
     {
       "path": "tests/contracts/governance/pdb_selector_contract.test.ts",

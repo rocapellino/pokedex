@@ -69,7 +69,7 @@ jobs:
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           # renovate: datasource=github-releases depName=helm/helm
-          version: v3.22.2
+          version: v4.3.3
 
       - name: 3. Validar y Renderizar Helm Chart (Dev, Base Secure, Prod, Proxmox-Preprod, Cloud Blueprint y Cilium L7 eBPF)
         run: |
@@ -121,7 +121,7 @@ jobs:
           echo "${KUBECONFORM_SHA256}  /tmp/kubeconform.tar.gz" | sha256sum --check --strict
           tar -xz -C /tmp -f /tmp/kubeconform.tar.gz kubeconform
           /tmp/kubeconform -v
-          /tmp/kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0 /tmp/rendered-dev.yaml /tmp/rendered-base.yaml /tmp/rendered-prod.yaml /tmp/rendered-proxmox-preprod.yaml /tmp/rendered-cloud.yaml
+          /tmp/kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.36.4 /tmp/rendered-dev.yaml /tmp/rendered-base.yaml /tmp/rendered-prod.yaml /tmp/rendered-proxmox-preprod.yaml /tmp/rendered-cloud.yaml
           echo "✅ Validación de esquemas OpenAPI K8s con Kubeconform completada."
 
       - name: 6. Instalar y Ejecutar Kube-Linter (Buenas Prácticas K8s)
@@ -307,7 +307,7 @@ jobs:
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           # renovate: datasource=github-releases depName=helm/helm
-          version: v3.22.2
+          version: v4.3.3
 
       - name: 5. Desplegar Helm Chart en Kind
         run: |

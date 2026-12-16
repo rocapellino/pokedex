@@ -73,7 +73,7 @@ npm run lint:md -- <ruta_al_archivo_1.md> <ruta_al_archivo_2.md>
 O utilizando el runner nativo de Node.js:
 
 ```bash
-node --experimental-strip-types scripts/lint-markdown.ts <archivos>
+node scripts/lint-markdown.ts <archivos>
 ```
 
 ### Fase 3: Identificación y Clasificación de Errores `MDxxx`

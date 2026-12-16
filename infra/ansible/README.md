@@ -26,7 +26,7 @@ Para mantener una separación clara de incumbencias (*separation of concerns*):
                                 ▼
                     ┌────────────────────────┐
                     │   Kubernetes + GitOps  │
-                    │    Helm 3 + ArgoCD     │
+                    │    Helm 4 + ArgoCD     │
                     │ Despliegue Pokédex App │
                     └────────────────────────┘
 ```

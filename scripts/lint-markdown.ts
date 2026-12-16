@@ -17,10 +17,10 @@
  *       Final MDxxx errors: N
  *
  * Uso CLI:
- *   node --experimental-strip-types scripts/lint-markdown.ts
- *   node --experimental-strip-types scripts/lint-markdown.ts path/to/file.md
- *   node --experimental-strip-types scripts/lint-markdown.ts --fix path/to/file.md
- *   node --experimental-strip-types scripts/lint-markdown.ts --fix
+ *   node scripts/lint-markdown.ts
+ *   node scripts/lint-markdown.ts path/to/file.md
+ *   node scripts/lint-markdown.ts --fix path/to/file.md
+ *   node scripts/lint-markdown.ts --fix
  * ==============================================================================
  */
 

@@ -41,7 +41,7 @@ Este runbook detalla el procedimiento paso a paso para desplegar, probar el auto
   task k8s:up
   ```
 
-### Opción B: Despliegue con Helm 3
+### Opción B: Despliegue con Helm 4
 
 ```bash
 # 1. Aplicar Chart de Helm (o perfil producción con -f infra/helm/pokedex/values.prod.yaml)

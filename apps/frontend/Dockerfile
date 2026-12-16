@@ -34,10 +34,8 @@ LABEL maintainer="Rodrigo Capellino" \
       org.opencontainers.image.vendor="Rodrigo Capellino" \
       org.opencontainers.image.licenses="MIT"
 
-# Actualizar paquetes base de Alpine e instalar utilidades requeridas en una sola capa
-# hadolint ignore=DL3018
+# Actualizar paquetes base de Alpine y limpiar artefactos por defecto en una sola capa
 RUN apk upgrade --no-cache && \
-    apk add --no-cache gettext && \
     rm -rf /etc/nginx/conf.d/* /usr/share/nginx/html/*
 
 # Variables de entorno con valores por defecto (sobreescribir en docker-compose o Helm values)

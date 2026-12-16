@@ -9,7 +9,7 @@ tasks:
   # Operaciones de Clúster y Cargas de Trabajo (Kubernetes)
   # ----------------------------------------------------------------------------
   k8s:up:
-    desc: "[Bootstrap/Emergencia] Despliega o actualiza la plataforma en Kubernetes mediante Helm 3 (bypass de GitOps)"
+    desc: "[Bootstrap/Emergencia] Despliega o actualiza la plataforma en Kubernetes mediante Helm 4 (bypass de GitOps)"
     cmds:
       - helm upgrade --install pokedex infra/helm/pokedex --namespace pokemon-app --create-namespace
 
@@ -138,12 +138,12 @@ tasks:
   gitops:pin:
     desc: "Actualiza el targetRevision en manifiestos de ArgoCD (Uso: task gitops:pin TAG=vX.Y.Z)"
     cmds:
-      - node --experimental-strip-types scripts/update-gitops-pin.ts --tag={{.TAG}}
+      - node scripts/update-gitops-pin.ts --tag={{.TAG}}
 
   gitops:pin:check:
     desc: "Audita la paridad y validez del targetRevision entre las aplicaciones de ArgoCD"
     cmds:
-      - node --experimental-strip-types scripts/update-gitops-pin.ts --check
+      - node scripts/update-gitops-pin.ts --check
 
   gitops:sync:preprod:
     desc: "Sincroniza la aplicación ArgoCD de pre-prod en Proxmox VE (ADR-030)"
@@ -175,9 +175,9 @@ tasks:
   gitops:verify-parity:
     desc: "Valida la paridad de digest criptográfico entre entornos GitOps (Pre-prod Proxmox, Cloud Blueprint y Helm Prod)"
     cmds:
-      - node --experimental-strip-types scripts/verify-image-digest-parity.ts
+      - node scripts/verify-image-digest-parity.ts
 
   gitops:verify-parity:strict:
     desc: "Valida la paridad mediante renderizado obligatorio con 'helm template' (modo estricto sin fallback para CI)"
     cmds:
-      - node --experimental-strip-types scripts/verify-image-digest-parity.ts --strict
+      - node scripts/verify-image-digest-parity.ts --strict

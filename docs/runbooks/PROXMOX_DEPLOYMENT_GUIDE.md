@@ -171,7 +171,7 @@ Desde la consola web de Proxmox (LXC 820 -> `>_ Console`):
 apt-get update && apt-get install -y ansible git curl wget jq python3-pip python3-venv dnsutils netcat-openbsd
 
 # 2. Instalar herramientas CLI oficiales (kubectl, helm, vault)
-curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
 curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && chmod +x kubectl && mv kubectl /usr/local/bin/
 
 # 3. Clonar el repositorio Pokédex para orquestación interna (anclado a Commit SHA inmutable)
@@ -267,7 +267,7 @@ Este playbook ejecuta de forma desatendida:
 2. Configuración de la redirección global HTTP → HTTPS (301) en Traefik (`/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`).
 3. Descarga e instalación de K3s con Flannel por defecto en LXC 800 (o con `--flannel-backend=none --disable-network-policy` si `cilium_enabled=true`).
 4. Verificación de salud del Kube-apiserver en `https://127.0.0.1:6443/readyz`.
-5. Si `cilium_enabled=true`, instalación de Cilium CNI v1.16.1 mediante Helm en el namespace `kube-system` (modo optimizado en memoria RAM sin Hubble UI).
+5. Si `cilium_enabled=true`, instalación de Cilium CNI v1.20.5 mediante Helm en el namespace `kube-system` (modo optimizado en memoria RAM sin Hubble UI).
 6. Espera activa hasta que el nodo reporte estado `Ready`.
 
 ### Opción B: Instalación Manual con Cilium (Solo en VM KVM / Cloud)
@@ -282,7 +282,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--flannel-backend=none --disabl
 # 2. Despliegue de Cilium CNI en modo ligero (sin Hubble UI para optimizar RAM < 250MB)
 helm repo add cilium https://helm.cilium.io/
 helm repo update
-helm upgrade --install cilium cilium/cilium --version 1.16.1 \
+helm upgrade --install cilium cilium/cilium --version 1.20.5 \
   --namespace kube-system \
   --set operator.replicas=1 \
   --set hubble.enabled=false

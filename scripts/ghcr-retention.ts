@@ -10,7 +10,7 @@
  *   - Proporciona soporte para simulación (--simulate) y ejecución en seco (--dry-run).
  *
  * Uso:
- *   node --experimental-strip-types scripts/ghcr-retention.ts [--keep=3] [--dry-run] [--simulate]
+ *   node scripts/ghcr-retention.ts [--keep=3] [--dry-run] [--simulate]
  * ==============================================================================
  */
 

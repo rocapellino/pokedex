@@ -81,7 +81,7 @@ jobs:
           fi
           KEEP_COUNT="${INPUT_KEEP_VERSIONS:-3}"
           echo "Ejecutando retención en GHCR (keep=$KEEP_COUNT, dry-run=$DRY_RUN_FLAG)..."
-          node --experimental-strip-types scripts/ghcr-retention.ts --keep="$KEEP_COUNT" $DRY_RUN_FLAG
+          node scripts/ghcr-retention.ts --keep="$KEEP_COUNT" $DRY_RUN_FLAG
 
       # WF-003: se retira el paso `dataaxiom/ghcr-cleanup-action` de este workflow.
       #

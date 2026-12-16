@@ -54,7 +54,7 @@ flowchart LR
     subgraph DEPLOY["4. GitOps & Admission"]
         GHCR["📦 GitHub Packages\n(ghcr.io)"]
         ARGO["☸️ ArgoCD"]
-        HELM["⎈ Helm 3.22"]
+        HELM["⎈ Helm 4.3"]
         KYVERNO["🛡️ Kyverno Enforcer"]
         ESO["🔐 External Secrets Operator\n& HashiCorp Vault CE"]
     end

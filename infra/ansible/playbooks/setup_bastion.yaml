@@ -67,14 +67,14 @@
 
     - name: Descargar e instalar kubectl (Kubernetes CLI)
       ansible.builtin.get_url:
-        url: "https://dl.k8s.io/release/v1.31.0/bin/linux/amd64/kubectl"
+        url: "https://dl.k8s.io/release/v1.36.4/bin/linux/amd64/kubectl"
         dest: /usr/local/bin/kubectl
         mode: '0755'
-        checksum: "sha256:https://dl.k8s.io/release/v1.31.0/bin/linux/amd64/kubectl.sha256"
+        checksum: "sha256:https://dl.k8s.io/release/v1.36.4/bin/linux/amd64/kubectl.sha256"
 
     - name: Instalar Helm (Kubernetes Package Manager)
       ansible.builtin.shell: |
-        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
       args:
         creates: /usr/local/bin/helm
 

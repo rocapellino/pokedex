@@ -642,12 +642,12 @@ jobs:
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           # renovate: datasource=github-releases depName=helm/helm
-          version: 'v3.22.2'
+          version: 'v4.3.3'
 
       - name: Validar consistencia criptográfica de Digest en Manifiestos Renderizados (Helm Template Estricto)
         if: matrix.component == 'api'
         run: |
-          node --experimental-strip-types scripts/verify-image-digest-parity.ts --strict
+          node scripts/verify-image-digest-parity.ts --strict
 
       - name: Validar, empaquetar y publicar Helm Chart como OCI
         id: helm-push

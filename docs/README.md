@@ -126,7 +126,7 @@ flowchart TD
 
 ### 5. 📖 Manuales Operativos y Runbooks ([`docs/runbooks/`](./runbooks/))
 
-- ⎈ [**HELM_DEPLOYMENT_GUIDE.md**](./runbooks/HELM_DEPLOYMENT_GUIDE.md): Manual de despliegue con Helm 3, parametrización de entornos (`values.yaml`, `values.prod.yaml`) y sincronización con ArgoCD.
+- ⎈ [**HELM_DEPLOYMENT_GUIDE.md**](./runbooks/HELM_DEPLOYMENT_GUIDE.md): Manual de despliegue con Helm 4, parametrización de entornos (`values.yaml`, `values.prod.yaml`) y sincronización con ArgoCD.
 - 🚀 [**KUBERNETES_AUTOSCALING_GUIDE.md**](./runbooks/KUBERNETES_AUTOSCALING_GUIDE.md): Procedimiento de validación del autoescalado con métricas de CPU y siembra masiva de datos.
 - 🔑 [**VAULT_OPERATOR_ACCESS.md**](./runbooks/VAULT_OPERATOR_ACCESS.md): Acceso de operador a Vault con mínimo privilegio (política acotada a pre-prod, usuario de vida corta) y custodia del archivo de inicialización.
 - 📡 [**ALLOY_K8S_MONITORING_MIGRATION.md**](./runbooks/ALLOY_K8S_MONITORING_MIGRATION.md): Migración del Alloy de pre-prod al chart `k8s-monitoring` (métricas de clúster, logs y OTLP) con respaldo y reversión.
@@ -166,7 +166,7 @@ flowchart TD
 - 📐 [**ADR-017**](./decisions/ADR-017-kyverno-admission-control-and-pod-security.md): Control de Admisión con Kyverno ClusterPolicies y Pod Security Standards (PSS Restricted).
 - 📐 [**ADR-018**](./decisions/ADR-018-opentelemetry-distributed-tracing-and-w3c.md): Observabilidad de Extremo a Extremo con OpenTelemetry y Trazabilidad Distribuida W3C.
 - 📐 [**ADR-020**](./decisions/ADR-020-unified-deployment-governance-and-script-retirement.md): Gobernanza Unificada de Despliegue, CLI Canónico con Taskfile y Retiro de Scripts Legados (Consolida ADR-026).
-- 📐 [**ADR-023**](./decisions/ADR-023-typescript-native-compiler-adoption.md): Adopción del Compilador Nativo de TypeScript (`node --experimental-strip-types`) y Desacoplamiento de Bundlers.
+- 📐 [**ADR-023**](./decisions/ADR-023-typescript-native-compiler-adoption.md): Adopción del Compilador Nativo de TypeScript (`node` con strip-types nativo) y Desacoplamiento de Bundlers.
 - 📐 [**ADR-025**](./decisions/ADR-025-management-plane-runtime-plane-and-cloud-ready-separation.md): Segregación del Plano de Gestión, Plano de Runtime y Separación Cloud-Ready.
 - 📐 [**ADR-027**](./decisions/ADR-027-resilience-fail-open-vs-fail-closed-contracts.md): Formalización de Contratos de Resiliencia: Fail-Open vs. Fail-Closed en Backend y Frontend.
 - 📐 [**ADR-030**](./decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md): Modelo de Entornos: Dev Local, Pre-Prod en Proxmox LXC y Prod Cloud Agnóstico (Consolida ADR-024).
