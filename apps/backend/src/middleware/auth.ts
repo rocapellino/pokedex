@@ -142,9 +142,12 @@ export function validateSessionCsrf(req: Request): { status: number; detail: str
     const isProduction = process.env.NODE_ENV === 'production';
     // En producción nunca caer en DEFAULT_DEV_CORS_ORIGINS si CORS_ORIGINS no está configurado (AUD-SEC-AUTHCSRF-001)
     const allowed = getConfiguredCorsOrigins() || (isProduction ? [] : DEFAULT_DEV_CORS_ORIGINS);
-    // Igualdad exacta de host[:puerto]: una comparación por subcadena aceptaba
-    // orígenes como `https://<host>.evil.test`.
-    const isSameHost = Boolean(req.headers.host) && originUrl.host === req.headers.host;
+    // Igualdad exacta de host[:puerto] y esquema HTTPS obligatorio en producción
+    // (AUD-SEC-APP-07): evita downgrades HTTP contra un mismo Host.
+    const isSameHost =
+      Boolean(req.headers.host) &&
+      originUrl.host === req.headers.host &&
+      (!isProduction || originUrl.protocol === 'https:');
     const isAllowed = allowed.includes(originHost) || isSameHost;
     if (!isAllowed) {
       logger.warn('Rechazo CSRF en operación administrativa: Origen no permitido', {

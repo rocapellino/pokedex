@@ -15,7 +15,6 @@ ehthumbs.db
 
 
 # Editores e IDEs
-.project
 .idea/
 .vscode/
 *.swp

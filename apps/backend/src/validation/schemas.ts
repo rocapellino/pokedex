@@ -261,7 +261,16 @@ export const PokemonPayloadSchema = z.record(z.string(), z.unknown()).superRefin
         }
       }
     } else if (typeof body.evoluciones === 'object') {
-      const arbol = (body.evoluciones as { arbol?: unknown }).arbol;
+      const evoRecord = body.evoluciones as Record<string, unknown>;
+      const extraKeys = Object.keys(evoRecord).filter((key) => key !== 'arbol');
+      if (extraKeys.length > 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `El objeto evoluciones solo acepta la clave "arbol" (claves no permitidas: ${extraKeys.join(', ')})`,
+        });
+        return;
+      }
+      const arbol = evoRecord.arbol;
       if (arbol) {
         const evoRes = validateEvolutionNodeZod(arbol, 0);
         if (!evoRes.valid) {

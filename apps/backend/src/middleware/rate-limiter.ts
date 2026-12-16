@@ -102,6 +102,7 @@ export const mutationRateLimiter = createRateLimiter(30, 60 * 1000, 'Modificacio
 export const authRateLimiter = createRateLimiter(5, 60 * 1000, 'Autenticación', {
   failClosedOnRedisOutage: true,
 });
+export const sessionReadRateLimiter = createRateLimiter(60, 60 * 1000, 'Consulta de Sesión');
 export const globalRateLimiter = createRateLimiter(300, 60 * 1000, 'API Global');
 
 // ---------------------------------------------------------------------------
@@ -130,6 +131,14 @@ export const authRateLimiterStandard: RequestHandler = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { detail: 'Límite de intentos de autenticación excedido. Intenta más tarde.' },
+}) as unknown as RequestHandler;
+
+export const sessionReadRateLimiterStandard: RequestHandler = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { detail: 'Límite de consultas de sesión excedido. Intenta más tarde.' },
 }) as unknown as RequestHandler;
 
 export const aiRateLimiterStandard: RequestHandler = rateLimit({

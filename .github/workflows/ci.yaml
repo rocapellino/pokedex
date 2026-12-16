@@ -269,7 +269,7 @@ jobs:
         # es el conjunto base que `auto` expande (1073 reglas, entre ellas las de Renovate) y,
         # con `--metrics=off`, no se envía telemetría. Las reglas se siguen descargando del
         # registro, así que el contenido puede evolucionar entre corridas.
-        run: semgrep scan --config p/default --metrics=off --error . --exclude node_modules --exclude dist --exclude coverage --exclude infra
+        run: semgrep scan --config p/default --metrics=off --error .
 
   dependency-review:
     name: "🛡️ Dependency Review (SCA Gate en PR)"

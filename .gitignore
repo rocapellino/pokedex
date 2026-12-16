@@ -6,14 +6,9 @@ dist/
 build/
 .npm/
 *.tsbuildinfo
-dist-ssr/
 
 # Logs de gestores de paquetes
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
 # ==============================================================================
 # Pruebas, Cobertura y Reportes
@@ -22,8 +17,6 @@ coverage/
 .nyc_output/
 reports/
 *.lcov
-.coverage
-.coverage.*
 test-results/
 playwright-report/
 lighthouse-results/
@@ -75,7 +68,6 @@ terraform.rc
 # Helm & Empaquetado Cloud-Native
 
 # ==============================================================================
-infra/helm/pokedex/*.tgz
 infra/helm/dist/
 *.tgz
 *.tar.gz
@@ -84,9 +76,6 @@ infra/helm/dist/
 # Volúmenes y Persistencia Local de Docker
 # ==============================================================================
 *_data/
-postgres_data/
-redis_data/
-minio_data/
 backups/
 *.sql.gz*
 
