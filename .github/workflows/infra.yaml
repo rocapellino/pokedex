@@ -339,6 +339,7 @@ jobs:
 
       - name: 6. Validar Estado de Kubernetes y Probar Endpoints
         run: |
+          set -euo pipefail
           echo "=== ESPERANDO DISPONIBILIDAD DE PODS ==="
           kubectl get pods,svc,netpol -n pokemon-app -o wide
 
@@ -363,18 +364,34 @@ jobs:
           echo "=== PODS EN CLUSTER ==="
           kubectl get pods,svc,netpol -n pokemon-app -o wide
 
-          echo "=== TEST DIRECTO VIA KIND NODEPORT ==="
-          for i in $(seq 1 10); do
-            if curl -s -f http://127.0.0.1:3000/healthz > /dev/null; then
+          echo "=== VERIFICACIÓN ZERO-TRUST DATAPLANE (web -> api bajo NetworkPolicy) ==="
+          kubectl exec -n pokemon-app deploy/pokedex-web -- wget -q -O - -T 5 http://pokemon-api-svc:3000/healthz \
+            || { echo "❌ El pod web no pudo alcanzar pokemon-api-svc:3000 bajo NetworkPolicy"; exit 1; }
+
+          echo "=== TEST ENDPOINTS API VIA PORT-FORWARD (NetworkPolicy activa en Kind v1.36+) ==="
+          kubectl port-forward --namespace pokemon-app svc/pokemon-api-svc 13000:3000 >/tmp/pf-api.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "${PF_PID}" 2>/dev/null || true; wait "${PF_PID}" 2>/dev/null || true' EXIT
+
+          API_READY=0
+          for i in $(seq 1 15); do
+            if curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:13000/healthz > /dev/null; then
+              API_READY=1
               break
             fi
-            echo "Aguardando endpoint... reintento $i"
-            sleep 2
+            echo "Aguardando port-forward API... reintento $i"
+            sleep 1
           done
-          curl -f http://127.0.0.1:3000/healthz  || { echo "❌ Endpoint /healthz falló"; exit 1; }
+          if [ "${API_READY}" -ne 1 ]; then
+            echo "❌ Port-forward hacia pokemon-api-svc no respondió. Log:"
+            cat /tmp/pf-api.log || true
+            exit 1
+          fi
+
+          curl -f --connect-timeout 5 --max-time 10 http://127.0.0.1:13000/healthz || { echo "❌ Endpoint /healthz falló"; exit 1; }
           # VER-002: /version debe exponer la versión semántica y el commit como
           # campos conceptualmente distintos (no el mismo valor duplicado).
-          VERSION_JSON="$(curl -fsS http://127.0.0.1:3000/version)" || { echo "❌ Endpoint /version falló"; exit 1; }
+          VERSION_JSON="$(curl -fsS --connect-timeout 5 --max-time 10 http://127.0.0.1:13000/version)" || { echo "❌ Endpoint /version falló"; exit 1; }
           API_VERSION="$(echo "$VERSION_JSON" | jq -r '.version')"
           API_GIT_SHA="$(echo "$VERSION_JSON" | jq -r '.git_sha')"
           EXPECTED_VERSION="$(node -p "require('./package.json').version")"
@@ -384,7 +401,7 @@ jobs:
           [ ${#API_GIT_SHA} -eq 40 ]                  || { echo "❌ /version.git_sha no es un commit SHA completo: ${API_GIT_SHA}"; exit 1; }
           # Se captura /metrics y se busca en la variable: `curl | grep -q` cierra la tubería en el primer acierto y
           # puede hacer fallar a curl (exit 23) aunque la métrica exista (AUD-CI-PIPE-001).
-          METRICS="$(curl -fsS http://127.0.0.1:3000/metrics)" || { echo "❌ Endpoint /metrics falló"; exit 1; }
+          METRICS="$(curl -fsS --connect-timeout 5 --max-time 10 http://127.0.0.1:13000/metrics)" || { echo "❌ Endpoint /metrics falló"; exit 1; }
           grep -q "pokedex_uptime_seconds" <<<"${METRICS}"          || { echo "❌ /metrics sin uptime_seconds"; exit 1; }
           grep -q "pokedex_storage_status" <<<"${METRICS}"          || { echo "❌ /metrics sin storage_status"; exit 1; }
           grep -q "pokedex_ai_circuit_breaker_open" <<<"${METRICS}" || { echo "❌ /metrics sin ai_circuit_breaker_open"; exit 1; }
@@ -440,6 +457,7 @@ jobs:
             kubectl get pods -n "${NS}" -o wide
             kubectl logs -n "${NS}" -l app=pgbouncer --all-containers --tail=100 || true
             kubectl logs -n "${NS}" -l app=pokemon-api --tail=50 || true
+            cat /tmp/pf-api-pgb.log || true
             exit 1
           }
 
@@ -449,10 +467,14 @@ jobs:
           echo "POSTGRES_HOST=${API_HOST} POSTGRES_PORT=${API_PORT}"
           [ "${API_HOST}" = "pgbouncer-service" ] && [ "${API_PORT}" = "6432" ] || fail "la API no usa pgbouncer-service:6432"
 
+          kubectl port-forward --namespace "${NS}" svc/pokemon-api-svc 13000:3000 >/tmp/pf-api-pgb.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "${PF_PID}" 2>/dev/null || true; wait "${PF_PID}" 2>/dev/null || true' EXIT
+
           echo "=== LA API CONECTA A POSTGRESQL A TRAVÉS DE PGBOUNCER ==="
           READYZ_OK=0
           for i in $(seq 1 15); do
-            if READYZ_OUT="$(curl -fsS http://127.0.0.1:3000/readyz 2>/dev/null)"; then
+            if READYZ_OUT="$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:13000/readyz 2>/dev/null)"; then
               echo "${READYZ_OUT}"
               READYZ_OK=1
               break
@@ -463,7 +485,7 @@ jobs:
           [ "${READYZ_OK}" -eq 1 ] || fail "/readyz no responde 200 con PgBouncer (la API no llega a PostgreSQL)"
           # Bajo `pipefail`, `curl | grep -q` fallaba de forma intermitente con la métrica correcta: `pokedex_storage_status`
           # va al principio de /metrics y `grep -q` cierra la tubería mientras curl aún escribe (AUD-CI-PIPE-001).
-          METRICS="$(curl -fsS http://127.0.0.1:3000/metrics)" || fail "/metrics no responde"
+          METRICS="$(curl -fsS --connect-timeout 5 --max-time 10 http://127.0.0.1:13000/metrics)" || fail "/metrics no responde"
           grep -q '^pokedex_storage_status 1' <<<"${METRICS}" || fail "pokedex_storage_status no es 1 con PgBouncer"
           # El log de PgBouncer registra cada login de cliente: la API debe figurar entre ellos.
           LOGINS="$(kubectl logs -n "${NS}" -l app=pgbouncer --tail=500 | grep -c 'login attempt' || true)"
@@ -476,7 +498,8 @@ jobs:
           PG_DB="$(kubectl get configmap pokemon-config -n "${NS}" -o jsonpath='{.data.POSTGRES_DB}')"
           probe() { # probe <contraseña> <base> <consulta>
             kubectl run "pgb-probe-${RANDOM}" -n "${NS}" --rm -i --quiet --restart=Never --image="${PG_IMAGE}" \
-              --env="PGPASSWORD=$1" --command -- \
+              --labels="app.kubernetes.io/component=api" \
+              --env="PGPASSWORD=$1" --env="PGCONNECT_TIMEOUT=10" --command -- \
               psql -h pgbouncer-service -p 6432 -U "${PG_USER}" -d "$2" -tAc "$3" 2>&1 \
               | grep -v '^warning: couldn'\''t attach to pod/' | uniq || true
           }

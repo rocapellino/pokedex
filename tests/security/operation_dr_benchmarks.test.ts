@@ -71,7 +71,21 @@ test('🛡️ Operación: infra.yaml integra Kind como prueba canónica de integ
 
   const script = kindJob.steps.map((step) => step.run ?? '').join('\n');
   assert.match(script, /helm upgrade --install pokedex/, 'kind-integration debe desplegar el chart');
-  assert.match(script, /curl -f http:\/\/127\.0\.0\.1:3000\/healthz/, 'kind-integration debe probar /healthz');
+  assert.match(
+    script,
+    /kubectl port-forward[^\n]*svc\/pokemon-api-svc 13000:3000/,
+    'kind-integration debe abrir port-forward a la API',
+  );
+  assert.match(
+    script,
+    /curl -f --connect-timeout 5 --max-time 10 http:\/\/127\.0\.0\.1:13000\/healthz/,
+    'kind-integration debe probar /healthz con timeouts explícitos',
+  );
+  assert.match(
+    script,
+    /deploy\/pokedex-web[^\n]*pokemon-api-svc:3000\/healthz/,
+    'kind-integration debe validar conectividad web -> api bajo NetworkPolicy',
+  );
 });
 
 test('🛡️ Operación: security-dast-zap.yaml configura escaneo dinámico con OWASP ZAP', () => {
