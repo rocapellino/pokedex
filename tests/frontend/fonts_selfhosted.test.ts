@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PROFILES, renderChart } from '../helpers/helm-render.js';
 import { ROOT_DIR as ROOT } from '../helpers/repo.js';
 
 const FRONTEND = path.join(ROOT, 'apps/frontend');
@@ -13,7 +14,6 @@ const CSP_SOURCES = [
   'apps/frontend/nginx.conf',
   'apps/backend/server.ts',
   'infra/helm/pokedex/values.yaml',
-  'infra/helm/pokedex/values.prod.yaml',
 ];
 
 /** Extrae el valor de una directiva (`style-src`, `font-src`) de cada CSP del archivo. */
@@ -73,4 +73,26 @@ test("🔤 CSP: style-src y font-src son solo 'self' en todas las fuentes de la 
     }
     assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(content), `${rel} no debe permitir Google Fonts`);
   }
+
+  // values.prod.yaml hereda gatewayApi.responseHeaders desde values.yaml: verificar el HTTPRoute renderizado de prod.
+  const prodRoute = renderChart(PROFILES.prod).find(
+    (d) => d.kind === 'HTTPRoute' && !d.metadata.name.endsWith('-http-redirect'),
+  );
+  assert.ok(prodRoute, 'prod debe renderizar HTTPRoute principal con CSP');
+  const headerFilter = prodRoute.spec?.rules?.[0]?.filters?.find((f: any) => f.type === 'ResponseHeaderModifier');
+  const prodCsp = headerFilter?.responseHeaderModifier?.set?.find(
+    (h: any) => h.name === 'Content-Security-Policy',
+  )?.value;
+  assert.ok(typeof prodCsp === 'string' && prodCsp.length > 0, 'prod HTTPRoute debe declarar Content-Security-Policy');
+  for (const name of ['style-src', 'font-src']) {
+    const found = directives(`Content-Security-Policy ${prodCsp}`, name);
+    assert.ok(found.length > 0, `prod HTTPRoute debe declarar ${name}`);
+    for (const value of found) {
+      assert.equal(value, "'self'", `prod HTTPRoute: ${name} debe ser 'self', no "${value}"`);
+    }
+  }
+  assert.ok(
+    !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(prodCsp),
+    'prod HTTPRoute no debe permitir Google Fonts',
+  );
 });

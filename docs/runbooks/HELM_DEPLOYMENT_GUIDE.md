@@ -50,7 +50,9 @@ infra/helm/
         ├── web-deployment.yaml          # Deployment Nginx frontend con soporte para digest
         ├── web-service.yaml             # Servicios para frontend web (ClusterIP/LoadBalancer)
         ├── web-hpa.yaml                 # Autoscaling horizontal del frontend
-        ├── ingress.yaml                 # Ingress Controller rules y TLS
+        ├── gateway.yaml                 # Kubernetes Gateway API (Gateway TLS Terminate)
+        ├── httproute.yaml               # Kubernetes Gateway API (HTTPRoute, RequestRedirect y headers)
+        ├── ingress.yaml                 # Ingress Controller rules y TLS (transición Traefik / Kind)
         ├── network-policies.yaml        # Reglas Zero-Trust ingress/egress con Anti-SSRF
         ├── cilium-network-policies.yaml # Reglas L7 de Cilium (CiliumNetworkPolicy)
         ├── pdb.yaml                     # PodDisruptionBudgets para API y Web
@@ -79,7 +81,7 @@ infra/helm/
 
 - **Kubernetes Cluster**: Versión `1.28+` (Kind, Minikube, K3s, AKS, EKS, GKE o Proxmox).
 - **Helm CLI**: Instalado en host (según [`.tool-versions`](../../.tool-versions)) o ejecución mediante contenedor inmutable `alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba`.
-- **Ingress Controller** (Opcional, recomendado): `ingress-nginx`.
+- **Gateway API / Ingress Controller** (Opcional, recomendado): Controlador conformante con **Kubernetes Gateway API** (`gateway.networking.k8s.io/v1`, ej. Cilium o Traefik; `kubernetes/ingress-nginx` retirado por EOL).
 - **cert-manager** (Opcional para TLS automático en producción).
 
 ---

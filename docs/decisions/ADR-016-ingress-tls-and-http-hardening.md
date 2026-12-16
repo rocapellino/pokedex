@@ -3,8 +3,8 @@
 ## Estado
 
 Aceptado (enmendado el 2026-10-03 para los entornos Proxmox con Traefik, el 2026-10-04 por
-el modelo de entornos de ADR-030 y el 2026-12-15 para paridad de cabeceras HTTP y `/metrics` fail-closed;
-ver las secciones *Enmienda*)
+el modelo de entornos de ADR-030, el 2026-12-15 para paridad de cabeceras HTTP y `/metrics` fail-closed,
+y el 2026-12-16 para retirar `ingress-nginx` EOL y adoptar Kubernetes Gateway API; ver las secciones *Enmienda*)
 
 ## Contexto
 
@@ -164,3 +164,36 @@ verificación del 4 o se pierde la métrica.
    de despliegue gradual de la enmienda `2026-10-08`, `METRICS_BEARER_TOKEN` pasa a ser
    **obligatorio** cuando `NODE_ENV === 'production'`: `startup-env-check.ts` aborta el arranque
    si falta y `requireMetricsToken` responde `503` cerrado (fuera de producción continúa opcional).
+
+## Enmienda 2026-12-16: Retiro de `ingress-nginx` (EOL) y Adopción de Kubernetes Gateway API (`AUD-MOD-INGRESS-001`)
+
+El controlador comunitario `kubernetes/ingress-nginx` alcanzó su fin de vida (EOL) y fue archivado
+por Kubernetes SIG Network sin parches de seguridad futuros; además, el uso de anotaciones
+`configuration-snippet` y `server-snippet` constituye una superficie de riesgo crítica (CVE-2025-1974).
+
+**Decisión:**
+
+1. **Estándar por defecto y Blueprint Prod Cloud (`Gateway` + `HTTPRoute`):**
+   - `infra/helm/pokedex/values.yaml`, `values.prod.yaml` y `gitops/environments/cloud/values.yaml`
+     retiran por completo `ingress-nginx` y sus snippets (`ingress.enabled: false`) y adoptan
+     **Kubernetes Gateway API** (`gateway.networking.k8s.io/v1`) mediante las plantillas
+     `templates/gateway.yaml` y `templates/httproute.yaml` (`gatewayClassName: cilium`, proxy
+     `cilium-envoy` en `kube-system`).
+   - La redirección permanente HTTP → HTTPS (`301`) se implementa de forma nativa con un
+     `HTTPRoute` y filtro `RequestRedirect` (`scheme: https`).
+   - Las cabeceras HTTP de seguridad (`X-Frame-Options: SAMEORIGIN`, `Content-Security-Policy`,
+     `X-Content-Type-Options: nosniff`, `Permissions-Policy`, `COOP`/`CORP`/`COEP` y HSTS en
+     `values.prod.yaml`/`cloud`) se declaran de forma estructurada mediante filtros
+     `ResponseHeaderModifier` sin snippets arbitrarios.
+2. **Protección de endpoints internos sin `server-snippet`:**
+   - `/metrics`, `/healthz` y `/readyz` dejan de depender de bloqueos en Nginx Ingress y se
+     protegen por defensa en profundidad: las `HTTPRoute` solo exponen `/api/`, `/pokemons` y `/`,
+     Express exige `METRICS_BEARER_TOKEN` fail-closed en `/metrics` (`AUD-SEC-OBS-002`), Nginx del
+     frontend aplica allowlist CIDR y las `NetworkPolicy`/`CiliumNetworkPolicy` restringen los
+     orígenes permitidos (`ADR-013`).
+3. **Continuidad controlada de transición:**
+   - **Proxmox Pre-Prod (`gitops/environments/proxmox-preprod/values.yaml`):** mantiene
+     `gatewayApi.enabled: false` e `ingress.enabled: true` con `className: "traefik"` y TLS
+     sincronizado por ESO hasta planificar su migración dedicada a Traefik Gateway API.
+   - **Kind Dev (`infra/helm/pokedex/values.dev.yaml`):** mantiene `gatewayApi.enabled: false` e
+     `ingress.enabled: true` sin anotaciones `nginx.ingress.kubernetes.io/*` ni CRDs externos.

@@ -214,49 +214,51 @@ redis:
       ephemeral-storage: "64Mi"
 
 # ------------------------------------------------------------------------------
-# 6. Ingress Controller — Terminación TLS y Hardening HTTP L7 (ADR-016)
+# 6. Kubernetes Gateway API — Terminación TLS y Hardening HTTP L7 (ADR-016, AUD-MOD-INGRESS-001)
+# ------------------------------------------------------------------------------
+gatewayApi:
+  enabled: true
+  gatewayClassName: cilium
+  requestTimeout: "60s"
+  redirectHttpToHttps: true
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  hostnames:
+    - pokedex.example.com
+  tls:
+    enabled: true
+    secretName: pokedex-tls-cert
+  tlsExternalSecret:
+    enabled: false
+  hsts:
+    enabled: false # HSTS se activa explícitamente en values.prod.yaml con TLS productivo
+  responseHeaders:
+    - name: X-Frame-Options
+      value: SAMEORIGIN
+    - name: X-Content-Type-Options
+      value: nosniff
+    - name: X-XSS-Protection
+      value: "0"
+    - name: Referrer-Policy
+      value: strict-origin-when-cross-origin
+    - name: Permissions-Policy
+      value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    - name: Cross-Origin-Opener-Policy
+      value: same-origin
+    - name: Cross-Origin-Resource-Policy
+      value: same-origin
+    - name: Cross-Origin-Embedder-Policy
+      value: require-corp
+    - name: Content-Security-Policy
+      value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+
+# ------------------------------------------------------------------------------
+# 6b. Ingress Legacy (Transición controlada para Traefik Pre-Prod / Kind Dev)
 # ------------------------------------------------------------------------------
 ingress:
-  enabled: true
-  className: nginx
-  annotations:
-    # --- Timeouts y tamaño de cuerpo ---
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
-    # --- TLS: redirección forzada HTTP→HTTPS (308) por defecto seguro (ADR-016) ---
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    # --- cert-manager: emisor de certificado TLS ---
-    cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    # --- Rate Limiting L7: protección contra ráfagas y DDoS volumétrico (ADR-016) ---
-    nginx.ingress.kubernetes.io/limit-rps: "20"
-    nginx.ingress.kubernetes.io/limit-connections: "10"
-    # --- Cabeceras de seguridad HTTP inyectadas en todas las respuestas (ADR-016) ---
-    # Nota: HSTS (Strict-Transport-Security) se configura exclusivamente en values.prod.yaml con TLS activo.
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      more_set_headers "X-Frame-Options: SAMEORIGIN";
-      more_set_headers "X-Content-Type-Options: nosniff";
-      more_set_headers "X-XSS-Protection: 0";
-      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
-      more_set_headers "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-      more_set_headers "Cross-Origin-Opener-Policy: same-origin";
-      more_set_headers "Cross-Origin-Resource-Policy: same-origin";
-      more_set_headers "Cross-Origin-Embedder-Policy: require-corp";
-      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
-    # --- Bloqueo de endpoints internos desde el exterior (ADR-016) ---
-    nginx.ingress.kubernetes.io/server-snippet: |
-      location /metrics {
-        deny all;
-        return 403;
-      }
-      location /healthz {
-        deny all;
-        return 403;
-      }
-      location /readyz {
-        deny all;
-        return 403;
-      }
+  enabled: false
+  className: ""
+  annotations: {}
   hosts:
     - host: pokedex.example.com
       paths:
@@ -282,7 +284,7 @@ ingress:
               port:
                 number: 8080
   # --- TLS: Habilitado por defecto seguro (ADR-016) ---
-  # En desarrollo local (Kind/Minikube) sobrescribir en values.dev.yaml con tls: [] y ssl-redirect: "false"
+  # En desarrollo local (Kind/Minikube) sobrescribir en values.dev.yaml con tls: []
   tls:
     - hosts:
         - pokedex.example.com
@@ -355,9 +357,9 @@ networkPolicies:
   # Orígenes que alcanzan la API en su puerto además del frontend web (ADR-013, AUD-ARCH-NET-001).
   # Sin ipBlock: un CIDR abierto deja el puerto de la API accesible desde cualquier pod del clúster.
   ingressController:
-    namespace: ingress-nginx
+    namespace: kube-system
     podLabels:
-      app.kubernetes.io/name: ingress-nginx
+      k8s-app: cilium-envoy
   metricsScraper:
     namespace: monitoring
   egress:

@@ -105,49 +105,22 @@ redis:
     size: 8Gi
     storageClass: "standard"
 
-ingress:
+gatewayApi:
+  enabled: true
+  gatewayClassName: cilium
+  redirectHttpToHttps: true
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains";
-      more_set_headers "X-Frame-Options: SAMEORIGIN";
-      more_set_headers "X-Content-Type-Options: nosniff";
-      more_set_headers "X-XSS-Protection: 0";
-      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
-      more_set_headers "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-      more_set_headers "Cross-Origin-Opener-Policy: same-origin";
-      more_set_headers "Cross-Origin-Resource-Policy: same-origin";
-      more_set_headers "Cross-Origin-Embedder-Policy: require-corp";
-      more_set_headers "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
-  hosts:
-    - host: pokedex.example.com
-      paths:
-        - path: /api/
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-api-svc
-              port:
-                number: 3000
-        - path: /pokemons
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-api-svc
-              port:
-                number: 3000
-        - path: /
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-web-svc
-              port:
-                number: 8080
+  hostnames:
+    - pokedex.example.com
   tls:
-    - secretName: pokedex-tls
-      hosts:
-        - pokedex.example.com
+    enabled: true
+    secretName: pokedex-tls
+  hsts:
+    enabled: true
+
+ingress:
+  enabled: false
 
 # ------------------------------------------------------------------------------
 # Gestión de Secretos en Producción (Zero-Trust & Desacoplamiento de Helm)

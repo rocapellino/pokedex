@@ -416,34 +416,39 @@ test('🛡️ Helm Chart: values.yaml es Secure by Default y values.dev.yaml pro
   const helmGuidePath = path.join(ROOT_DIR, 'docs/runbooks/HELM_DEPLOYMENT_GUIDE.md');
   const infraReadmePath = path.join(ROOT_DIR, 'infra/README.md');
 
-  // 1. values.yaml implementa Secure by Default: producción, HTTPS obligatorio, TLS, Cilium L7 y Reloader deshabilitado
+  // 1. values.yaml implementa Secure by Default: producción, HTTPS obligatorio via Gateway API, TLS, Cilium L7 y Reloader deshabilitado
   const values = readYaml('infra/helm/pokedex/values.yaml');
   assert.equal(values.api.env.nodeEnv, 'production', 'values.yaml debe configurar nodeEnv: "production" por defecto');
+  assert.equal(values.gatewayApi.enabled, true, 'values.yaml debe activar Gateway API por defecto');
+  assert.equal(values.gatewayApi.tls.enabled, true, 'values.yaml debe exigir TLS en Gateway API por defecto');
   assert.equal(
-    values.ingress.annotations['nginx.ingress.kubernetes.io/ssl-redirect'],
-    'true',
-    'values.yaml debe forzar ssl-redirect: "true" por defecto',
+    values.gatewayApi.redirectHttpToHttps,
+    true,
+    'values.yaml debe forzar redirección HTTP→HTTPS por defecto',
   );
   assert.equal(
-    values.ingress.annotations['cert-manager.io/cluster-issuer'],
+    values.gatewayApi.annotations['cert-manager.io/cluster-issuer'],
     'letsencrypt-prod',
-    'values.yaml debe definir cluster-issuer letsencrypt-prod',
+    'values.yaml debe definir cluster-issuer letsencrypt-prod en gatewayApi',
   );
   assert.equal(
-    values.ingress.tls[0].secretName,
+    values.gatewayApi.tls.secretName,
     'pokedex-tls-cert',
-    'values.yaml debe tener bloque tls con secretName',
+    'values.yaml debe tener bloque tls con secretName en gatewayApi',
   );
+  assert.equal(values.ingress.enabled, false, 'values.yaml debe desactivar Ingress legacy por defecto');
   assert.equal(values.ciliumNetworkPolicy.enabled, true, 'values.yaml debe activar ciliumNetworkPolicy.enabled');
   assert.equal(values.reloader.enabled, false, 'values.yaml debe configurar reloader.enabled: false');
 
-  // 2. values.dev.yaml proporciona overrides permisivos para desarrollo local (Kind/Minikube)
+  // 2. values.dev.yaml proporciona overrides permisivos para desarrollo local (Kind/Minikube sin CRDs Gateway API)
   const dev = readYaml('infra/helm/pokedex/values.dev.yaml');
   assert.equal(dev.api.env.nodeEnv, 'development', 'values.dev.yaml debe configurar nodeEnv: "development"');
-  assert.equal(
-    dev.ingress.annotations['nginx.ingress.kubernetes.io/ssl-redirect'],
-    'false',
-    'values.dev.yaml debe permitir ssl-redirect: "false"',
+  assert.equal(dev.gatewayApi.enabled, false, 'values.dev.yaml debe desactivar Gateway API en Kind dev');
+  assert.equal(dev.ingress.enabled, true, 'values.dev.yaml debe mantener Ingress habilitado para Kind dev');
+  assert.deepEqual(
+    Object.keys(dev.ingress.annotations ?? {}).filter((k) => k.startsWith('nginx.ingress.kubernetes.io/')),
+    [],
+    'values.dev.yaml no debe conservar anotaciones obsoletas de ingress-nginx',
   );
   assert.deepEqual(dev.ingress.tls, [], 'values.dev.yaml debe permitir tls: [] vacío para desarrollo HTTP');
   assert.equal(dev.ciliumNetworkPolicy.enabled, false, 'values.dev.yaml debe desactivar ciliumNetworkPolicy en local');

@@ -8,7 +8,7 @@
 # No contiene recursos ni anotaciones de un proveedor concreto: al activar el
 # entorno se completan los PUNTOS DE VARIACIÓN marcados abajo.
 #
-#   1. ingress.className y el emisor TLS (cert-manager ClusterIssuer).
+#   1. gatewayApi.gatewayClassName y el emisor TLS (cert-manager ClusterIssuer).
 #   2. externalSecrets.secretStoreRef.name: ClusterSecretStore del backend elegido
 #      (Vault externo o el gestor de secretos del proveedor). La ruta lógica
 #      `pokedex/prod` queda reservada para este entorno.
@@ -81,42 +81,22 @@ backup:
   persistence:
     storageClass: ""
 
-ingress:
+gatewayApi:
   enabled: true
-  # PUNTO DE VARIACIÓN 1: controlador de ingress instalado en el clúster. Con
-  # className "nginx" aplican las cabeceras de seguridad de values.prod.yaml; con
-  # otro controlador la plantilla las omite y deben declararse en ese controlador.
-  className: "nginx"
+  # PUNTO DE VARIACIÓN 1: controlador conformante con Kubernetes Gateway API (p. ej. cilium, traefik, envoy-gateway).
+  gatewayClassName: "cilium"
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-  hosts:
-    - host: pokedex.cloud.rodrigo.dev
-      paths:
-        - path: /api/
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-api-svc
-              port:
-                number: 3000
-        - path: /pokemons
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-api-svc
-              port:
-                number: 3000
-        - path: /
-          pathType: Prefix
-          backend:
-            service:
-              name: pokemon-web-svc
-              port:
-                number: 8080
+  hostnames:
+    - pokedex.cloud.rodrigo.dev
   tls:
-    - secretName: pokedex-cloud-cert
-      hosts:
-        - pokedex.cloud.rodrigo.dev
+    enabled: true
+    secretName: pokedex-cloud-cert
+  hsts:
+    enabled: true
+
+ingress:
+  enabled: false
 
 secrets:
   existingSecret: "pokemon-secrets"

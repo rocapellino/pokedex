@@ -1,0 +1,115 @@
+{{- if and .Values.gatewayApi .Values.gatewayApi.enabled -}}
+{{- $tlsEnabled := and .Values.gatewayApi.tls .Values.gatewayApi.tls.enabled -}}
+{{- $headers := list -}}
+{{- range .Values.gatewayApi.responseHeaders -}}
+{{- $headers = append $headers (dict "name" .name "value" (printf "%v" .value)) -}}
+{{- end -}}
+{{- if and .Values.gatewayApi.hsts .Values.gatewayApi.hsts.enabled -}}
+{{- $headers = append $headers (dict "name" "Strict-Transport-Security" "value" "max-age=31536000; includeSubDomains") -}}
+{{- end -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "pokedex.fullname" . }}-route
+  labels:
+    {{- include "pokedex.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ include "pokedex.fullname" . }}-gateway
+      sectionName: {{ if $tlsEnabled }}https{{ else }}http{{ end }}
+  {{- with .Values.gatewayApi.hostnames }}
+  hostnames:
+    {{- range . }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      {{- if $headers }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              {{- range $headers }}
+              - name: {{ .name | quote }}
+                value: {{ .value | quote }}
+              {{- end }}
+      {{- end }}
+      timeouts:
+        request: {{ .Values.gatewayApi.requestTimeout | default "60s" | quote }}
+      backendRefs:
+        - name: pokemon-api-svc
+          port: {{ .Values.api.service.port }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /pokemons
+      {{- if $headers }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              {{- range $headers }}
+              - name: {{ .name | quote }}
+                value: {{ .value | quote }}
+              {{- end }}
+      {{- end }}
+      timeouts:
+        request: {{ .Values.gatewayApi.requestTimeout | default "60s" | quote }}
+      backendRefs:
+        - name: pokemon-api-svc
+          port: {{ .Values.api.service.port }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      {{- if $headers }}
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              {{- range $headers }}
+              - name: {{ .name | quote }}
+                value: {{ .value | quote }}
+              {{- end }}
+      {{- end }}
+      backendRefs:
+        - name: pokemon-web-svc
+          port: {{ .Values.web.service.port }}
+{{- if and $tlsEnabled .Values.gatewayApi.redirectHttpToHttps }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "pokedex.fullname" . }}-http-redirect
+  labels:
+    {{- include "pokedex.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ include "pokedex.fullname" . }}-gateway
+      sectionName: http
+  {{- with .Values.gatewayApi.hostnames }}
+  hostnames:
+    {{- range . }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+{{- end }}
+{{- end }}

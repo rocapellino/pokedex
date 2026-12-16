@@ -138,9 +138,9 @@ La política `allow-api-ingress` admite tráfico en el puerto de la API solo des
 (AUD-ARCH-NET-001, [ADR-013](../decisions/ADR-013-zero-trust-network-architecture.md)):
 
 1. El frontend web del mismo namespace.
-2. El controlador de ingress del entorno (`networkPolicies.ingressController`), porque el Ingress enruta `/api/` y
-   `/pokemons` directo a la API. Cada entorno declara su namespace y etiquetas en su values: ingress-nginx por
-   defecto y Traefik de K3s en [`proxmox-preprod/values.yaml`](../../gitops/environments/proxmox-preprod/values.yaml).
+2. El controlador de entrada del entorno (`networkPolicies.ingressController`), porque el Gateway/Ingress enruta `/api/` y
+   `/pokemons` directo a la API. Cada entorno declara su namespace y etiquetas en su values: Cilium Gateway API
+   (`kube-system` / `cilium-envoy`) por defecto y Traefik de K3s en [`proxmox-preprod/values.yaml`](../../gitops/environments/proxmox-preprod/values.yaml).
 3. El scraper de métricas (`networkPolicies.metricsScraper`), que además presenta `METRICS_BEARER_TOKEN`.
 
 [`tests/security/network_policies_security.test.ts`](../../tests/security/network_policies_security.test.ts) verifica

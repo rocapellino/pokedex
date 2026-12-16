@@ -67,7 +67,7 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: web
-        {{- if .Values.ingress.enabled }}
+        {{- if or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled) }}
         {{- with .Values.networkPolicies.ingressController }}
         # AUD-ARCH-NET-001: el Ingress enruta /api/ y /pokemons directo a la API, sin pasar por web.
         - namespaceSelector:

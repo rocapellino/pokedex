@@ -66,6 +66,9 @@ web:
     backofficeAllowedIp1: "10.10.13.120/32"
     backofficeAllowedIp2: "10.10.13.0/24"
 
+gatewayApi:
+  enabled: false
+
 ingress:
   enabled: true
   className: "traefik"
