@@ -211,8 +211,14 @@ jobs:
 
       - name: 2. Validar Sintaxis de Playbooks y Roles de Ansible
         run: |
-          pip install --no-cache-dir --only-binary :all: ansible-core==2.17.7
-          ansible-galaxy collection install -r infra/ansible/requirements.yaml
+          pip install --no-cache-dir --only-binary :all: --require-hashes -r infra/ansible/requirements-ci.txt
+          COLLECTIONS_DIR="${RUNNER_TEMP}/ansible-collections"
+          mkdir -p "${COLLECTIONS_DIR}"
+          ansible-galaxy collection download --no-deps -r infra/ansible/requirements.yaml -p "${COLLECTIONS_DIR}"
+          (cd "${COLLECTIONS_DIR}" && sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256")
+          for tarball in "${COLLECTIONS_DIR}"/*.tar.gz; do
+            ansible-galaxy collection install --offline --no-deps "${tarball}"
+          done
           for playbook in infra/ansible/playbooks/*.yaml; do
             echo "Verificando sintaxis de $playbook..."
             ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml "$playbook" --syntax-check

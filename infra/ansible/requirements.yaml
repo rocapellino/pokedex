@@ -8,10 +8,10 @@
 # hosts. El CI (.github/workflows/infra.yaml) instala desde este archivo, por lo
 # que el pipeline en sí era no determinista.
 #
-# Compatibilidad verificada contra `ansible-core==2.17.7` (el que fija el CI) vía
+# Compatibilidad verificada contra `ansible-core==2.18.19` (el que fija el CI) vía
 # el campo `requires_ansible` de Galaxy:
-# - ansible.posix 2.2.2   -> >=2.16.0  ✅ compatible
-# - community.general 12.6.5 -> >=2.17.0 ✅ compatible
+# - ansible.posix 2.2.2      -> >=2.16.0  ✅ compatible
+# - community.general 12.6.5 -> >=2.17.0  ✅ compatible
 #
 # NOTA: `community.general` 13.x declara `requires_ansible >=2.18.0` y por tanto
 # NO es instalable con ansible-core 2.17.x. Si se actualiza `ansible-core` en el
@@ -21,4 +21,3 @@ collections:
     version: "2.2.2"
   - name: community.general
     version: "12.6.5"
-
