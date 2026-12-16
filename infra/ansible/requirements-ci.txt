@@ -1,7 +1,7 @@
 # Dependencias Python fijadas con SHA-256 para validate-ansible en CI (AUD-CI-ANSIBLE-001)
-# Generado contra PyPI (ruedas manylinux/linux_x86_64 y py3-none-any) para ansible-core==2.17.7.
-ansible-core==2.17.7 \
-    --hash=sha256:64d4f0a006687a5621aa80dca54fd0c5ae75145b7aac8c1b8d7f07a1399c4705
+# Generado contra PyPI (ruedas manylinux/linux_x86_64 y py3-none-any) para ansible-core==2.18.19.
+ansible-core==2.18.19 \
+    --hash=sha256:00f53c10d97ce001f6e49857820901b3e8d2f234cb9f5fd9fdf8092c14109fa0
 cffi==2.1.1 \
     --hash=sha256:194cffa889098ced9976c3fc6340305e43f6303657d298da55366907c05c22d6 \
     --hash=sha256:34e261f78cb6ceaaa36f42f2613f4380d94d9c759a9c73c769ee6e0247364632 \

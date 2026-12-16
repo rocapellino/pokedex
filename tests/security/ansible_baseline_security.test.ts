@@ -372,13 +372,11 @@ test('🛡️ INFRA-001: las collections de Ansible deben estar fijadas a una ve
     'AUD-CI-ANSIBLE-001: validate-ansible debe instalar las colecciones en modo offline tras verificar hashes',
   );
   const checksums = read(`${ANSIBLE}/collections.sha256`);
+  const checksumLines = checksums.split(/\r?\n/).map((line) => line.trim());
   for (const { name, version } of collections) {
     const tarballName = `${name.replace('.', '-')}-${version}.tar.gz`;
-    assert.match(
-      checksums,
-      new RegExp(`^[a-f0-9]{64}\\s+${tarballName.replace(/\./g, '\\.')}$`, 'm'),
-      `AUD-CI-ANSIBLE-001: collections.sha256 debe declarar hash SHA-256 para ${tarballName}`,
-    );
+    const hasChecksum = checksumLines.some((line) => /^[a-f0-9]{64}\s+/.test(line) && line.endsWith(` ${tarballName}`));
+    assert.ok(hasChecksum, `AUD-CI-ANSIBLE-001: collections.sha256 debe declarar hash SHA-256 para ${tarballName}`);
   }
 
   const coreMajorMinor = `${coreVersion.split('.')[0]}.${coreVersion.split('.')[1]}`;
