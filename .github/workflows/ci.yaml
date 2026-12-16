@@ -179,7 +179,6 @@ jobs:
       contents: read
     # PostgreSQL y Redis reales para tests/integration/db/ (ver el job code-quality).
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       POKEDEX_TEST_DATABASE_URL: postgresql://postgres:pokedex_test@127.0.0.1:5432/postgres
       POKEDEX_TEST_REDIS_URL: redis://127.0.0.1:6379
     services:
@@ -226,10 +225,29 @@ jobs:
         run: npm run coverage:gate
 
       - name: 6. Validar Credencial de SonarQube Cloud
-        run: test -n "$SONAR_TOKEN" || { echo "❌ SONAR_TOKEN no está configurado"; exit 1; }
+        id: sonar-auth
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if test -n "$SONAR_TOKEN"; then
+            echo "run_sonar=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # AUD-WF-DEPBOT-001: los PRs de dependabot[bot] no reciben secretos de CI en GitHub Actions;
+          # una vez aprobados test:coverage y coverage:gate se omite únicamente la subida a SonarCloud.
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "::warning::SONAR_TOKEN no está disponible en PRs de dependabot[bot]; test:coverage y coverage:gate aprobados, omitiendo subida a SonarQube Cloud."
+            echo "run_sonar=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "❌ SONAR_TOKEN no está configurado"
+          exit 1
 
       - name: 7. Resolver Versión SemVer del Proyecto
         id: project-version
+        if: steps.sonar-auth.outputs.run_sonar == 'true'
         shell: bash
         run: |
           VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
@@ -237,6 +255,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: 8. Analizar Calidad, Cobertura y Deuda Técnica
+        if: steps.sonar-auth.outputs.run_sonar == 'true'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           args: >

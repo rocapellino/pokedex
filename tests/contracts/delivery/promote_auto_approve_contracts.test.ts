@@ -3,50 +3,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT_DIR } from '../../helpers/repo.js';
+import { readYaml } from '../../helpers/yaml.js';
 
-test('🚀 Release Promote Auto-Approve: Contrato de auto-aprobación de checks para PRs de release', () => {
+test('🚀 Release Promote Auto-Approve: auto-aprobación consolidada en release-tag.yaml y cero pull_request_target (AUD-WF-PRT-001)', () => {
   const autoApproveWfPath = path.join(ROOT_DIR, '.github/workflows/promote-auto-approve.yaml');
   const releaseWfPath = path.join(ROOT_DIR, '.github/workflows/release-tag.yaml');
+  const renovateWfPath = path.join(ROOT_DIR, '.github/workflows/renovate-linear-sync.yaml');
 
-  assert.ok(fs.existsSync(autoApproveWfPath), 'promote-auto-approve.yaml debe existir con extensión canónica .yaml');
+  // 1. Opción A (AUD-WF-PRT-001): promote-auto-approve.yaml retirado porque pull_request_target
+  //    queda bloqueado con startup_failure en el repositorio.
+  assert.ok(
+    !fs.existsSync(autoApproveWfPath),
+    'promote-auto-approve.yaml debe permanecer retirado (AUD-WF-PRT-001 Opción A)',
+  );
   assert.ok(fs.existsSync(releaseWfPath), 'release-tag.yaml debe existir');
+  assert.ok(fs.existsSync(renovateWfPath), 'renovate-linear-sync.yaml debe existir');
 
-  const autoApproveWf = fs.readFileSync(autoApproveWfPath, 'utf-8');
   const releaseWf = fs.readFileSync(releaseWfPath, 'utf-8');
-
-  // 1. promote-auto-approve.yaml debe reaccionar a pull_request_target
-  assert.ok(
-    autoApproveWf.includes('pull_request_target:'),
-    'promote-auto-approve.yaml debe escuchar pull_request_target para operar en el contexto seguro del repo base',
+  const renovateDoc = readYaml<{ on?: Record<string, unknown>; true?: Record<string, unknown> }>(
+    '.github/workflows/renovate-linear-sync.yaml',
   );
+  const renovateTriggers = renovateDoc.on ?? renovateDoc.true ?? {};
 
-  // 2. Debe restringirse exclusivamente a ramas release/promote-
-  assert.match(
-    autoApproveWf,
-    /startsWith\(github\.event\.pull_request\.head\.ref,\s*'release\/promote-'\)/,
-    'Debe restringir la auto-aprobación únicamente a ramas release/promote-',
-  );
-
-  // 3. Debe declarar permisos actions: write
-  assert.match(
-    autoApproveWf,
-    /actions:\s*write/,
-    'promote-auto-approve.yaml debe requerir permiso actions: write para interactuar con la Actions API',
-  );
-
-  // 3b. Trust boundary: pull_request_target no debe recibir el token de administración
-  assert.ok(
-    !autoApproveWf.includes('RULESET_ADMIN_TOKEN'),
-    'promote-auto-approve.yaml (pull_request_target) debe usar solo GITHUB_TOKEN, nunca RULESET_ADMIN_TOKEN',
-  );
-
-  // 4. Debe llamar al endpoint de aprobación de runs
-  assert.ok(
-    autoApproveWf.includes('/actions/runs/${RUN_ID}/approve'),
-    'promote-auto-approve.yaml debe invocar el endpoint POST /actions/runs/{id}/approve',
-  );
-
-  // 5. release-tag.yaml debe incluir actions: write y el paso de auto-aprobación inmediata
+  // 2. release-tag.yaml debe incluir actions: write y el paso de auto-aprobación con reintentos
   assert.match(
     releaseWf,
     /actions:\s*write/,
@@ -59,9 +38,19 @@ test('🚀 Release Promote Auto-Approve: Contrato de auto-aprobación de checks 
   );
 
   assert.ok(
+    releaseWf.includes('auto_approve_promote_runs'),
+    'release-tag.yaml debe consolidar la auto-aprobación en una función con ventana de reintentos',
+  );
+
+  assert.ok(
     releaseWf.includes('/actions/runs/${RUN_ID}/approve'),
     'release-tag.yaml debe invocar el endpoint de auto-aprobación tras la apertura/actualización del PR',
   );
+
+  // 3. renovate-linear-sync.yaml opera sin pull_request_target mediante workflow_run + schedule
+  assert.ok(!('pull_request_target' in renovateTriggers), 'renovate-linear-sync.yaml no debe usar pull_request_target');
+  assert.ok('workflow_run' in renovateTriggers, 'renovate-linear-sync.yaml debe usar trigger workflow_run');
+  assert.ok('schedule' in renovateTriggers, 'renovate-linear-sync.yaml debe incluir trigger schedule de respaldo');
 });
 
 test('🚀 Release Promote: la rama de promoción refresca su referencia remota antes de forzar el push (REL-004)', () => {

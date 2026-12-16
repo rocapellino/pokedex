@@ -283,6 +283,22 @@ test('📊 CI topology: SonarQube Cloud tiene un único propietario de análisis
     credential >= 0 && credential < scan,
     'El análisis debe fallar cerrado cuando SONAR_TOKEN no está disponible',
   );
+  const credentialScript = scriptsOf([steps[credential]])[0];
+  assert.match(
+    credentialScript,
+    /\bexit 1\b/,
+    'SONAR_TOKEN ausente debe fallar cerrado fuera de PRs de dependabot[bot]',
+  );
+  assert.match(
+    credentialScript,
+    /dependabot\[bot\]/,
+    'AUD-WF-DEPBOT-001: solo PRs de dependabot[bot] pueden omitir la subida a Sonar tras aprobar cobertura',
+  );
+  assert.equal(
+    steps[scan].if,
+    "steps.sonar-auth.outputs.run_sonar == 'true'",
+    'El scanner de SonarQube debe condicionarse al resultado de validación de credencial',
+  );
   assert.equal(
     orchestrator.jobs['ci-core'].secrets.SONAR_TOKEN,
     '${{ secrets.SONAR_TOKEN }}',
@@ -353,13 +369,13 @@ test('🔒 CI topology: Gitleaks conserva el Required Check independiente y sin 
 // GH-006: Gobernanza Integral de Workflows (Zero-Trust, Permissions & Secrets)
 // ==============================================================================
 
-test('🛡️ Workflow Governance: los 19 workflows declaran permisos explícitos y ninguno utiliza write-all', () => {
+test('🛡️ Workflow Governance: los 18 workflows declaran permisos explícitos y ninguno utiliza write-all', () => {
   const files = workflowFiles();
 
   assert.equal(
     files.length,
-    19,
-    `Se esperan exactamente 19 workflows en .github/workflows/, encontrados ${files.length}`,
+    18,
+    `Se esperan exactamente 18 workflows en .github/workflows/, encontrados ${files.length}`,
   );
 
   for (const file of files) {
@@ -414,7 +430,7 @@ test('🛡️ Workflow Governance: Least Privilege en ZAP DAST (no solicita issu
   );
 });
 
-test('🛡️ Workflow Governance: Auditoría de Secretos conocidos y tipados en los 19 workflows', () => {
+test('🛡️ Workflow Governance: Auditoría de Secretos conocidos y tipados en los 18 workflows', () => {
   const ALLOWED_SECRETS = new Set([
     'GITHUB_TOKEN',
     'SONAR_TOKEN',
@@ -606,19 +622,19 @@ test('📚 CI-008: docs-gate lintea AGENTS.md y .agents/ y ejecuta docs:validate
   );
 });
 
-test('🔑 CI-007: los workflows pull_request_target no reciben RULESET_ADMIN_TOKEN', () => {
-  // pull_request_target corre con secretos en el contexto del repo base. El token de
-  // administracion solo se admite en workflows disparados por push/schedule/dispatch.
+test('🔑 CI-007 / AUD-WF-PRT-001: ningún workflow utiliza pull_request_target', () => {
+  // AUD-WF-PRT-001 (Opción A): pull_request_target falla con startup_failure por política
+  // de GitHub Actions y corre con secretos en el contexto del repo base. Debe permanecer erradicado.
   const offenders: string[] = [];
 
   for (const file of workflowFiles().filter((f) => f.endsWith('.yaml'))) {
     const doc = workflow(file);
-    if ('pull_request_target' in triggersOf(doc) && /RULESET_ADMIN_TOKEN/.test(JSON.stringify(doc))) {
+    if ('pull_request_target' in triggersOf(doc)) {
       offenders.push(file);
     }
   }
 
-  assert.deepEqual(offenders, [], 'pull_request_target con RULESET_ADMIN_TOKEN expone un token de admin');
+  assert.deepEqual(offenders, [], 'Ningún workflow debe declarar el trigger pull_request_target');
 });
 
 test('🔐 Checkov: el job de IaC sigue bloqueando y además sube su SARIF a Code Scanning', () => {

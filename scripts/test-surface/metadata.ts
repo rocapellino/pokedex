@@ -570,9 +570,9 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
   'tests/contracts/delivery/promote_auto_approve_contracts.test.ts': {
     type: 'Contract / CI-CD',
     targetDomain: 'Promoción Automatizada Segura',
-    targetArtifacts: ['.github/workflows/promote-auto-approve.yaml'],
+    targetArtifacts: ['.github/workflows/release-tag.yaml', '.github/workflows/renovate-linear-sync.yaml'],
     description:
-      'Valida políticas de auto-aprobación de PRs de dependencias patch/minor con suites de seguridad obligatorias.',
+      'Verifica la erradicación de pull_request_target (AUD-WF-PRT-001), la auto-aprobación consolidada en release-tag.yaml y la sincronización segura de PRs de dependencias.',
   },
   'tests/security/supply_chain_workflow_hygiene.test.ts': {
     type: 'Security / Supply Chain',

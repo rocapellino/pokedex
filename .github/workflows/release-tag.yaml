@@ -457,15 +457,43 @@ jobs:
             PR_TOKEN="$ACTIONS_TOKEN"
           fi
 
+          # AUD-WF-PRT-001 (Opción A): auto-aprobación consolidada en release-tag.yaml sin pull_request_target.
+          # Reintenta en ventana acotada (6 × 5s = 30s) porque GitHub puede tardar unos segundos en crear los
+          # workflow runs en estado action_required tras el push o la creación del PR de promoción.
+          auto_approve_promote_runs() {
+            local branch="$1"
+            local token="$2"
+            local approved_any=0
+            local runs=""
+            for attempt in 1 2 3 4 5 6; do
+              sleep 5
+              runs=$(GH_TOKEN="$token" gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=pull_request&head_branch=${branch}&status=action_required" --jq '.workflow_runs[].id' 2>/dev/null || true)
+              if [ -z "$runs" ]; then
+                if [ "$approved_any" -eq 1 ]; then
+                  echo "✅ Workflow runs pendientes aprobados."
+                  return 0
+                fi
+                echo "⏳ Intento ${attempt}/6: sin workflow runs en action_required todavía para ${branch}..."
+                continue
+              fi
+              for RUN_ID in $runs; do
+                echo "⚡ Auto-aprobando workflow run ${RUN_ID} para iniciar checks automáticamente..."
+                if GH_TOKEN="$token" gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/approve"; then
+                  approved_any=1
+                else
+                  echo "::warning::No se pudo auto-aprobar el workflow run ${RUN_ID} para ${branch}."
+                fi
+              done
+            done
+            if [ "$approved_any" -eq 0 ]; then
+              echo "ℹ️ No se detectaron workflow runs en action_required tras esperar 30s para ${branch}."
+            fi
+          }
+
           EXISTING=$(GH_TOKEN="$PR_TOKEN" gh pr list --head "$BRANCH" --state open --json number --jq '.[].number' 2>/dev/null || true)
           if [ -n "$EXISTING" ]; then
             echo "ℹ️ Pull Request de promoción ya abierto y actualizado: #${EXISTING}"
-            sleep 5
-            RUNS=$(GH_TOKEN="$PR_TOKEN" gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=pull_request&head_branch=${BRANCH}&status=action_required" --jq '.workflow_runs[].id' 2>/dev/null || true)
-            for RUN_ID in $RUNS; do
-              echo "⚡ Auto-aprobando workflow run ${RUN_ID} para iniciar checks automáticamente..."
-              GH_TOKEN="$PR_TOKEN" gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/approve" || true
-            done
+            auto_approve_promote_runs "$BRANCH" "$PR_TOKEN"
             exit 0
           fi
           BODY=$(cat <<EOF
@@ -508,9 +536,4 @@ jobs:
           # [REL-AUTO-APPROVE] Iniciar automáticamente los checks del PR de promoción
           # para que se ejecuten sin requerir aprobación manual previa.
           echo "🔍 Verificando si los workflows de CI requieren aprobación..."
-          sleep 5
-          RUNS=$(GH_TOKEN="$PR_TOKEN" gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=pull_request&head_branch=${BRANCH}&status=action_required" --jq '.workflow_runs[].id' 2>/dev/null || true)
-          for RUN_ID in $RUNS; do
-            echo "⚡ Auto-aprobando workflow run ${RUN_ID} para iniciar checks..."
-            GH_TOKEN="$PR_TOKEN" gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/approve" || true
-          done
+          auto_approve_promote_runs "$BRANCH" "$PR_TOKEN"
