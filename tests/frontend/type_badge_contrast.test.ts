@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 import { ROOT_DIR as ROOT } from '../helpers/repo.js';
 
 const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf-8');
-const CSS = read('apps/frontend/public/css/style.css');
+const CSS = readFrontendStyles();
 
 /** WCAG 2.1 AA para texto normal (12,8 px, peso 600: no aplica la excepción del texto grande). */
 const MIN_CONTRAST = 4.5;

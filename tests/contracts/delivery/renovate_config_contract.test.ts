@@ -223,7 +223,6 @@ const ANNOTATED_TOOLS = [
   'kyverno/kyverno',
   'opentofu/opentofu',
   'opentofu/opentofu', // .tool-versions
-  'opentofu/opentofu', // .agents/skills/repo-tool-exec/references/tool-catalog.yaml
   'sigstore/gitsign',
   'stackrox/kube-linter',
   'yannh/kubeconform',
@@ -372,7 +371,11 @@ test('🛡️ RENOVATE-006: sin PRs duplicados entre github-actions y custom.reg
 
   const opentofuGroup = config.packageRules.find((rule) => rule.groupName === 'opentofu');
   assert.ok(opentofuGroup, 'RENOVATE-006: falta la regla de agrupación atómica para opentofu');
-  assert.deepEqual(opentofuGroup.matchPackageNames, ['opentofu/opentofu']);
+  assert.deepEqual(
+    [...(opentofuGroup.matchPackageNames ?? [])].sort(),
+    ['ghcr.io/opentofu/opentofu', 'opentofu/opentofu'],
+    'RENOVATE-006: el grupo opentofu debe unir opentofu/opentofu y ghcr.io/opentofu/opentofu',
+  );
 
   // 4. El customManager de paridad Docker multi-archivo debe capturar todas las referencias esperadas
   const parityManager = config.customManagers.find((candidate) =>
@@ -383,7 +386,7 @@ test('🛡️ RENOVATE-006: sin PRs duplicados entre github-actions y custom.reg
 
   const expectedMatchesByFile: Record<string, string[]> = {
     'Taskfile.yaml': ['alpine/helm'],
-    '.agents/skills/repo-tool-exec/references/tool-catalog.yaml': ['alpine/helm'],
+    '.agents/skills/repo-tool-exec/references/tool-catalog.yaml': ['alpine/helm', 'ghcr.io/opentofu/opentofu'],
     '.github/workflows/security-trivy.yaml': ['pgbouncer/pgbouncer', 'postgres', 'postgres', 'valkey/valkey'],
     'docs/runbooks/HELM_DEPLOYMENT_GUIDE.md': ['alpine/helm'],
     'docs/architecture/SECURITY_AND_NETWORK_ISOLATION.md': ['nginx', 'pgbouncer/pgbouncer'],

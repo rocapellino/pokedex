@@ -1,9 +1,6 @@
 import { dom } from './mega_env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { renderPokemonCard } from '../../apps/frontend/src/components/pokemon-card.js';
 import {
   renderDetailModalContent,
@@ -11,8 +8,7 @@ import {
 } from '../../apps/frontend/src/components/modal-detail.js';
 import { sanitizeHtml } from '../../apps/frontend/src/sanitizer.js';
 import type { Pokemon } from '../../apps/frontend/src/types.js';
-
-const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../apps/frontend');
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 
 const pikachu: Pokemon = {
   id: 25,
@@ -90,7 +86,7 @@ test('⌨️ Sanitizador: conserva tabindex, aria-current y aria-hidden pero sig
 });
 
 test('⌨️ CSS: la tarjeta entera es clicable y el foco es visible', () => {
-  const css = fs.readFileSync(path.join(FRONTEND_DIR, 'public/css/style.css'), 'utf-8');
+  const css = readFrontendStyles();
   assert.match(css, /\.card-open::after\s*{[^}]*inset:\s*0/, 'el botón debe cubrir la tarjeta con ::after');
   assert.match(css, /\.pokemon-card:has\(\.card-open:focus-visible\)\s*{[^}]*outline/, 'foco visible en la tarjeta');
   assert.match(css, /\.evolution-node-item:focus-visible\s*{[^}]*outline/, 'foco visible en el nodo de evolución');

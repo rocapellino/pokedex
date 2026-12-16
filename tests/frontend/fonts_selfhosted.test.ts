@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROFILES, renderChart } from '../helpers/helm-render.js';
+import { readFrontendStyles, STYLES_DIR } from '../helpers/frontend-css.js';
 import { ROOT_DIR as ROOT } from '../helpers/repo.js';
 
 const FRONTEND = path.join(ROOT, 'apps/frontend');
@@ -31,14 +32,23 @@ function directives(content: string, name: string): string[] {
 }
 
 test('🔤 Fuentes: ninguna página ni hoja de estilo depende de Google Fonts', () => {
-  for (const rel of ['index.html', 'backoffice.html', 'public/css/style.css', 'public/css/backoffice.css']) {
-    const content = fs.readFileSync(path.join(FRONTEND, rel), 'utf-8');
-    assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(content), `${rel} no debe referenciar Google Fonts`);
+  for (const filePath of [
+    path.join(FRONTEND, 'index.html'),
+    path.join(FRONTEND, 'backoffice.html'),
+    path.join(STYLES_DIR, 'backoffice.css'),
+  ]) {
+    const content = fs.readFileSync(filePath, 'utf-8');
+    assert.ok(
+      !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(content),
+      `${filePath} no debe referenciar Google Fonts`,
+    );
   }
+  const styles = readFrontendStyles();
+  assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(styles), 'src/styles no debe referenciar Google Fonts');
 });
 
 test('🔤 Fuentes: los .woff2 declarados en @font-face existen y son archivos WOFF2 válidos', () => {
-  const css = fs.readFileSync(path.join(FRONTEND, 'public/css/style.css'), 'utf-8');
+  const css = readFrontendStyles();
   const urls = [...css.matchAll(/url\(['"]?(\/fonts\/[^'")]+\.woff2)['"]?\)/g)].map((m) => m[1] as string);
   assert.ok(urls.length >= 2, 'Outfit y Space Grotesk deben declararse con @font-face');
 
@@ -51,7 +61,7 @@ test('🔤 Fuentes: los .woff2 declarados en @font-face existen y son archivos W
 });
 
 test('🔤 Fuentes: las familias usadas por el CSS están declaradas con @font-face', () => {
-  const css = fs.readFileSync(path.join(FRONTEND, 'public/css/style.css'), 'utf-8');
+  const css = readFrontendStyles();
   for (const family of ['Outfit', 'Space Grotesk']) {
     assert.match(css, new RegExp(`@font-face\\s*{[^}]*font-family:\\s*'${family}'`), `falta @font-face de ${family}`);
   }

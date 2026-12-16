@@ -1350,10 +1350,9 @@
       "role": "TEST_FILE",
       "runner": "node:test (tsx)",
       "status": "ACTIVE",
-      "targetDomain": "Estilos Modulares / Compilador CSS",
+      "targetDomain": "Estilos Modulares / Entrada CSS Vite",
       "targetArtifacts": [
-        "scripts/build-css.ts",
-        "apps/frontend/public/css/style.css"
+        "apps/frontend/src/styles/index.css"
       ],
       "npmCommands": [
         "npm test",
@@ -1363,7 +1362,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Valida que el compilador concatene los módulos CSS en apps/frontend/src/styles/, mantenga paridad 1:1 con style.css y respete el umbral de complejidad (< 600 LOC)."
+      "description": "Valida que src/styles/index.css importe todos los módulos NN-*.css en orden ascendente y que cada módulo cumpla el umbral de complejidad (< 600 LOC)."
     },
     {
       "path": "tests/frontend/catalog_ability_controller.test.ts",
@@ -1584,7 +1583,7 @@
       "status": "ACTIVE",
       "targetDomain": "Caché de CSS",
       "targetArtifacts": [
-        "apps/frontend/css-version.ts",
+        "apps/frontend/vite.config.ts",
         "apps/frontend/index.html",
         "apps/frontend/backoffice.html"
       ],
@@ -1596,7 +1595,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Comprueba que la versión del enlace al CSS derive de su contenido, que no se toquen otros enlaces y que las páginas no la fijen a mano."
+      "description": "Comprueba que index.html y backoffice.html enlacen /src/styles/*.css sin versiones manuales ni duplicados en public/css, delegando el hash a Vite."
     },
     {
       "path": "tests/frontend/evolution_panel_theme.test.ts",
@@ -1607,7 +1606,7 @@
       "status": "ACTIVE",
       "targetDomain": "Detalle / Tema del Panel de Evoluciones",
       "targetArtifacts": [
-        "apps/frontend/public/css/style.css"
+        "apps/frontend/src/styles/index.css"
       ],
       "npmCommands": [
         "npm test",
@@ -2183,7 +2182,7 @@
       "targetDomain": "Catálogo / Zona Fija Superior en Móvil",
       "targetArtifacts": [
         "apps/frontend/src/shared/sticky-autohide.ts",
-        "apps/frontend/public/css/style.css"
+        "apps/frontend/src/styles/index.css"
       ],
       "npmCommands": [
         "npm test",
@@ -2206,7 +2205,7 @@
       "targetArtifacts": [
         "apps/frontend/src/shared/sticky-header.ts",
         "apps/frontend/index.html",
-        "apps/frontend/public/css/style.css"
+        "apps/frontend/src/styles/index.css"
       ],
       "npmCommands": [
         "npm test",
@@ -2562,6 +2561,21 @@
       "npmCommands": [],
       "ciWorkflows": [],
       "description": "Helper assertDocsPortalLinksAdrIndex: exige que el portal enlace el índice docs/decisions/README.md en lugar de citar rangos numéricos de ADRs."
+    },
+    {
+      "path": "tests/helpers/frontend-css.ts",
+      "suite": "helpers",
+      "type": "Helper",
+      "role": "HELPER_OR_FIXTURE",
+      "runner": "none",
+      "status": "HELPER",
+      "targetDomain": "Estilos Fuente Frontend",
+      "targetArtifacts": [
+        "apps/frontend/src/styles/"
+      ],
+      "npmCommands": [],
+      "ciWorkflows": [],
+      "description": "Helper readFrontendStyles y styleModuleFiles: lee y ordena los módulos fuente NN-*.css en apps/frontend/src/styles/ para validaciones estáticas de contrato y accesibilidad."
     },
     {
       "path": "tests/helpers/hcl.ts",

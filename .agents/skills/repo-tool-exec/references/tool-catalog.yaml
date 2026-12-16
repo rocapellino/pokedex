@@ -35,7 +35,7 @@ tools:
       version_args: ["--version"]
       version_regex: 'version:\s*(\d+\.\d+\.\d+)'
     container:
-      image: "koalaman/shellcheck:v0.11.0"
+      image: "koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
@@ -59,7 +59,7 @@ tools:
       version_args: ["version"]
       version_regex: '(\d+\.\d+\.\d+)'
     container:
-      image: "zricethezav/gitleaks:v8.30.1"
+      image: "zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
@@ -71,7 +71,7 @@ tools:
       version_args: ["--version"]
       version_regex: 'Version:\s*(\d+\.\d+\.\d+)'
     container:
-      image: "aquasec/trivy:0.60.0"
+      image: "aquasec/trivy:0.60.0@sha256:91c3a842834563a6860dbaec5af7c1949df5caf988f9632ef5cbb0a5cd59d8f8"
       network: "bridge" # descarga la base de datos de vulnerabilidades
       mount_mode: "ro"
       workdir: "/repo"
@@ -84,7 +84,7 @@ tools:
       version_args: ["-v"]
       version_regex: '(\d+\.\d+\.\d+)'
     container:
-      image: "bridgecrew/checkov:3.2.399"
+      image: "bridgecrew/checkov:3.2.399@sha256:764473b348d3523e2806d7096d28daa093121ab4b1589d1338b3cd2586622df3"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
@@ -96,8 +96,7 @@ tools:
       version_args: ["version"]
       version_regex: 'OpenTofu v(\d+\.\d+\.\d+)'
     container:
-      # renovate: datasource=github-releases depName=opentofu/opentofu extractVersion=^v(?<version>.+)$
-      image: "ghcr.io/opentofu/opentofu:1.13.11"
+      image: "ghcr.io/opentofu/opentofu:1.13.11@sha256:5223c0208298aa2af371ed072cb2401b60823c5508e56060d0b89d60c19a691f"
       network: "bridge" # descarga providers en init
       mount_mode: "rw"
       workdir: "/repo"
@@ -110,7 +109,7 @@ tools:
       version_args: ["version"]
       version_regex: 'Terraform v(\d+\.\d+\.\d+)'
     container:
-      image: "hashicorp/terraform:1.11.0"
+      image: "hashicorp/terraform:1.11.0@sha256:ece24a48464368a6b59aeb949ccaefd415d0c9c7bf8db1011db5701a83d3d26e"
       network: "bridge" # descarga providers en init
       mount_mode: "rw"
       workdir: "/repo"
@@ -135,7 +134,7 @@ tools:
       version_args: ["-v"]
       version_regex: 'v(\d+\.\d+\.\d+)'
     container:
-      image: "ghcr.io/yannh/kubeconform:v0.8.0"
+      image: "ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
@@ -147,7 +146,7 @@ tools:
       version_args: ["version"]
       version_regex: 'v(\d+\.\d+\.\d+)'
     container:
-      image: "stackrox/kube-linter:v0.8.3"
+      image: "stackrox/kube-linter:v0.8.3@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
@@ -159,7 +158,7 @@ tools:
       version_args: ["version"]
       version_regex: 'Version:\s*(\d+\.\d+\.\d+)'
     container:
-      image: "ghcr.io/kyverno/kyverno-cli:v1.19.2"
+      image: "ghcr.io/kyverno/kyverno-cli:v1.19.2@sha256:322ec5044d600930cb3af0e56dc33154a2d1d1fba58f4cadad3f47be7e78b11c"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []

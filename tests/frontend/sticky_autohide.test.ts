@@ -1,7 +1,7 @@
 import { dom } from './mega_env.js';
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 import {
   AUTOHIDE_QUERY,
   HIDDEN_CLASS,
@@ -232,7 +232,7 @@ test('🫥 Zona fija: sin elemento o sin matchMedia no hace nada', () => {
 });
 
 test('🫥 Zona fija: la hoja de estilos desplaza la zona oculta fuera de la ventana solo en móvil', () => {
-  const css = readFileSync(new URL('../../apps/frontend/public/css/style.css', import.meta.url), 'utf8');
+  const css = readFrontendStyles();
   const mobile = css.slice(css.indexOf('@media (max-width: 600px)'));
 
   assert.match(mobile, /\.sticky-top\.is-hidden\s*\{[^}]*translateY\(-100%\)/);

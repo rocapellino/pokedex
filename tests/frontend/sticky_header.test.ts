@@ -2,6 +2,7 @@ import { dom } from './mega_env.js';
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readFrontendStyles } from '../helpers/frontend-css.js';
 import { STICKY_HEIGHT_VAR, trackStickyHeight } from '../../apps/frontend/src/shared/sticky-header.js';
 
 const win = dom.window;
@@ -121,7 +122,7 @@ test('📌 Zona fija: el HTML la compone de cabecera, búsqueda y filtros, y dej
 });
 
 test('📌 Zona fija: la hoja de estilos la pega arriba y reserva su altura para anclas y saltos de página', () => {
-  const css = readFileSync(new URL('../../apps/frontend/public/css/style.css', import.meta.url), 'utf8');
+  const css = readFrontendStyles();
   const block = (selector: string): string => {
     const start = css.indexOf(`${selector} {`);
     assert.notEqual(start, -1, `existe la regla ${selector}`);
