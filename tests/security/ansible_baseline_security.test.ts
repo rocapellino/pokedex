@@ -356,10 +356,30 @@ test('🛡️ INFRA-001: las collections de Ansible deben estar fijadas a una ve
   assert.ok(names.includes('ansible.posix'), 'Debe declararse la coleccion ansible.posix');
   assert.ok(names.includes('community.general'), 'Debe declararse la coleccion community.general');
 
-  const coreVersion = workflowScripts('.github/workflows/infra.yaml')
-    .join('\n')
-    .match(/ansible-core==([\d.]+)/)?.[1];
-  assert.ok(coreVersion, 'El CI debe fijar ansible-core explicitamente');
+  const reqCi = read(`${ANSIBLE}/requirements-ci.txt`);
+  const coreVersion = reqCi.match(/^ansible-core==([\d.]+)/m)?.[1];
+  assert.ok(coreVersion, 'AUD-CI-ANSIBLE-001: requirements-ci.txt debe fijar ansible-core explícitamente');
+
+  const infraScript = workflowScripts('.github/workflows/infra.yaml').join('\n');
+  assert.match(
+    infraScript,
+    /sha256sum -c "?\$\{GITHUB_WORKSPACE\}\/infra\/ansible\/collections\.sha256"?/,
+    'AUD-CI-ANSIBLE-001: validate-ansible debe verificar collections.sha256 con sha256sum -c',
+  );
+  assert.match(
+    infraScript,
+    /ansible-galaxy collection install --offline --no-deps/,
+    'AUD-CI-ANSIBLE-001: validate-ansible debe instalar las colecciones en modo offline tras verificar hashes',
+  );
+  const checksums = read(`${ANSIBLE}/collections.sha256`);
+  for (const { name, version } of collections) {
+    const tarballName = `${name.replace('.', '-')}-${version}.tar.gz`;
+    assert.match(
+      checksums,
+      new RegExp(`^[a-f0-9]{64}\\s+${tarballName.replace(/\./g, '\\.')}$`, 'm'),
+      `AUD-CI-ANSIBLE-001: collections.sha256 debe declarar hash SHA-256 para ${tarballName}`,
+    );
+  }
 
   const coreMajorMinor = `${coreVersion.split('.')[0]}.${coreVersion.split('.')[1]}`;
   const generalMajor = String(collections.find((c) => c.name === 'community.general')?.version).split('.')[0];

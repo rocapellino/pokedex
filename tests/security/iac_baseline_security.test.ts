@@ -83,15 +83,25 @@ test('🛡️ DevSecOps Tooling: .tool-versions define versiones inmutables del 
   // Los comandos del workflow, sin los comentados: un `pip install` solo mencionado en un comentario no se ejecuta.
   const pipInstalls = workflowScripts('.github/workflows/infra.yaml')
     .flatMap((script) => script.replace(/\\\r?\n/g, ' ').split('\n'))
-    .filter((line) => /\bpip3? install\b/.test(line) && line.includes('ansible-core'));
-  assert.ok(pipInstalls.length > 0, 'infra.yaml debe instalar ansible-core con pip');
+    .filter((line) => /\bpip3? install\b/.test(line) && line.includes('requirements-ci.txt'));
+  assert.ok(pipInstalls.length > 0, 'infra.yaml debe instalar ansible-core desde infra/ansible/requirements-ci.txt');
   for (const line of pipInstalls) {
     assert.ok(
       line.includes('--only-binary :all:'),
       'infra.yaml debe ejecutar pip install con --only-binary :all: para mitigar scripts de setup no confiables',
     );
-    assert.match(line, /ansible-core==\d+\.\d+\.\d+/, 'infra.yaml debe fijar la versión exacta de ansible-core');
+    assert.ok(
+      line.includes('--require-hashes'),
+      'AUD-CI-ANSIBLE-001: infra.yaml debe ejecutar pip install con --require-hashes',
+    );
   }
+  const reqCi = fs.readFileSync(path.join(ROOT_DIR, 'infra/ansible/requirements-ci.txt'), 'utf-8');
+  assert.match(
+    reqCi,
+    /^ansible-core==\d+\.\d+\.\d+/m,
+    'requirements-ci.txt debe fijar la versión exacta de ansible-core',
+  );
+  assert.match(reqCi, /--hash=sha256:[a-f0-9]{64}/, 'requirements-ci.txt debe incluir hashes SHA-256');
 });
 
 test('🛡️ Dev DX & Resiliencia: Taskfile.yaml define observabilidad unificada (Grafana Cloud / Dev Alloy) sin deuda legacy', () => {
