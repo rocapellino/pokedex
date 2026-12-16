@@ -4,6 +4,7 @@
 # Los bloques `run:` de los workflows embeben shell script. Con CRLF, el caracter
 # \r se incluye en el quoting y rompe el parseo de bash en los runners Ubuntu,
 # produciendo `syntax error near unexpected token '('` (REL-002).
+.github/actions/**/*.yaml text eol=lf
 .github/workflows/*.yaml text eol=lf
 .github/workflows/*.yml text eol=lf
 

@@ -1,0 +1,26 @@
+name: Setup Node.js 24 LTS & Monorepo Dependencies
+description: Configura Node.js 24 LTS con caché npm e instala dependencias del monorepo con --ignore-scripts.
+
+inputs:
+  node-version:
+    description: Versión de Node.js a instalar
+    required: false
+    default: '24'
+  install:
+    description: Ejecutar npm ci --ignore-scripts tras configurar Node.js
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Configurar Node.js ${{ inputs.node-version }} LTS
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+
+    - name: Instalar dependencias del monorepo
+      if: inputs.install == 'true'
+      shell: bash
+      run: npm ci --ignore-scripts

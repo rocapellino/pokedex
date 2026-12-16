@@ -184,7 +184,7 @@ flowchart TD
 
 ### 4.1. SHA Pinning en GitHub Actions
 
-Todas las dependencias de GitHub Actions en los workflows están ancladas por su **hash SHA completo e inmutable** en lugar de tags mutables (ej: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`), protegiendo el repositorio contra secuestro de tags en repositorios de terceros.
+Todas las dependencias de GitHub Actions en los workflows y acciones compuestas locales ([`.github/actions/setup-node-monorepo/action.yaml`](../../.github/actions/setup-node-monorepo/action.yaml)) están ancladas por su **hash SHA completo e inmutable** en lugar de tags mutables (ej: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`), protegiendo el repositorio contra secuestro de tags en repositorios de terceros.
 
 ### 4.2. Dependency Review Gate
 

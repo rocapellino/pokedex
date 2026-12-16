@@ -10,10 +10,20 @@ import { readYaml } from '../../helpers/yaml.js';
 // comentarios de gobernanza (que son lo que se verifica) y los archivos que no son YAML.
 
 const WORKFLOWS = '.github/workflows';
+const ACTIONS_DIR = '.github/actions';
 const workflow = (file: string): any => readYaml(`${WORKFLOWS}/${file}`);
 const workflowText = (file: string) => fs.readFileSync(path.join(ROOT_DIR, WORKFLOWS, file), 'utf8');
 const workflowFiles = () =>
   fs.readdirSync(path.join(ROOT_DIR, WORKFLOWS)).filter((f) => f.endsWith('.yaml') || f.endsWith('.yml'));
+const compositeActionFiles = (): string[] => {
+  const actionsRoot = path.join(ROOT_DIR, ACTIONS_DIR);
+  if (!fs.existsSync(actionsRoot)) return [];
+  return fs
+    .readdirSync(actionsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `${ACTIONS_DIR}/${entry.name}/action.yaml`)
+    .filter((relPath) => fs.existsSync(path.join(ROOT_DIR, relPath)));
+};
 /** Triggers de un workflow (`on`; YAML 1.1 puede interpretar la clave como el booleano `true`). */
 const triggersOf = (doc: any): Record<string, unknown> => (doc.on ?? doc.true ?? {}) as Record<string, unknown>;
 const jobsOf = (doc: any): Array<[string, any]> => Object.entries(doc.jobs ?? {});
@@ -560,7 +570,7 @@ test('🔐 CI-004: todo actions/checkout declara persist-credentials: false salv
   assert.deepEqual(offenders, [], 'Checkouts sin persist-credentials: false');
 });
 
-test('📌 CI-005: cada action se usa con un único SHA pineado en todos los workflows', () => {
+test('📌 CI-005: cada action se usa con un único SHA pineado en workflows y composite actions', () => {
   const pins = new Map<string, Set<string>>();
   const unpinned: string[] = [];
 
@@ -575,6 +585,24 @@ test('📌 CI-005: cada action se usa con un único SHA pineado en todos los wor
       const match = ref.match(/^([\w.-]+\/[\w./-]+)@([0-9a-f]{40})$/);
       if (!match) {
         unpinned.push(`${file}: ${ref}`);
+        continue;
+      }
+      pins.set(match[1], (pins.get(match[1]) ?? new Set()).add(match[2]));
+    }
+  }
+
+  for (const actionFile of compositeActionFiles()) {
+    const actionDoc = readYaml<{ runs?: { steps?: Array<{ uses?: string }> } }>(actionFile);
+    const uses = (actionDoc.runs?.steps ?? [])
+      .map((s) => s.uses)
+      .filter(
+        (value): value is string =>
+          typeof value === 'string' && !value.startsWith('./') && !value.startsWith('docker://'),
+      );
+    for (const ref of uses) {
+      const match = ref.match(/^([\w.-]+\/[\w./-]+)@([0-9a-f]{40})$/);
+      if (!match) {
+        unpinned.push(`${actionFile}: ${ref}`);
         continue;
       }
       pins.set(match[1], (pins.get(match[1]) ?? new Set()).add(match[2]));
@@ -774,8 +802,25 @@ test('⚙️ AUD-CI-PIPE-002: governance-ruleset-parity fija Node 24 y release-t
   const parity = workflow('governance-ruleset-parity.yaml');
   const paritySteps = parity.jobs['ruleset-parity'].steps ?? [];
   assert.ok(
-    paritySteps.some((s: { uses?: string }) => usesAction(s, 'actions/setup-node')),
-    'governance-ruleset-parity.yaml debe fijar actions/setup-node',
+    paritySteps.some(
+      (s: { uses?: string }) =>
+        usesAction(s, 'actions/setup-node') || s.uses === './.github/actions/setup-node-monorepo',
+    ),
+    'governance-ruleset-parity.yaml debe fijar Node 24 mediante setup-node o setup-node-monorepo',
+  );
+
+  const composite = readYaml<{
+    inputs?: { 'node-version'?: { default?: string } };
+    runs?: { steps?: Array<{ uses?: string; run?: string }> };
+  }>('.github/actions/setup-node-monorepo/action.yaml');
+  assert.equal(composite.inputs?.['node-version']?.default, '24', 'La composite action debe fijar Node 24 por defecto');
+  assert.ok(
+    (composite.runs?.steps ?? []).some((s) => usesAction(s, 'actions/setup-node')),
+    'setup-node-monorepo debe delegar en actions/setup-node pinneado por SHA',
+  );
+  assert.ok(
+    (composite.runs?.steps ?? []).some((s) => (s.run ?? '').includes('npm ci --ignore-scripts')),
+    'setup-node-monorepo debe instalar dependencias con --ignore-scripts',
   );
 
   const release = workflow('release-tag.yaml');
@@ -785,6 +830,43 @@ test('⚙️ AUD-CI-PIPE-002: governance-ruleset-parity fija Node 24 y release-t
     /npm version "\$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts/,
     'release-tag.yaml debe ejecutar npm version con --ignore-scripts',
   );
+});
+
+test('🚦 AUD-WF-PUBGATE-001: REQUIRED_PREFIXES en publish-gate coincide 1:1 con los pipelines hermanos de change-impact.yaml', () => {
+  const orchestrator = workflow('change-impact.yaml');
+  const siblingNames = jobsOf(orchestrator)
+    .filter(([id, job]) => Boolean(job.uses) && id !== 'ci-core')
+    .map(([, job]) => `${String(job.name)} /`)
+    .sort();
+
+  const gateScript = scriptsOf(workflow('ci.yaml').jobs['publish-gate']?.steps ?? []).join('\n');
+  const prefixesMatch = gateScript.match(/REQUIRED_PREFIXES=\(([^)]+)\)/);
+  assert.ok(prefixesMatch, 'publish-gate debe declarar REQUIRED_PREFIXES=(...)');
+  const declaredPrefixes = [...prefixesMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+
+  assert.deepEqual(
+    declaredPrefixes,
+    siblingNames,
+    'REQUIRED_PREFIXES de publish-gate debe cubrir exactamente todos los pipelines hermanos de change-impact.yaml',
+  );
+});
+
+test('📦 AUD-WF-GOV-001: todo upload-artifact declara retention-days explícito (> 0)', () => {
+  const missingRetention: string[] = [];
+
+  for (const file of workflowFiles().filter((f) => f.endsWith('.yaml'))) {
+    for (const [jobId, job] of jobsOf(workflow(file))) {
+      for (const step of job.steps ?? []) {
+        if (!usesAction(step, 'actions/upload-artifact')) continue;
+        const retention = step.with?.['retention-days'];
+        if (typeof retention !== 'number' || retention <= 0) {
+          missingRetention.push(`${file}:${jobId}:${step.name ?? 'unnamed'}`);
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(missingRetention, [], 'Todos los upload-artifact deben definir retention-days > 0');
 });
 
 test('🧹 AUD-CI-GHCR-001: ghcr-retention.yaml no afirma que ci.yaml ejecuta delete-untagged: true', () => {

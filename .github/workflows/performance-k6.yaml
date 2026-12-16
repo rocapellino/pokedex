@@ -34,26 +34,36 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: "npm"
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias del Monorepo
+        uses: ./.github/actions/setup-node-monorepo
 
-      - name: 3. Instalar Dependencias del Monorepo
-        run: npm ci --ignore-scripts
-
-      - name: 4. Compilar y Levantar Servidor Pokédex Node.js
+      - name: 3. Compilar y Levantar Servidor Pokédex Node.js
         run: |
-          npm run build
-          node apps/backend/dist/server.js &
-          sleep 4
-          curl -f http://127.0.0.1:3000/healthz
+          npm run build:backend
+          node apps/backend/dist/server.js > /tmp/pokedex-server.log 2>&1 &
+          SERVER_PID=$!
+          for attempt in $(seq 1 20); do
+            if ! kill -0 "${SERVER_PID}" 2>/dev/null; then
+              echo "❌ El servidor Pokédex abortó antes de estar listo."
+              cat /tmp/pokedex-server.log || true
+              exit 1
+            fi
+            if curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:3000/healthz >/dev/null 2>&1; then
+              echo "✅ Servidor Pokédex saludable en intento ${attempt}/20."
+              break
+            fi
+            if [ "${attempt}" -eq 20 ]; then
+              echo "❌ Timeout esperando /healthz del servidor Pokédex."
+              cat /tmp/pokedex-server.log || true
+              exit 1
+            fi
+            sleep 1
+          done
 
-      - name: 5. Instalar Grafana k6 CLI
+      - name: 4. Instalar Grafana k6 CLI
         uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
 
-      - name: 6. Ejecutar Pruebas de Carga con Grafana k6 y Validar Umbrales de SLA
+      - name: 5. Ejecutar Pruebas de Carga con Grafana k6 y Validar Umbrales de SLA
         env:
           TARGET_URL: ${{ github.event.inputs.target_url || 'http://127.0.0.1:3000' }}
           K6_PROMETHEUS_RW_SERVER_URL: "https://prometheus-prod-40-prod-sa-east-1.grafana.net/api/prom/push"
@@ -86,7 +96,7 @@ jobs:
 
           echo "✅ Pruebas de carga finalizadas y umbrales de SLA (p95 < 200ms, error < 1%) validados."
 
-      - name: 7. Generar Resumen de Rendimiento en Step Summary
+      - name: 6. Generar Resumen de Rendimiento en Step Summary
         if: always()
         env:
           HAS_METRICS_TOKEN: ${{ secrets.GRAFANA_CLOUD_METRICS_TOKEN != '' }}

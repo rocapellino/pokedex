@@ -24,12 +24,11 @@ always:
 # Rutas transversales globales: cualquier alteración dispara validación integral
 global:
   paths:
-    - "package.json"
-    - "package-lock.json"
     - "tsconfig.json"
     - "biome.json"
     - ".pre-commit-config.yaml"
     - ".github/workflows/**"
+    - ".github/actions/**"
     # Matriz y motor de análisis de impacto requieren validación global integral
     - ".github/ci-impact.yaml"
     - ".github/pull_request_template.md"
@@ -95,6 +94,24 @@ rules:
       security:
         secrets: true
         sast: true
+
+  npm_dependencies:
+    description: "Dependencias raíz del monorepo (package.json y package-lock.json)"
+    paths:
+      - "package.json"
+      - "package-lock.json"
+    triggers:
+      backend: true
+      frontend: true
+      tests: true
+      docker: true
+      linting: true
+      security:
+        secrets: true
+        sast: true
+        dependencies: true
+        container: true
+        supply_chain: true
 
   mcp_governance:
     description: "Arquitectura, catálogo, políticas, adaptadores y pruebas de gobernanza MCP"

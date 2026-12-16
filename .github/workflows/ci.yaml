@@ -82,14 +82,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: 4. Validar Gobierno y Manifest AAS
         run: npm run aas:verify
@@ -123,14 +117,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: 4. Análisis de Tipos y Calidad con TypeScript
         run: npm run lint
@@ -209,14 +197,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: 4. Generar Cobertura LCOV
         run: npm run test:coverage
@@ -334,14 +316,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: 4. Validar Markdown Quality Gate
         # CI-006: se valida el árbol documental completo en lugar de una lista fija de
@@ -645,16 +621,9 @@ jobs:
           echo "digest=$DIGEST" >> $GITHUB_OUTPUT
           echo "✅ Digest OCI inmutable verificado: $DIGEST"
 
-      - name: Configurar Node.js 24 LTS
+      - name: Configurar Node.js 24 LTS e Instalar Dependencias
         if: matrix.component == 'api'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Instalar Dependencias
-        if: matrix.component == 'api'
-        run: npm ci --ignore-scripts
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: Configurar Helm
         if: matrix.component == 'api'

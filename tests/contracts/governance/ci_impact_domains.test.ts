@@ -327,30 +327,45 @@ test('🎯 Change Impact: Cambio en Ansible activa solo ansible, security_secret
   assert.equal(result.triggers.kubernetes, false, 'kubernetes no debe activarse');
 });
 
-test('🎯 Change Impact: Archivo global transversal (package.json y detect-change-impact.ts) activa Full CI', () => {
-  const result = analyzeChangeImpact({
-    files: ['package.json'],
-    configPath: CONFIG_PATH,
-  });
+test('🎯 AUD-WF-IMPACT-001: package.json y package-lock.json no disparan Full CI hacia infraestructura/docs', () => {
+  for (const depFile of ['package.json', 'package-lock.json']) {
+    const result = analyzeChangeImpact({
+      files: [depFile],
+      configPath: CONFIG_PATH,
+    });
 
-  assert.equal(result.hasChanges, true);
-  assert.equal(result.isGlobal, true);
-  assert.equal(result.triggers.backend, true);
-  assert.equal(result.triggers.frontend, true);
-  assert.equal(result.triggers.tests, true);
-  assert.equal(result.triggers.security, true);
-  assert.equal(result.triggers.docker, true);
-  assert.equal(result.triggers.kubernetes, true);
-  assert.equal(result.triggers.helm, true);
-  assert.equal(result.triggers.opentofu, true);
-  assert.equal(result.triggers.ansible, true);
+    assert.equal(result.hasChanges, true);
+    assert.equal(result.isUnknown, false, `${depFile} debe estar clasificado`);
+    assert.equal(result.isGlobal, false, `${depFile} no debe disparar Full CI sobre IaC/docs`);
+    assert.equal(result.triggers.backend, true);
+    assert.equal(result.triggers.frontend, true);
+    assert.equal(result.triggers.tests, true);
+    assert.equal(result.triggers.docker, true);
+    assert.equal(result.triggers.linting, true);
+    assert.equal(result.triggers.security, true);
+    assert.equal(result.triggers.security_secrets, true);
+    assert.equal(result.triggers.security_sast, true);
+    assert.equal(result.triggers.security_dependencies, true);
+    assert.equal(result.triggers.security_container, true);
+    assert.equal(result.triggers.security_supply_chain, true);
+    assert.equal(result.triggers.security_iac, false, `${depFile} no debe activar security_iac`);
+    assert.equal(result.triggers.kubernetes, false, `${depFile} no debe activar kubernetes/Kind`);
+    assert.equal(result.triggers.helm, false, `${depFile} no debe activar helm`);
+    assert.equal(result.triggers.opentofu, false, `${depFile} no debe activar opentofu`);
+    assert.equal(result.triggers.ansible, false, `${depFile} no debe activar ansible`);
+    assert.equal(result.triggers.documentation, false, `${depFile} no debe activar documentation`);
+    assert.equal(result.triggers.agent_governance, false, `${depFile} no debe activar agent_governance`);
+  }
 
-  const resultScript = analyzeChangeImpact({
-    files: ['scripts/detect-change-impact.ts'],
-    configPath: CONFIG_PATH,
-  });
-  assert.equal(resultScript.isGlobal, true, 'detect-change-impact.ts debe ser global');
-  assert.equal(resultScript.triggers.backend, true);
+  for (const globalFile of ['scripts/detect-change-impact.ts', '.github/actions/setup-node-monorepo/action.yaml']) {
+    const resultGlobal = analyzeChangeImpact({
+      files: [globalFile],
+      configPath: CONFIG_PATH,
+    });
+    assert.equal(resultGlobal.isGlobal, true, `${globalFile} debe ser global`);
+    assert.equal(resultGlobal.triggers.backend, true);
+    assert.equal(resultGlobal.triggers.linting, true);
+  }
 });
 
 test('🎯 CI-004: un cambio en workflows activa los linters de configuración (linting)', () => {
