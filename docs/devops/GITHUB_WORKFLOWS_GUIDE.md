@@ -19,7 +19,6 @@ Esta guía explica en detalle **qué son, para qué sirven y cómo funcionan** l
    - [3.8. 🛡️ `security-trivy.yaml` (Escaneo Programado de Vulnerabilidades)](#38-️-security-trivyyaml-escaneo-programado-de-vulnerabilidades)
    - [3.9. 🏷️ `release-tag.yaml` (Versionado Semántico Automático y Promoción GitOps)](#39-️-release-tagyaml-versionado-semántico-automático-y-promoción-gitops)
    - [3.10. ⚡ `performance-k6.yaml` (Pruebas de Carga y Rendimiento)](#310--performance-k6yaml-pruebas-de-carga-y-rendimiento)
-   - [3.11. ⚡ `promote-auto-approve.yaml` (Auto-Aprobación Segura de Checks de Release)](#311--promote-auto-approveyaml-auto-aprobación-segura-de-checks-de-release)
 4. [Hardening de la Cadena de Suministro (Supply Chain Hardening)](#4-hardening-de-la-cadena-de-suministro-supply-chain-hardening)
    - [4.1. SHA Pinning en GitHub Actions](#41-sha-pinning-en-github-actions)
    - [4.2. Dependency Review Gate](#42-dependency-review-gate)
@@ -172,17 +171,12 @@ flowchart TD
   2. **Fase `tag`:** al mergear el PR de promoción, verifica la coherencia 1:1 de la metadata, firma y publica el **Git Tag** con Gitsign (Sigstore keyless) **sobre ese commit** y crea el **GitHub Release** con el changelog automático.
 - **Sincronización de versión:** el bump de `package.json` y `package-lock.json` (vía `npm version --no-git-tag-version`, atómico) más `infra/helm/pokedex/Chart.yaml` se promueve mediante un **Pull Request** a `main` (`release/promote-<tag>`), porque `main` está protegida por el ruleset `main-protection` y el `GITHUB_TOKEN` no puede escribir directamente en ella.
 - **Promoción GitOps:** el `targetRevision` de los manifiestos ArgoCD viaja en el **mismo PR atómico** `release/promote-<tag>` (no existe una rama separada `gitops/pin-<tag>`).
+- **Auto-aprobación consolidada:** la propia fase `promote` de `release-tag.yaml` sondea (en una ventana acotada con reintentos) y aprueba vía API los workflow runs en `action_required` del PR `release/promote-<tag>`, eliminando la dependencia de triggers `pull_request_target` (`AUD-WF-PRT-001`).
 
 ### 3.10. ⚡ `performance-k6.yaml` (Pruebas de Carga y Rendimiento)
 
 - **Archivo:** [`performance-k6.yaml`](../../.github/workflows/performance-k6.yaml)
 - **Triggers:** Ejecución manual o programada para validar métricas de latencia p95 y resistencia bajo carga con scripts k6.
-
-### 3.11. ⚡ `promote-auto-approve.yaml` (Auto-Aprobación Segura de Checks de Release)
-
-- **Archivo:** [`promote-auto-approve.yaml`](../../.github/workflows/promote-auto-approve.yaml)
-- **Triggers:** `pull_request_target` en ramas `main` para PRs de promoción de release (`release/promote-*`).
-- **Trust Boundary & Seguridad:** Ejecuta con validación estricta de no-fork (`head.repo.full_name == github.repository`), rama con prefijo legítimo, PR no en borrador (`!draft`) y emisor verificado (`rocapellino` o `github-actions[bot]`). Desbloquea las ejecuciones en `action_required` para permitir que los checks CI corran automáticamente antes del merge.
 
 ---
 
@@ -190,7 +184,7 @@ flowchart TD
 
 ### 4.1. SHA Pinning en GitHub Actions
 
-Todas las dependencias de GitHub Actions en los workflows están ancladas por su **hash SHA completo e inmutable** en lugar de tags mutables (ej: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`), protegiendo el repositorio contra secuestro de tags en repositorios de terceros.
+Todas las dependencias de GitHub Actions en los workflows y acciones compuestas locales ([`.github/actions/setup-node-monorepo/action.yaml`](../../.github/actions/setup-node-monorepo/action.yaml)) están ancladas por su **hash SHA completo e inmutable** en lugar de tags mutables (ej: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`), protegiendo el repositorio contra secuestro de tags en repositorios de terceros.
 
 ### 4.2. Dependency Review Gate
 
@@ -218,8 +212,8 @@ El workflow [`ci.yaml`](../../.github/workflows/ci.yaml) incorpora el gate de re
 
 Conforme a las recomendaciones de OpenSSF y CIS Benchmarks para GitHub Actions:
 
-- **Top-Level Permissions:** Los 19 workflows declaran un bloque restrictivo inicial (`permissions: { contents: read }` o el mínimo estricto requerido).
-- **Job-Level Permissions:** Cada job individual dentro de los 19 workflows declara explícitamente sus propios permisos granulares, evitando que jobs de ejecución o compilación hereden permisos de escritura innecesarios.
+- **Top-Level Permissions:** Los 18 workflows declaran un bloque restrictivo inicial (`permissions: { contents: read }` o el mínimo estricto requerido).
+- **Job-Level Permissions:** Cada job individual dentro de los 18 workflows declara explícitamente sus propios permisos granulares, evitando que jobs de ejecución o compilación hereden permisos de escritura innecesarios.
 - **Auditoría de Sobre-Privilegios:** Se auditaron y eliminaron permisos no operativos (por ejemplo `issues: write` en escaneos DAST donde la emisión de issues está desactivada).
 - **Guardrail Automatizado de CI:** La suite de pruebas de gobernanza [`tests/contracts/governance/ci_workflow_governance.test.ts`](../../tests/contracts/governance/ci_workflow_governance.test.ts) valida automáticamente en cada PR que ningún workflow use `write-all` y que el 100% de los jobs declare sus permisos de forma explícita.
 
@@ -231,7 +225,7 @@ Conforme a las recomendaciones de OpenSSF y CIS Benchmarks para GitHub Actions:
 - **Vinculación Automática:** Al abrir el PR, el bot de Linear actualiza el estado a *In Review*. Al mergear a `main`, pasa a *Done*.
 - **Notificaciones ChatOps en Slack:**
   - La aplicación de Linear para Slack retransmite eventos de los tickets (`PEX-X`) directamente al canal de ingeniería del equipo.
-  - Los pipelines automatizados ([`renovate-linear-sync.yaml`](../../.github/workflows/renovate-linear-sync.yaml) y [`sonar-linear-sync.yaml`](../../.github/workflows/sonar-linear-sync.yaml)) reportan hallazgos creando tickets automáticos en Linear, que a su vez generan alertas inmediatas en Slack.
+  - Los pipelines automatizados ([`renovate-linear-sync.yaml`](../../.github/workflows/renovate-linear-sync.yaml) vía reconciliación segura por `workflow_run` + `schedule`, y [`sonar-linear-sync.yaml`](../../.github/workflows/sonar-linear-sync.yaml)) reportan hallazgos creando tickets automáticos en Linear de forma idempotente, que a su vez generan alertas inmediatas en Slack.
   - Cuando los PRs son mergeados o cerrados, la sincronización bidireccional actualiza el ticket a `Done` o `Canceled` y publica el resultado en Slack sin requerir gestión manual.
 
 ---

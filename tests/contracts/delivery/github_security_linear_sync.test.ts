@@ -272,7 +272,11 @@ test('🚨 WF-002: se cubren los productores de alertas de seguridad', () => {
   // dejaría las alertas sin sincronizar indefinidamente.
   const content = fs.readFileSync(path.join(WORKFLOWS_DIR, 'github-security-linear-sync.yaml'), 'utf-8');
   assert.match(content, /schedule:/, 'Debe mantenerse el schedule diario como red de seguridad');
-  assert.match(content, /cron:\s*["']?0 4 \* \* \*["']?/, 'El schedule diario debe mantenerse');
+  assert.match(
+    content,
+    /cron:\s*["']?15 5 \* \* \*["']?/,
+    'El schedule diario debe mantenerse desescalonado (05:15 UTC)',
+  );
 });
 
 test('🛡️ GitHub Security Linear Sync: workflow YAML existe y define permisos de menor privilegio', () => {

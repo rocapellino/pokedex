@@ -27,14 +27,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 1b. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 2. Instalar dependencias
-        run: npm ci --ignore-scripts
+      - name: 1b. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       # `GITHUB_TOKEN` NO alcanza para leer rulesets: la API exige un token con
       # permiso de administracion del repositorio, que el GITHUB_TOKEN de los
@@ -62,4 +56,5 @@ jobs:
         with:
           name: ruleset-parity-report
           path: ruleset-parity-report.json
+          retention-days: 14
           if-no-files-found: warn

@@ -488,7 +488,8 @@
       "status": "ACTIVE",
       "targetDomain": "Promoción Automatizada Segura",
       "targetArtifacts": [
-        ".github/workflows/promote-auto-approve.yaml"
+        ".github/workflows/release-tag.yaml",
+        ".github/workflows/renovate-linear-sync.yaml"
       ],
       "npmCommands": [
         "npm test",
@@ -499,7 +500,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Valida políticas de auto-aprobación de PRs de dependencias patch/minor con suites de seguridad obligatorias."
+      "description": "Verifica la erradicación de pull_request_target (AUD-WF-PRT-001), la auto-aprobación consolidada en release-tag.yaml y la sincronización segura de PRs de dependencias."
     },
     {
       "path": "tests/contracts/delivery/renovate_config_contract.test.ts",

@@ -62,6 +62,40 @@ export interface GhcrRetentionOptions {
   protectedDigests?: Set<string>;
   /** Raíz del repositorio desde la que se leen los values de GitOps y los tags de release. Por defecto, el cwd. */
   repoRoot?: string;
+  /** Espera base en ms para backoff exponencial ante fallos transitorios de red o HTTP 429/5xx. */
+  retryDelayMs?: number;
+}
+
+const DEFAULT_FETCH_ATTEMPTS = 3;
+const DEFAULT_RETRY_DELAY_MS = 250;
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  retryDelayMs: number = DEFAULT_RETRY_DELAY_MS,
+  maxAttempts: number = DEFAULT_FETCH_ATTEMPTS,
+): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(url, init);
+      if (response.ok || !RETRYABLE_STATUS_CODES.has(response.status) || attempt === maxAttempts) {
+        return response;
+      }
+      await response.body?.cancel().catch(() => undefined);
+    } catch (error: unknown) {
+      lastError = error;
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+    }
+    const waitMs = Math.max(0, retryDelayMs) * 2 ** (attempt - 1);
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 const GITHUB_API_ORIGIN = 'https://api.github.com';
@@ -265,6 +299,7 @@ export async function fetchPackageVersions(
   token: string,
   owner: string,
   packageName: string,
+  retryDelayMs: number = DEFAULT_RETRY_DELAY_MS,
 ): Promise<PackageVersion[]> {
   let url: string | null =
     `${GITHUB_API_ORIGIN}/users/${encodeURIComponent(owner)}/packages/container/${encodeURIComponent(packageName)}/versions?per_page=100`;
@@ -281,7 +316,7 @@ export async function fetchPackageVersions(
       );
     }
 
-    const result = await fetchVersionsPage(url, token, packageName, page);
+    const result = await fetchVersionsPage(url, token, packageName, page, retryDelayMs);
     if (result === null) return []; // el paquete aún no existe en la cuenta
     versions.push(...result.versions);
     url = result.next;
@@ -296,16 +331,21 @@ async function fetchVersionsPage(
   token: string,
   packageName: string,
   page: number,
+  retryDelayMs: number,
 ): Promise<{ versions: PackageVersion[]; next: string | null } | null> {
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'pokedex-ghcr-retention-script',
+  const response = await fetchWithRetry(
+    url,
+    {
+      method: 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'pokedex-ghcr-retention-script',
+      },
     },
-  });
+    retryDelayMs,
+  );
 
   if (!response.ok) {
     if (response.status === 404 && page === 1) return null;
@@ -335,18 +375,27 @@ function nextPageUrl(linkHeader: string | null, packageName: string): string | n
 /**
  * Elimina una versión específica de un contenedor en GHCR vía GitHub REST API.
  */
-export async function deletePackageVersion(token: string, packageName: string, versionId: number): Promise<boolean> {
+export async function deletePackageVersion(
+  token: string,
+  packageName: string,
+  versionId: number,
+  retryDelayMs: number = DEFAULT_RETRY_DELAY_MS,
+): Promise<boolean> {
   const url = `https://api.github.com/user/packages/container/${encodeURIComponent(packageName)}/versions/${versionId}`;
 
-  const response = await fetch(url, {
-    method: 'DELETE',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'pokedex-ghcr-retention-script',
+  const response = await fetchWithRetry(
+    url,
+    {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'pokedex-ghcr-retention-script',
+      },
     },
-  });
+    retryDelayMs,
+  );
 
   if (!response.ok && response.status !== 204 && response.status !== 404) {
     const errorText = await response.text();
@@ -406,7 +455,7 @@ export async function applyGhcrRetention(options: GhcrRetentionOptions = {}): Pr
       console.log(`   [Simulación] Se generaron ${versions.length} versiones sintéticas para evaluación.`);
     } else {
       try {
-        versions = await fetchPackageVersions(token, owner, pkg);
+        versions = await fetchPackageVersions(token, owner, pkg, options.retryDelayMs);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error(`   ❌ Error al consultar paquete ${pkg}: ${msg}`);
@@ -463,7 +512,7 @@ export async function applyGhcrRetention(options: GhcrRetentionOptions = {}): Pr
         deletedIds.push(v.id);
       } else {
         try {
-          await deletePackageVersion(token, pkg, v.id);
+          await deletePackageVersion(token, pkg, v.id, options.retryDelayMs);
           console.log(`     [ELIMINADA] ID: ${v.id} | Tags: [${tags}] purgada exitosamente de GHCR.`);
           deletedIds.push(v.id);
         } catch (err: unknown) {

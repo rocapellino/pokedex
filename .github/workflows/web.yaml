@@ -28,14 +28,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
       - name: 4. Compilar Aplicación (Backend + Frontend Vite)
         run: npm run build
@@ -81,7 +75,19 @@ jobs:
             nginx -t
           echo "✅ Configuración de Nginx válida contra la imagen productiva."
 
-      - name: 6. Instalar Navegadores de Playwright
+      - name: 6. Resolver Versión de Playwright
+        id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 6b. Restaurar Caché de Navegadores de Playwright
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+
+      - name: 6c. Instalar Navegadores de Playwright
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npm run playwright:install
 
       - name: 7. Ejecutar Pruebas E2E y de Accesibilidad (Playwright + Axe-core)
@@ -102,17 +108,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          cache: 'npm'
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
+        uses: ./.github/actions/setup-node-monorepo
 
-      - name: 3. Instalar Dependencias
-        run: npm ci --ignore-scripts
-
-      - name: 4. Compilar Aplicación (Backend + Frontend Vite)
-        run: npm run build
+      - name: 4. Compilar Frontend (Vite)
+        run: npm run build:frontend
 
       - name: 5. Auditoría de Core Web Vitals con Lighthouse CI
         # `lighthouserc.json` levanta (startServerCommand) el entorno medido: la imagen de nginx de

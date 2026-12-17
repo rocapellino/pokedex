@@ -6,14 +6,11 @@
 rules:
   dangerous-triggers:
     ignore:
-      # pull_request_target: sin checkout del código del PR, el job filtra por repo
-      # propio y autor (head.repo + user.login) y el título/URL van por `env:`.
-      - promote-auto-approve.yaml
-      - renovate-linear-sync.yaml
       # workflow_run: solo leen metadatos del run y de la API; no descargan ni ejecutan
       # artefactos de ramas externas.
       - ghcr-retention.yaml
       - github-security-linear-sync.yaml
+      - renovate-linear-sync.yaml
       - sonar-linear-sync.yaml
       - tag-retention.yaml
   artipacked:

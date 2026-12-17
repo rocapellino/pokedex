@@ -10,7 +10,7 @@ on:
         description: "URL base para escaneo DAST (opcional, fallback automatico a gateway Docker)"
         required: false
   schedule:
-    - cron: "0 4 * * 1" # Semanal los lunes a las 04:00 UTC
+    - cron: "30 4 * * 1" # Semanal los lunes a las 04:30 UTC (desescalonado tras Code Scanning y Trivy)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -35,35 +35,71 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Node.js 24 LTS
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: "npm"
+      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias del Monorepo
+        uses: ./.github/actions/setup-node-monorepo
 
-      - name: 3. Instalar Dependencias del Backend
-        run: npm ci --ignore-scripts
-
-      - name: 4. Compilar y Levantar Servidor Pokédex Node.js
+      - name: 3. Compilar y Levantar Servidor Pokédex Node.js
         run: |
-          npm run build
-          node apps/backend/dist/server.js &
-          sleep 4
+          npm run build:backend
+          node apps/backend/dist/server.js > /tmp/pokedex-server.log 2>&1 &
+          SERVER_PID=$!
           # In ephemeral CI runners, the test server operates on local port without TLS certificates
           # nosemgrep: generic.text.ban-http-url, checkov:CKV_GIT_4
           PROTOCOL="http"
           TARGET_PORT="3000"
-          curl -f "${PROTOCOL}://127.0.0.1:${TARGET_PORT}/healthz"
+          for attempt in $(seq 1 20); do
+            if ! kill -0 "${SERVER_PID}" 2>/dev/null; then
+              echo "❌ El servidor Pokédex abortó antes de estar listo."
+              cat /tmp/pokedex-server.log || true
+              exit 1
+            fi
+            if curl -fsS --connect-timeout 3 --max-time 5 "${PROTOCOL}://127.0.0.1:${TARGET_PORT}/healthz" >/dev/null 2>&1; then
+              echo "✅ Servidor Pokédex saludable en intento ${attempt}/20."
+              break
+            fi
+            if [ "${attempt}" -eq 20 ]; then
+              echo "❌ Timeout esperando /healthz del servidor Pokédex."
+              cat /tmp/pokedex-server.log || true
+              exit 1
+            fi
+            sleep 1
+          done
           # Verificar que el servidor también es alcanzable desde la red Docker (gateway 172.17.0.1)
           # nosemgrep: generic.text.ban-http-url
           DOCKER_GW="172.17.0.1"
           DAST_URL=$(printf '%s://%s:%s' "${PROTOCOL}" "${DOCKER_GW}" "${TARGET_PORT}") # NOSONAR
           echo "DAST_TARGET_URL=${DAST_URL}" >> "$GITHUB_ENV"
 
-      - name: 5. Ejecutar OWASP ZAP Baseline Scan
+      - name: 4. Ejecutar OWASP ZAP Baseline Scan
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           # In ephemeral CI runners, the target operates on local Docker network without TLS
           target: ${{ github.event.inputs.target_url || env.DAST_TARGET_URL }}
           allow_issue_writing: false
           cmd_options: "-a"
+
+      - name: 5. Publicar Resumen y Reportes de ZAP DAST
+        if: always()
+        run: |
+          {
+            echo "### 🕷️ OWASP ZAP Baseline Scan"
+            echo ""
+            echo "- Objetivo: \`${DAST_TARGET_URL:-input}\`"
+            if [ -f report_md.md ]; then
+              echo ""
+              head -n 80 report_md.md
+            else
+              echo "- Reporte Markdown no generado."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 6. Adjuntar Reportes de ZAP DAST
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-dast-reports
+          path: |
+            report_html.html
+            report_md.md
+          retention-days: 14
+          if-no-files-found: ignore

@@ -340,10 +340,12 @@ test('🔒 Workflow: tag-retention.yaml declara inputs de jerarquía SemVer y pe
     .filter((uses): uses is string => typeof uses === 'string');
 
   const checkoutUses = allUses.filter((uses) => uses.startsWith('actions/checkout@'));
-  const setupNodeUses = allUses.filter((uses) => uses.startsWith('actions/setup-node@'));
+  const setupNodeUses = allUses.filter(
+    (uses) => uses.startsWith('actions/setup-node@') || uses === './.github/actions/setup-node-monorepo',
+  );
   assert.ok(checkoutUses.length >= 2, 'tag-retention.yaml debe declarar actions/checkout en sus jobs');
-  assert.ok(setupNodeUses.length >= 2, 'tag-retention.yaml debe declarar actions/setup-node en sus jobs');
-  for (const uses of allUses) {
+  assert.ok(setupNodeUses.length >= 2, 'tag-retention.yaml debe configurar Node.js en sus jobs');
+  for (const uses of allUses.filter((ref) => !ref.startsWith('./'))) {
     assert.match(uses, /^[^@\s]+@[0-9a-f]{40}$/, `Action sin pinning SHA-1 exacto de 40 hex: ${uses}`);
   }
 });

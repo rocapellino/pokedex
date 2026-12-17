@@ -10,6 +10,7 @@ import {
   applyGhcrRetention,
   collectPinnedDigests,
   DEFAULT_PACKAGES,
+  deletePackageVersion,
   fetchPackageVersions,
   MAX_VERSION_PAGES,
   retentionExitCode,
@@ -325,7 +326,7 @@ test('🔒 GHCR Retention: un fallo al eliminar una versión se registra como er
       init?.method === 'DELETE'
         ? new Response('{"message":"Server Error"}', { status: 500 })
         : new Response(JSON.stringify(versions), { status: 200 }),
-    { packages: ['pokedex-api'], keepCount: 3, dryRun: false },
+    { packages: ['pokedex-api'], keepCount: 3, dryRun: false, retryDelayMs: 1 },
   );
 
   const [result] = results;
@@ -448,7 +449,7 @@ test('🔒 GHCR Paginación: un error en una página intermedia falla y no devue
   await withFetch(
     (url, init) => (url.includes('page=2') ? new Response('{"message":"boom"}', { status: 500 }) : base(url, init)),
     async () => {
-      await assert.rejects(() => fetchPackageVersions('tok', 'o', 'p'), /500/);
+      await assert.rejects(() => fetchPackageVersions('tok', 'o', 'p', 1), /500/);
     },
   );
 });
@@ -548,5 +549,61 @@ test('🔒 GHCR Retention Workflow: la ejecución manual (workflow_dispatch) es 
       true,
       `${file}: dry_run debe valer true por defecto; con false, lanzar el workflow sin parámetros purgaría de verdad`,
     );
+  }
+});
+
+// =============================================================================
+// AUD-WF-CRON-001: reintento con backoff ante fallos transitorios de red / 5xx
+// =============================================================================
+
+test('🔁 AUD-WF-CRON-001: fetchPackageVersions reintenta ante errores transitorios de red y recupera', async () => {
+  const pageVersions = [releaseVersion(1), releaseVersion(2)];
+  let attempts = 0;
+  const stub = mock.method(globalThis, 'fetch', async () => {
+    attempts += 1;
+    if (attempts < 3) {
+      throw new TypeError('fetch failed');
+    }
+    return new Response(JSON.stringify(pageVersions), { status: 200 });
+  });
+
+  try {
+    const versions = await fetchPackageVersions('tok', 'o', 'p', 1);
+    assert.equal(attempts, 3, 'Debe reintentar hasta completar el 3er intento tras fallos de red');
+    assert.equal(versions.length, 2);
+  } finally {
+    stub.mock.restore();
+  }
+});
+
+test('🔁 AUD-WF-CRON-001: deletePackageVersion reintenta ante 503 y no reintenta ante 403', async () => {
+  let deleteAttempts = 0;
+  const retryStub = mock.method(globalThis, 'fetch', async () => {
+    deleteAttempts += 1;
+    if (deleteAttempts === 1) {
+      return new Response('{"message":"Service Unavailable"}', { status: 503 });
+    }
+    return new Response(null, { status: 204 });
+  });
+
+  try {
+    const ok = await deletePackageVersion('tok', 'pokedex-api', 1234, 1);
+    assert.equal(ok, true);
+    assert.equal(deleteAttempts, 2, 'Debe reintentar ante 503 transitorio');
+  } finally {
+    retryStub.mock.restore();
+  }
+
+  let authAttempts = 0;
+  const failStub = mock.method(globalThis, 'fetch', async () => {
+    authAttempts += 1;
+    return new Response('{"message":"Forbidden"}', { status: 403 });
+  });
+
+  try {
+    await assert.rejects(() => deletePackageVersion('tok', 'pokedex-api', 1234, 1), /403/);
+    assert.equal(authAttempts, 1, 'No debe reintentar ante 403 no transitorio');
+  } finally {
+    failStub.mock.restore();
   }
 });
