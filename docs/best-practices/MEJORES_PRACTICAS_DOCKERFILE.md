@@ -108,7 +108,7 @@ Permiten a Docker y Kubernetes orquestar reinicios automáticos y evitar enviar 
 
 ```dockerfile
 # Etapa 1: Builder (Compilación con esbuild)
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 WORKDIR /app
 COPY package*.json ./
 COPY apps/backend/package*.json ./apps/backend/
@@ -119,7 +119,7 @@ COPY apps/backend/src/ ./apps/backend/src/
 RUN npm run lint --workspace=@pokedex/backend && npm run build --workspace=@pokedex/backend
 
 # Etapa 2: Runner (Entorno de Producción Seguro y Minimalista)
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
 ARG APP_VERSION=unknown
 ARG GIT_SHA=unknown
 WORKDIR /app
@@ -149,7 +149,7 @@ CMD ["node", "dist/server.js"]
 
 ```dockerfile
 # Etapa 1: Builder (Vite + Node 24 LTS — alineado con runtime de producción del backend)
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 WORKDIR /app
 COPY package*.json ./
 COPY apps/frontend/package*.json ./apps/frontend/
@@ -158,7 +158,7 @@ COPY apps/frontend ./apps/frontend
 RUN npm run build --workspace=@pokedex/frontend
 
 # Etapa 2: Runner (Nginx 1.31-alpine — versión actual de producción)
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runner
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runner
 ARG APP_VERSION=unknown
 ARG GIT_SHA=unknown
 RUN apk upgrade --no-cache && \
