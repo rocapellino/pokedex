@@ -347,7 +347,7 @@ jobs:
         # exactamente a la versión publicada. Se eliminó el uso de
         # `steps.tag_version.outputs.changelog` porque ese output se calcula sobre
         # el rango del ÚLTIMO tag, no sobre el tag que se está publicando.
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         if: steps.state.outputs.phase == 'tag' && !inputs.gitsign_refresh
         with:
           tag_name: ${{ steps.state.outputs.current_tag }}
