@@ -158,7 +158,7 @@ COPY apps/frontend ./apps/frontend
 RUN npm run build --workspace=@pokedex/frontend
 
 # Etapa 2: Runner (Nginx 1.31-alpine — versión actual de producción)
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runner
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runner
 ARG APP_VERSION=unknown
 ARG GIT_SHA=unknown
 RUN apk upgrade --no-cache && \
