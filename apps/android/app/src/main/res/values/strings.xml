@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Pokédex</string>
+    <string name="search_placeholder">Buscar Pokémon…</string>
+    <string name="all_types">Todos</string>
+    <string name="retry">Reintentar</string>
+    <string name="load_more">Cargar más</string>
+    <string name="empty_catalog">No se encontraron Pokémon con esos filtros.</string>
+    <string name="error_generic">No se pudo cargar el catálogo. Verifica la conexión con la API.</string>
+    <string name="back">Volver</string>
+    <string name="stats_title">Estadísticas base</string>
+    <string name="stats_total">Total</string>
+    <string name="abilities_title">Habilidades</string>
+    <string name="mega_title">Megaevoluciones</string>
+    <string name="height_label">Altura</string>
+    <string name="weight_label">Peso</string>
+    <string name="habitat_label">Hábitat</string>
+    <string name="classification_legendary">Legendario</string>
+    <string name="classification_mythical">Mítico</string>
+</resources>

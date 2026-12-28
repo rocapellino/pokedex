@@ -475,3 +475,23 @@ test('🎯 AUD-CI-IMPACT-003: taskfiles se desagregan por dominio y unknown acti
   assert.equal(unknownRes.isUnknown, true);
   assert.equal(unknownRes.triggers.linting, true, 'unknown.triggers debe activar linting en modo fail-closed');
 });
+
+test('📱 ADR-032: apps/android/** y taskfiles/android.yaml activan dominio android sin disparar Full CI', () => {
+  for (const file of ['apps/android/app/build.gradle.kts', 'taskfiles/android.yaml']) {
+    const res = analyzeChangeImpact({ files: [file], configPath: CONFIG_PATH });
+    assert.equal(res.isUnknown, false, `${file} no debe clasificarse como unknown`);
+    assert.equal(res.isGlobal, false, `${file} no debe clasificarse como global`);
+    assert.equal(res.triggers.android, true, `${file} debe activar android`);
+    assert.equal(res.triggers.tests, true, `${file} debe activar tests`);
+    assert.equal(res.triggers.linting, true, `${file} debe activar linting`);
+    assert.equal(res.triggers.security_secrets, true, `${file} debe activar security_secrets`);
+    assert.equal(res.triggers.security_sast, true, `${file} debe activar security_sast`);
+    assert.equal(res.triggers.backend, false, `${file} no debe activar backend`);
+    assert.equal(res.triggers.frontend, false, `${file} no debe activar frontend`);
+    assert.equal(res.triggers.docker, false, `${file} no debe activar docker`);
+    assert.equal(res.triggers.kubernetes, false, `${file} no debe activar kubernetes`);
+    assert.equal(res.triggers.helm, false, `${file} no debe activar helm`);
+    assert.equal(res.triggers.opentofu, false, `${file} no debe activar opentofu`);
+    assert.equal(res.triggers.ansible, false, `${file} no debe activar ansible`);
+  }
+});

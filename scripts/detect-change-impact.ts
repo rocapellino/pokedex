@@ -84,6 +84,7 @@ export interface DomainTriggers {
   documentation: boolean;
   backend: boolean;
   frontend: boolean;
+  android: boolean;
   tests: boolean;
   docker: boolean;
   kubernetes: boolean;
@@ -254,6 +255,7 @@ export function analyzeChangeImpact(options: {
     documentation: false,
     backend: false,
     frontend: false,
+    android: false,
     tests: false,
     docker: false,
     kubernetes: false,
@@ -389,6 +391,7 @@ export function formatImpactMarkdown(
     { domain: 'Documentation', affected: triggers.documentation, pipeline: 'ci.yaml (docs-gate)' },
     { domain: 'Backend Core', affected: triggers.backend, pipeline: 'ci.yaml (code-quality)' },
     { domain: 'Frontend MPA', affected: triggers.frontend, pipeline: 'ci.yaml & web.yaml' },
+    { domain: 'Android Native', affected: triggers.android, pipeline: 'task android:test (próximo: android.yaml)' },
     { domain: 'Unit & Integration Tests', affected: triggers.tests, pipeline: 'ci.yaml (sonarcloud) & fuzzing' },
     { domain: 'Docker Images', affected: triggers.docker, pipeline: 'build-docker & Cosign' },
     { domain: 'Kubernetes & GitOps', affected: triggers.kubernetes, pipeline: 'infra.yaml & Kind' },
@@ -480,6 +483,7 @@ export function runCLI(): void {
       `docs=${result.triggers.documentation}`,
       `backend=${result.triggers.backend}`,
       `frontend=${result.triggers.frontend}`,
+      `android=${result.triggers.android}`,
       `tests=${result.triggers.tests}`,
       `security=${result.triggers.security}`,
       `security_secrets=${result.triggers.security_secrets}`,

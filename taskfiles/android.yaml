@@ -1,0 +1,47 @@
+# ==============================================================================
+# Pokédex Platform CLI - Cliente Nativo Android (Kotlin + Jetpack Compose)
+# Submódulo de Taskfile v3 incluido por Taskfile.yaml (ADR-020 / ADR-032)
+# ==============================================================================
+version: '3'
+
+tasks:
+  android:doctor:
+    desc: "Verifica JDK, ANDROID_HOME, adb y presencia de Gradle Wrapper para apps/android"
+    cmds:
+      - node -e "const fs=require('fs'),cp=require('child_process');const hasCmd=(c)=>{try{cp.execSync(process.platform==='win32'?'where '+c:'command -v '+c,{stdio:'ignore'});return true}catch{return false}};const checks=[['java',hasCmd('java')],['gradle',hasCmd('gradle')],['adb',hasCmd('adb')],['ANDROID_HOME',Boolean(process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT)],['gradlew',fs.existsSync('apps/android/gradlew')||fs.existsSync('apps/android/gradlew.bat')]];for(const[k,v]of checks)console.log((v?'[OK] ':'[MISSING] ')+k);"
+
+  android:wrapper:
+    desc: "Genera gradlew, gradlew.bat y gradle-wrapper.jar en apps/android (requiere gradle en PATH)"
+    dir: apps/android
+    cmds:
+      - gradle wrapper --gradle-version 9.6.0
+
+  android:test:
+    desc: "Ejecuta pruebas unitarias JVM de apps/android (testDebugUnitTest)"
+    dir: apps/android
+    cmds:
+      - cmd: '{{if eq OS "windows"}}cmd /c gradlew.bat testDebugUnitTest{{else}}./gradlew testDebugUnitTest{{end}}'
+
+  android:test:ui:
+    desc: "Ejecuta pruebas instrumentadas/Compose UI en emulador o dispositivo (connectedDebugAndroidTest)"
+    dir: apps/android
+    cmds:
+      - cmd: '{{if eq OS "windows"}}cmd /c gradlew.bat connectedDebugAndroidTest{{else}}./gradlew connectedDebugAndroidTest{{end}}'
+
+  android:lint:
+    desc: "Ejecuta Android Lint sobre el módulo :app (lintDebug)"
+    dir: apps/android
+    cmds:
+      - cmd: '{{if eq OS "windows"}}cmd /c gradlew.bat lintDebug{{else}}./gradlew lintDebug{{end}}'
+
+  android:build:
+    desc: "Compila el APK de depuración de apps/android (assembleDebug)"
+    dir: apps/android
+    cmds:
+      - cmd: '{{if eq OS "windows"}}cmd /c gradlew.bat assembleDebug{{else}}./gradlew assembleDebug{{end}}'
+
+  android:clean:
+    desc: "Limpia artefactos de compilación Gradle en apps/android"
+    dir: apps/android
+    cmds:
+      - cmd: '{{if eq OS "windows"}}cmd /c gradlew.bat clean{{else}}./gradlew clean{{end}}'

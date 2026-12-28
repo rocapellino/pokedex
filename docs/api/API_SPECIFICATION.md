@@ -23,6 +23,7 @@ Esta guía define formalmente todos los endpoints REST, parámetros, estructuras
 ## 1. Información General y Arquitectura de Middlewares
 
 - **Base URL Local:** `http://localhost:3000` (Backend API) / `http://localhost:8080` (vía Nginx Ingress Proxy).
+- **Contrato OpenAPI 3.1 (clientes nativos):** [`./openapi.yaml`](./openapi.yaml) describe los endpoints públicos consumidos por Android (`apps/android/`) y el futuro cliente iOS ([ADR-032](../decisions/ADR-032-native-mobile-strategy-android-and-ios.md)), verificado contra `@pokedex/contracts` por `tests/contracts/app/openapi_contract.test.ts`.
 - **Formato de Comunicación:** `application/json; charset=utf-8`.
 - **Runtime:** Node.js 24 LTS compilado con esbuild sobre contenedor Alpine endurecido (`USER 1000:1000` en imagen, `runAsUser: 10001` en Kubernetes).
 - **Límite de Payload:** Máximo de 250 KB (`express.json({ limit: '250kb' })`) para prevenir ataques DoS por saturación de memoria.

@@ -127,6 +127,19 @@ ehthumbs_vista.db
 *.log
 
 # ==============================================================================
+# Android / Gradle (apps/android)
+# ==============================================================================
+.gradle/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+apps/android/captures/
+
+# ==============================================================================
 # Residuos de Scripts Locales y Artefactos Temporales
 # ==============================================================================
 # Directorios temporales generados por scripts/dr-drill.ts durante simulacros

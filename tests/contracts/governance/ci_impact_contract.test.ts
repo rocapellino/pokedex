@@ -23,6 +23,7 @@ test('🎯 Change Impact: la tabla generada cita workflows con la extensión .ya
     documentation: true,
     backend: true,
     frontend: true,
+    android: true,
     tests: true,
     docker: true,
     kubernetes: true,
@@ -84,6 +85,7 @@ test('🎯 Change Impact: Contrato declarativo ci-impact.yaml existe y es válid
   assert.ok(config.rules.documentation, 'Debe existir regla para documentation');
   assert.ok(config.rules.backend, 'Debe existir regla para backend');
   assert.ok(config.rules.frontend, 'Debe existir regla para frontend');
+  assert.ok(config.rules.android, 'Debe existir regla para android');
   assert.ok(config.rules.kubernetes, 'Debe existir regla para kubernetes');
   assert.ok(config.rules.helm, 'Debe existir regla para helm');
   assert.ok(config.rules.opentofu, 'Debe existir regla para opentofu');

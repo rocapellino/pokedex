@@ -60,6 +60,7 @@ npm run ci:detect-impact -- --base origin/main --format markdown
 | **Documentation** | — | `ci.yaml (docs-gate)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
 | **Frontend MPA** | — | `ci.yaml & web.yaml` |
+| **Android Native** | — | `task android:test (próximo: android.yaml)` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |
 | **Docker Images** | — | `build-docker & Cosign` |
 | **Kubernetes & GitOps** | — | `infra.yaml & Kind` |

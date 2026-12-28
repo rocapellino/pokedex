@@ -20,6 +20,7 @@ El monorepo está organizado siguiendo una separación estricta de responsabilid
 
 - **`apps/backend/`**: Servidor API RESTful Node.js + Express en TypeScript (`@pokedex/backend`), lógica de dominio, persistencia ACID PostgreSQL + Redis con scripts Lua, autenticación timing-safe HMAC SHA-256, middlewares de seguridad, métricas Prometheus e integración con Gemini 2.5 Flash.
 - **`apps/frontend/`**: Aplicación web cliente MPA (`@pokedex/frontend`) compuesta por catálogo público (`index.html`) y consola de administración backoffice (`backoffice.html`), servida mediante un contenedor Nginx Alpine no-root hardened con CSP, compresión gzip y reverse proxy inverso.
+- **`apps/android/`**: Aplicación móvil nativa Android (`dev.rocapellino.pokedex`) en Kotlin + Jetpack Compose + Material 3 que consume exclusivamente la API pública definida en [`docs/api/openapi.yaml`](../api/openapi.yaml) ([ADR-032](../decisions/ADR-032-native-mobile-strategy-android-and-ios.md)). La carpeta `apps/ios/` queda reservada para el cliente nativo iOS (Swift + SwiftUI).
 - **`infra/`**: Infraestructura como Código (IaC), Chart oficial de **`helm/pokedex`**, políticas de control de admisión Kyverno (`k8s/`), aprovisionamiento con OpenTofu (`opentofu/`) y playbooks de Ansible (`ansible/`).
 - **`gitops/`**: Manifiestos declarativos de sincronización continua con ArgoCD (`apps/`) y sobrescrituras de configuración por entorno (`environments/`).
 - **`docs/`**: Centraliza toda la documentación técnica, diseños de arquitectura, seguridad, contratos de API y runbooks.
@@ -82,9 +83,15 @@ pokedex/
 │       │   ├── theme.ts          # Selector de tema (Claro / Oscuro / Sistema) Zero-FOUC
 │       │   ├── sanitizer.ts      # Envoltorio de seguridad DOMPurify anti-XSS
 │       │   └── types.ts          # Tipos e interfaces de Pokémon
-│       └── public/               # Assets estáticos servidos al navegador (CSS, favicon)
-│           ├── css/              # Estilos visuales con variables CSS y glassmorphism
-│           └── favicon.*         # Iconografía y branding
+│   │   └── public/               # Assets estáticos servidos al navegador (CSS, favicon)
+│   │       ├── css/              # Estilos visuales con variables CSS y glassmorphism
+│   │       └── favicon.*         # Iconografía y branding
+│   └── android/                  # Cliente móvil nativo Android (Kotlin + Jetpack Compose)
+│       ├── app/                  # Módulo de aplicación (domain, data, ui, tests JVM)
+│       ├── gradle/               # Version Catalog (libs.versions.toml) y wrapper properties
+│       ├── build.gradle.kts      # Configuración raíz de Gradle
+│       ├── settings.gradle.kts   # Definición del proyecto Gradle
+│       └── README.md             # Guía de desarrollo e integración con VS Code
 ├── packages/                     # Workspaces de Paquetes Compartidos
 │   └── contracts/                # Contratos y tipos compartidos (@pokedex/contracts)
 │       ├── package.json          # Manifiesto del paquete de contratos TypeScript puro
@@ -142,6 +149,12 @@ pokedex/
 
 - **Frontend MPA Vanilla**: Catálogo con visualización Bento Grid, filtros dinámicos, paginación, paleta de tipos y consola de administración Backoffice con sanitización contra XSS (dos entrypoints Vite: `index.html` y `backoffice.html`).
 - **Nginx Reverse Proxy**: Contenedor Alpine no-root con digest criptográfico fijado, compresión gzip y cabeceras CSP.
+
+### `apps/android/` (Cliente Móvil Nativo Android)
+
+- **Stack Nativo**: Kotlin, Jetpack Compose, Material 3, Retrofit + Kotlinx Serialization, Coil 3 y Gradle Kotlin DSL con Version Catalog (`gradle/libs.versions.toml`).
+- **Alcance y Seguridad**: Solo lectura del catálogo público (`GET /pokemons`, `GET /pokemons/{id}`); cleartext HTTP bloqueado en `release` y acotado a `10.0.2.2`/`localhost`/`127.0.0.1` en `debug`. Detalles operativos en [`apps/android/README.md`](../../apps/android/README.md) y decisión formal en [ADR-032](../decisions/ADR-032-native-mobile-strategy-android-and-ios.md).
+- **Siguiente plataforma planificada**: `apps/ios/` (Swift + SwiftUI) reutilizando [`docs/api/openapi.yaml`](../api/openapi.yaml).
 
 ### `infra/` y `gitops/` (Infraestructura, Orquestación y GitOps)
 

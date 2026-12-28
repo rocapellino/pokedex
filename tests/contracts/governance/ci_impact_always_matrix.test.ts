@@ -66,6 +66,7 @@ test('🔒 Change Impact Always: applyAlwaysTriggers es funcional y fail-closed 
     documentation: false,
     backend: false,
     frontend: false,
+    android: false,
     tests: false,
     docker: false,
     kubernetes: false,
