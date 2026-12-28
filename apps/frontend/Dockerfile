@@ -1,7 +1,7 @@
 # ==============================================================================
 # Dockerfile para Aplicación Web Frontend (Multi-Stage Build con Vite y Nginx)
 # ==============================================================================
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 
 WORKDIR /app
 COPY package*.json ./
@@ -16,7 +16,7 @@ RUN npm run build --workspace=@pokedex/frontend
 # ==============================================================================
 # Etapa de Ejecución (Nginx Alpine Ligero y Seguro)
 # ==============================================================================
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS runner
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS runner
 
 # OCI-001: los metadatos de version y revision se inyectan desde CI como
 # build-args. El `version="1.0.0"` generico anterior era ficticio y no
