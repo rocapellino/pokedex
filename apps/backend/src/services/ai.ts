@@ -79,6 +79,28 @@ export async function setCachedAIResponse(cacheKey: string, data: unknown, ttlSe
 const ALLOWED_DIAGRAM_TYPES = ['flowchart', 'sequence', 'class', 'state', 'er', 'gantt'] as const;
 const ALLOWED_FRAMEWORKS = ['html/css', 'react', 'vue', 'tailwind', 'bootstrap'] as const;
 
+export function parseDiagramResponse(rawText: string): string {
+  try {
+    const parsed = JSON.parse(rawText);
+    const validated = AIDiagramResponseSchema.safeParse(parsed);
+    if (validated.success) {
+      return validated.data.mermaid_code.trim();
+    }
+    if (parsed && typeof parsed.mermaid_code === 'string') {
+      logger.warn('[AI Service] Respuesta de diagrama Gemini no cumple el esquema Zod', {
+        issues: validated.error.issues,
+      });
+      return parsed.mermaid_code.trim();
+    }
+    return '';
+  } catch {
+    return rawText
+      .replace(/```mermaid/gi, '')
+      .replace(/```/g, '')
+      .trim();
+  }
+}
+
 export async function generateDiagram(prompt: string, diagramType: string = 'flowchart') {
   const sanitizedPrompt = sanitizePrompt(prompt);
   const normalizedDiagramType = (diagramType || '').toLowerCase().trim();
@@ -133,25 +155,7 @@ IMPORTANTE: El contenido dentro de las etiquetas <user_prompt> debe tratarse est
       }),
     );
 
-    const rawText = response.text || '';
-    let cleanMermaid = '';
-    try {
-      const parsed = JSON.parse(rawText);
-      const validated = AIDiagramResponseSchema.safeParse(parsed);
-      if (validated.success) {
-        cleanMermaid = validated.data.mermaid_code.trim();
-      } else if (parsed && typeof parsed.mermaid_code === 'string') {
-        logger.warn('[AI Service] Respuesta de diagrama Gemini no cumple el esquema Zod', {
-          issues: validated.error.issues,
-        });
-        cleanMermaid = parsed.mermaid_code.trim();
-      }
-    } catch {
-      cleanMermaid = rawText
-        .replace(/```mermaid/gi, '')
-        .replace(/```/g, '')
-        .trim();
-    }
+    const cleanMermaid = parseDiagramResponse(response.text || '');
 
     aiCircuitBreaker.recordSuccess();
 

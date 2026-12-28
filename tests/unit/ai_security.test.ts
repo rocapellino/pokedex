@@ -10,6 +10,7 @@ import {
   sanitizePrompt,
 } from '../../apps/backend/src/validation/ai-security.js';
 import { AICircuitBreaker, withTimeout } from '../../apps/backend/src/services/ai-circuit-breaker.js';
+import { parseDiagramResponse } from '../../apps/backend/src/services/ai.js';
 
 test('🛡️ AI Security [Unit]: sanitizeAIHtml preserva HTML limpio y seguro', () => {
   const safeSnippet = '<div class="card"><h3>Pikachu</h3><p>Tipo: Eléctrico</p></div>';
@@ -129,6 +130,16 @@ test('🛡️ AI Security [Unit]: AIDiagramResponseSchema y JSON Schemas de Zod 
   const mockupSchema = AI_MOCKUP_RESPONSE_JSON_SCHEMA as { type?: string; properties?: Record<string, unknown> };
   assert.equal(mockupSchema.type, 'object');
   assert.ok(mockupSchema.properties && 'html_code' in mockupSchema.properties);
+});
+
+test('🛡️ AI Security [Unit]: parseDiagramResponse cubre JSON válido, esquema inválido, ausencia de campo y fallback markdown', () => {
+  assert.equal(parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph TD; A-->B;  ' })), 'graph TD; A-->B;');
+  assert.equal(
+    parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph LR; X-->Y; ', diagram_type: 'x'.repeat(100) })),
+    'graph LR; X-->Y;',
+  );
+  assert.equal(parseDiagramResponse(JSON.stringify({ explanation: 'sin diagrama' })), '');
+  assert.equal(parseDiagramResponse('```mermaid\ngraph TD; C-->D;\n```'), 'graph TD; C-->D;');
 });
 
 test('🛡️ AI Resiliencia [Unit]: AICircuitBreaker transiciona estados correctamente', (t) => {
