@@ -20,10 +20,10 @@ Analizar integralmente la arquitectura de la aplicación, plataforma e infraestr
   - Árbol de aplicaciones ArgoCD: targets operativos `ACTIVE` (`root-application.yaml`, `app-proxmox-preprod.yaml`) vs. blueprint inactivo de prod cloud (`app-cloud.yaml`, `gitops/environments/cloud/`).
   - Promoción de artefactos mediante OCI digest pinning inmutable (`sha256`) y paridad estricta 1:1 en `targetRevision` por tag.
   - Modelo de release desacoplado: `root-application.yaml` sigue `main` y las Applications hijas se anclan a tags de release inmutables (ADR-003).
-- **Aislamiento de Red:** Políticas Ingress (Traefik), Cilium L7 NetworkPolicies, bloqueo Egress anti-SSRF y service boundaries.
+- **Aislamiento de Red:** Políticas de borde (Traefik `Ingress` en `proxmox-preprod`, Kubernetes Gateway API `Gateway`/`HTTPRoute` con `cilium` en el blueprint `cloud`), Cilium L7 NetworkPolicies, bloqueo Egress anti-SSRF y service boundaries.
 - **Trazado de Rutas por Entorno (`route-trace`):** Para cada entorno activo (`compose`, `proxmox-preprod`) y el blueprint `cloud`, seguir cada ruta que invoca el cliente hasta su handler, verificando en cada salto la **configuración efectiva** ([methodology.md](../_shared/methodology.md) §1):
   1. **Inventario de rutas del cliente:** `fetch(...)` en `apps/frontend/src/` y formularios.
-  2. **Borde del entorno:** `ingress.className` y `hosts[].paths` del values del entorno; anotaciones que ese controlador realmente interpreta; `tls` y entrypoints.
+  2. **Borde del entorno:** según el entorno, verificar `gatewayApi.enabled` / `gatewayApi.gatewayClassName` / `Gateway` listeners / `HTTPRoute` rules y filters (`gateway.yaml`, `httproute.yaml`), o `ingress.className` y `hosts[].paths` del values del entorno; anotaciones que ese controlador realmente interpreta; `tls` y entrypoints.
   3. **Proxy web:** `location`, `rewrite` y `proxy_pass` en `apps/frontend/nginx.conf.template`, incluida la herencia de `add_header`.
   4. **Handler:** la ruta resultante tras reescrituras debe existir en `apps/backend/src/routes/`.
   5. **Cabeceras y cookies:** CSP, HSTS, COOP/COEP y atributos de cookie (`Secure`, `SameSite`) compatibles con el esquema (HTTP/HTTPS) del entorno.

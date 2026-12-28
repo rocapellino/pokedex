@@ -17,23 +17,15 @@ El agente o desarrollador debe ejecutar secuencialmente y validar en verde los s
    - Confirmar que la tarea se ejecuta en un worktree canónico bajo `../.worktrees/pokedex/` creado mediante `npm run worktree:create`.
    - Limpiar cualquier residuo en `tmp/` antes de concluir.
 
-2. **Linters de Código y Formateo:**
+2. **Linters de Código, Formateo y Tipos:**
 
    ```bash
    npm run lint
    ```
 
-   *Verifica Biome en 315+ archivos y comprobación de tipos estricta en backend, frontend y contratos.*
+   *Ejecuta Biome en el monorepo, linting por workspace y comprobación estricta de tipos (`typecheck`) en backend, frontend y contratos.*
 
-3. **Verificación Estricta de Tipos de TypeScript:**
-
-   ```bash
-   npm run typecheck
-   ```
-
-   *Compilación estricta con 0 errores TypeScript en todos los workspaces.*
-
-4. **Calidad de Documentación Markdown:**
+3. **Calidad de Documentación Markdown:**
 
    ```bash
    npm run lint:md
@@ -42,13 +34,22 @@ El agente o desarrollador debe ejecutar secuencialmente y validar en verde los s
 
    *0 violaciones MDxxx y 100% de cumplimiento en gobernanza documental sin drift.*
 
-5. **Detección de Secretos y Fugas:**
+4. **Detección de Secretos y Fugas:**
 
    ```bash
-   gitleaks detect --verbose --no-git
+   npm run tool:exec -- run gitleaks detect --no-git --redact
    ```
 
-   *Verifica que no existan API keys, contraseñas ni tokens expuestos bajo las reglas de `.gitleaks.toml`.*
+   *Verifica mediante binario local o contenedor efímero que no existan API keys, contraseñas ni tokens expuestos bajo las reglas de `.gitleaks.toml`.*
+
+5. **Superficie de Pruebas y Evaluaciones de Agentes:**
+
+   ```bash
+   npm run test:surface:check
+   npm run evals
+   ```
+
+   *Certifica la paridad del inventario de tests (`docs/testing/test-surface.json`) y las evaluaciones conductuales de `.agents/evals/`.*
 
 6. **Suite Multi-Nivel de Pruebas:**
 

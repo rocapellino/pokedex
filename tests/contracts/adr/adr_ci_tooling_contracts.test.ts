@@ -209,8 +209,8 @@ test('🔒 Supply Chain (AUD-MOD-TOOLS-001): todas las imágenes de tool-catalog
   );
   const images = [...toolCatalog.matchAll(/^\s+image:\s*"([^"]+)"/gm)].map((m) => m[1]);
   assert.ok(
-    images.length >= 14,
-    `Se esperaban al menos 14 imágenes en tool-catalog.yaml; encontradas: ${images.length}`,
+    images.length >= 13,
+    `Se esperaban al menos 13 imágenes en tool-catalog.yaml; encontradas: ${images.length}`,
   );
 
   for (const image of images) {

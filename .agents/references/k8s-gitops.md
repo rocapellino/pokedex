@@ -31,6 +31,8 @@ spec:
 
 ```yaml
 # ✅ PATRÓN CANÓNICO: Digest Pinning inmutable y Zero-Trust Pod Hardening (ADR-008, ADR-013)
+# Nota: el UID numérico no privilegiado y el digest SHA-256 mostrados son ilustrativos;
+# la fuente de verdad vigente reside en infra/helm/pokedex/values.yaml y apps/*/Dockerfile.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

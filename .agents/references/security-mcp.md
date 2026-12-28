@@ -31,23 +31,32 @@ El protocolo Model Context Protocol (MCP) amplía las capacidades de los agentes
 ## 3. Correcto (Correct)
 
 ```yaml
-# ✅ PATRÓN CANÓNICO: Interpolación en runtime, solo lectura y versiones inmutables (.mcp/policies.yaml)
+# ✅ PATRÓN CANÓNICO: Interpolación en runtime, solo lectura y versiones fijas (.mcp/registry.yaml)
 servers:
-  postgres-readonly:
-    command: "docker"
+  - id: "postgres-readonly"
+    transport: "stdio"
+    execution_mode: "local"
+    package: "@modelcontextprotocol/server-postgres"
+    version: "0.6.2"
+    profile: "infrastructure-readonly"
+    enabled: true
+    command: "npx"
     args:
-      - "run"
-      - "--rm"
-      - "-i"
-      - "--network=host"
-      - "-e"
-      - "DATABASE_URL=${READONLY_DATABASE_URL}" # ✅ Interpola en runtime sin persistir secretos
-      - "ghcr.io/modelcontextprotocol/servers/postgres:v1.2.0@sha256:7a8b9c..." # ✅ Versión y digest inmutables
-    security:
-      readOnly: true
-      allowWrite: false
-      scope: "database-schema-inspection-only"
+      - "-y"
+      - "@modelcontextprotocol/server-postgres@0.6.2"
+      - "postgresql://${POSTGRES_USER:-pokedex_app}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB:-pokedex_db}"
+    env:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    permissions:
+      read: true
+      write: false
+      filesystem: "none"
+      network: "outbound-allowed"
 ```
+
+Los perfiles en [`.mcp/policies.yaml`](../../.mcp/policies.yaml) refuerzan esta postura exigiendo `default_enabled: false` y `requires_explicit_approval: true` en `infrastructure-write`, y `write_access: false` en los demás perfiles.
 
 Validación automatizada con:
 
