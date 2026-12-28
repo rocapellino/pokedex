@@ -1,8 +1,8 @@
-# Guía Contrastiva: Persistencia Avanzada (Drizzle ORM + PgBouncer 1.25.2)
+# Guía Contrastiva: Persistencia Avanzada (Drizzle ORM + PgBouncer)
 
 ## 1. Por qué importa (Why It Matters)
 
-PgBouncer 1.25.2 operando en modo transacción (`pool_mode=transaction`) reutiliza conexiones TCP del servidor en cuanto finaliza cada transacción. Si el cliente instanciar sentencias preparadas con nombre (*named prepared statements*) o ejecuta migraciones DDL a través del pooler, se producen colisiones de estado (`prepared statement already exists`) o bloqueos transaccionales. Además, cualquier mutación de esquema o índice en producción sin el protocolo *Expand-Contract* (`CREATE INDEX CONCURRENTLY IF NOT EXISTS`) bloquea la tabla `pokedex_entries`, provocando tiempo de inactividad inadmisible en despliegues GitOps con ArgoCD.
+PgBouncer (versión fijada por digest en `infra/helm/pokedex/values.yaml` y `docker-compose.yaml`) operando en modo transacción (`pool_mode=transaction`) reutiliza conexiones TCP del servidor en cuanto finaliza cada transacción. Si el cliente instancia sentencias preparadas con nombre (*named prepared statements*) o ejecuta migraciones DDL a través del pooler, se producen colisiones de estado (`prepared statement already exists`) o bloqueos transaccionales. Además, cualquier mutación de esquema o índice en producción sin el protocolo *Expand-Contract* (`CREATE INDEX CONCURRENTLY IF NOT EXISTS`) bloquea la tabla `pokedex_entries`, provocando tiempo de inactividad inadmisible en despliegues GitOps con ArgoCD.
 
 ---
 
