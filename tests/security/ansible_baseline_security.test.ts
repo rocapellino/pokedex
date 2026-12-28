@@ -390,6 +390,79 @@ test('🛡️ INFRA-001: las collections de Ansible deben estar fijadas a una ve
   }
 });
 
+test('🛡️ Resiliencia CI Ansible: validate-ansible cachea colecciones por hash, reintenta descargas y verifica SHA-256 fail-closed', () => {
+  const infraWorkflow = readYaml<{
+    jobs: {
+      'validate-ansible': {
+        steps: Array<{
+          name?: string;
+          id?: string;
+          uses?: string;
+          with?: Record<string, unknown>;
+          env?: Record<string, unknown>;
+          run?: string;
+        }>;
+      };
+    };
+  }>('.github/workflows/infra.yaml');
+
+  const steps = infraWorkflow.jobs['validate-ansible'].steps;
+
+  const cacheStep = steps.find((step) => step.id === 'ansible-collections-cache');
+  assert.ok(cacheStep, 'validate-ansible debe incluir el paso de caché ansible-collections-cache');
+  assert.match(
+    String(cacheStep.uses ?? ''),
+    /^actions\/cache@[0-9a-f]{40}$/,
+    'El paso de caché debe usar actions/cache fijado por SHA-40 inmutable',
+  );
+  assert.equal(cacheStep.with?.path, '~/.cache/ansible-collections');
+  assert.ok(
+    String(cacheStep.with?.key ?? '').includes(
+      "hashFiles('infra/ansible/requirements.yaml', 'infra/ansible/collections.sha256')",
+    ),
+    'La clave de caché debe derivarse del hash de requirements.yaml y collections.sha256',
+  );
+  assert.equal(
+    cacheStep.with?.['restore-keys'],
+    undefined,
+    'La caché no debe declarar restore-keys para garantizar coincidencia exacta por hash',
+  );
+
+  const validateStep = steps.find((step) => typeof step.run === 'string' && step.run.includes('ansible-galaxy'));
+  assert.ok(validateStep?.run, 'validate-ansible debe incluir el paso de validación con ansible-galaxy');
+  assert.equal(
+    validateStep.env?.CACHE_HIT,
+    '${{ steps.ansible-collections-cache.outputs.cache-hit }}',
+    'El resultado de la caché debe pasarse por env: CACHE_HIT',
+  );
+  assert.ok(!validateStep.run.includes('${{'), 'El bloque run no debe interpolar expresiones ${{ }} directamente');
+
+  const script = validateStep.run;
+  assert.match(script, /MAX_ATTEMPTS=/, 'La descarga debe usar un bucle acotado con MAX_ATTEMPTS');
+  assert.match(
+    script,
+    /ansible-galaxy collection download --no-deps -r infra\/ansible\/requirements\.yaml/,
+    'La descarga debe ejecutarse con --no-deps desde infra/ansible/requirements.yaml',
+  );
+  assert.match(script, /\bsleep\s+/, 'Los reintentos deben aplicar espera (backoff) entre intentos');
+  assert.match(script, /\bexit 1\b/, 'Debe fallar explícitamente (exit 1) al agotar los reintentos');
+
+  const cacheElseEnd = script.indexOf('\nfi\n');
+  const shaCheckIdx = script.indexOf('sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"');
+  const installIdx = script.indexOf('ansible-galaxy collection install --offline --no-deps');
+  const doneFromChecksumsIdx = script.indexOf('done < "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"');
+
+  assert.ok(cacheElseEnd >= 0, 'Debe existir el bloque condicional if/else/fi para manejar cache miss/hit');
+  assert.ok(
+    shaCheckIdx > cacheElseEnd,
+    'sha256sum -c debe ejecutarse siempre después del bloque fi (fail-closed en cache hit y cache miss)',
+  );
+  assert.ok(
+    installIdx > shaCheckIdx && doneFromChecksumsIdx > installIdx,
+    'La instalación offline debe ocurrir tras validar SHA-256 y únicamente para tarballs listados en collections.sha256',
+  );
+});
+
 test('🛡️ Ansible Idempotencia: container_runtime valida el estado activo del servicio sin falsos positivos', () => {
   const tasks = roleTasks('container_runtime');
   const factsIndex = tasks.findIndex((t) => 'ansible.builtin.service_facts' in t);

@@ -217,16 +217,43 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Validar Sintaxis de Playbooks y Roles de Ansible
+      - name: 2. Restaurar Caché de Colecciones de Ansible
+        id: ansible-collections-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ansible-collections
+          key: ansible-collections-${{ runner.os }}-${{ hashFiles('infra/ansible/requirements.yaml', 'infra/ansible/collections.sha256') }}
+
+      - name: 3. Validar Sintaxis de Playbooks y Roles de Ansible
+        env:
+          CACHE_HIT: ${{ steps.ansible-collections-cache.outputs.cache-hit }}
         run: |
           pip install --no-cache-dir --only-binary :all: --require-hashes -r infra/ansible/requirements-ci.txt
-          COLLECTIONS_DIR="${RUNNER_TEMP}/ansible-collections"
+          COLLECTIONS_DIR="${HOME}/.cache/ansible-collections"
           mkdir -p "${COLLECTIONS_DIR}"
-          ansible-galaxy collection download --no-deps -r infra/ansible/requirements.yaml -p "${COLLECTIONS_DIR}"
+          if [ "${CACHE_HIT}" != "true" ]; then
+            MAX_ATTEMPTS=4
+            for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
+              rm -f "${COLLECTIONS_DIR}"/*.tar.gz
+              if ansible-galaxy collection download --no-deps -r infra/ansible/requirements.yaml -p "${COLLECTIONS_DIR}"; then
+                break
+              fi
+              if [ "${attempt}" -eq "${MAX_ATTEMPTS}" ]; then
+                echo "❌ No se pudieron descargar las colecciones de Ansible tras ${MAX_ATTEMPTS} intentos."
+                exit 1
+              fi
+              DELAY=$((attempt * 10))
+              echo "⚠️ Fallo transitorio descargando colecciones de Ansible (intento ${attempt}/${MAX_ATTEMPTS}); reintentando en ${DELAY}s..."
+              sleep "${DELAY}"
+            done
+          else
+            echo "♻️ Colecciones de Ansible restauradas desde caché; verificando integridad SHA-256..."
+          fi
           (cd "${COLLECTIONS_DIR}" && sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256")
-          for tarball in "${COLLECTIONS_DIR}"/*.tar.gz; do
-            ansible-galaxy collection install --offline --no-deps "${tarball}"
-          done
+          while read -r _ tarball_name || [ -n "${tarball_name}" ]; do
+            [ -n "${tarball_name}" ] || continue
+            ansible-galaxy collection install --offline --no-deps "${COLLECTIONS_DIR}/${tarball_name}"
+          done < "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"
           for playbook in infra/ansible/playbooks/*.yaml; do
             echo "Verificando sintaxis de $playbook..."
             ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml "$playbook" --syntax-check
