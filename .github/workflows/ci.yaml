@@ -329,7 +329,7 @@ jobs:
         # CI-008: el árbol incluye AGENTS.md y .agents/, que `ci-impact.yaml` clasifica
         # como documentación y que antes ningún job lintaba.
         # `scripts/lint-markdown.ts` ahora falla si se le pasa una ruta inexistente.
-        run: npm run lint:md -- README.md SECURITY.md AGENTS.md docs/ .agents/ .mcp/
+        run: npm run lint:md -- README.md SECURITY.md AGENTS.md docs/ .agents/ .mcp/ .github/pull_request_template.md
 
       - name: 5. Validar Gobernanza Documental
         # CI-008: `docs:validate` (enlaces relativos, esquemas de archivo local e

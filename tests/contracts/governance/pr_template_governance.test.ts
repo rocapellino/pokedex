@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { discoverPrTemplate, extractHeadings, validatePrBody } from '../../../scripts/validate-pr-body.js';
+import { formatImpactMarkdown } from '../../../scripts/detect-change-impact.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
 
 /**
@@ -87,9 +89,9 @@ Se consolida la gobernanza contractual del PR Template mediante validación dete
 | :--- | :---: | :--- |
 | **Documentation** | ✅ Afectado | \`docs-ci (Fast Track)\` |
 | **Backend Core** | ⏭️ Omitido | \`ci.yaml (code-quality)\` |
-| **Frontend SPA** | ⏭️ Omitido | \`ci.yaml & web.yaml\` |
+| **Frontend MPA** | ⏭️ Omitido | \`ci.yaml & web.yaml\` |
 | **Unit & Integration Tests** | ✅ Afectado | \`npm test\` |
-| **PR Governance (always)** | ✅ Afectado | \`PR template & políticas de calidad\` |
+| **PR Governance (always)** | ✅ Afectado | \`change-impact.yaml (pr-governance)\` |
 | **Security: Secrets Scan (always)** | ✅ Afectado | \`Gitleaks Detector\` |
 
 ---
@@ -244,4 +246,157 @@ test('🛡️ Contrato de Gobernanza en Skills: repo-pr y repo-lifecycle no albe
   const pkgJsonPath = path.join(rootDir, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf-8'));
   assert.ok(pkg.scripts['pr:validate'], 'package.json debe registrar el script "pr:validate"');
+});
+
+test('🛡️ Contrato de PR Template: paridad 1:1 de la tabla CI Impact Analysis con formatImpactMarkdown()', () => {
+  const templatePath = discoverPrTemplate(ROOT_DIR);
+  const templateContent = fs.readFileSync(templatePath, 'utf-8');
+
+  const extractImpactPairs = (markdown: string): Array<[string, string]> => {
+    const pairs: Array<[string, string]> = [];
+    for (const line of markdown.split(/\r?\n/)) {
+      const match = line.match(/^\|\s*\*\*([^*]+)\*\*\s*\|\s*[^|]+\|\s*`?([^`|]+)`?\s*\|$/);
+      if (match) {
+        pairs.push([match[1].trim(), match[2].trim()]);
+      }
+    }
+    return pairs;
+  };
+
+  const generated = formatImpactMarkdown(
+    {
+      documentation: true,
+      agent_governance: true,
+      backend: true,
+      frontend: true,
+      tests: true,
+      docker: true,
+      kubernetes: true,
+      helm: true,
+      opentofu: true,
+      ansible: true,
+      linting: true,
+      pr_governance: true,
+      security: true,
+      security_secrets: true,
+      security_sast: true,
+      security_dependencies: true,
+      security_container: true,
+      security_iac: true,
+      security_supply_chain: true,
+    },
+    ['global'],
+    [],
+  );
+
+  const templateRows = extractImpactPairs(templateContent);
+  const generatedRows = extractImpactPairs(generated);
+
+  assert.ok(templateRows.length > 0, 'La plantilla debe contener filas de CI Impact Analysis');
+  assert.deepEqual(
+    templateRows,
+    generatedRows,
+    'La tabla por defecto de .github/pull_request_template.md debe coincidir 1:1 con formatImpactMarkdown()',
+  );
+});
+
+test('🛡️ Contrato de PR Template: paridad de tipos de commitlint y workspaces de package.json', async () => {
+  const templatePath = discoverPrTemplate(ROOT_DIR);
+  const templateContent = fs.readFileSync(templatePath, 'utf-8');
+
+  const commitlintMod = (await import(pathToFileURL(path.join(ROOT_DIR, 'commitlint.config.js')).href)) as {
+    default: { rules: { 'type-enum': [number, string, string[]] } };
+  };
+  const typeEnum = commitlintMod.default.rules['type-enum'][2];
+  for (const type of typeEnum) {
+    assert.ok(
+      templateContent.includes(`- [ ] \`${type}\`:`),
+      `La sección Tipo de Cambio debe incluir el tipo de commitlint "${type}"`,
+    );
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf-8')) as {
+    workspaces: string[];
+  };
+  for (const workspace of pkg.workspaces) {
+    assert.ok(
+      templateContent.includes(`- [ ] \`${workspace}\``),
+      `La sección Componentes Afectados debe incluir el workspace "${workspace}"`,
+    );
+  }
+});
+
+test('🛡️ Contrato de PR Template: SECTION_ORDER_VIOLATION reporta las secciones exactas aunque falte una previa', () => {
+  const templatePath = discoverPrTemplate(ROOT_DIR);
+  const templateContent = fs.readFileSync(templatePath, 'utf-8');
+
+  // Se omite "## 📌 Issues Vinculados" y se invierten "Resumen de Cambios" y "Componentes Afectados"
+  const reorderedBody = `# Plantilla de Pull Request
+
+## 🏷️ Tipo de Cambio
+- [x] \`chore\`: Ajuste menor
+
+## 📦 Componentes Afectados
+- [x] \`scripts\`
+
+## 📝 Resumen de Cambios
+Texto válido de resumen.
+
+## 🎯 CI Impact Analysis
+| Dominio / Calidad | Impacto | Pipeline / Quality Gate |
+| :--- | :---: | :--- |
+| **PR Governance (always)** | ✅ Afectado | \`change-impact.yaml (pr-governance)\` |
+
+## 🧪 Pruebas y Verificaciones Realizadas
+- [x] **Linting:** \`npm run lint\`
+
+## ⚠️ Variables de Entorno & Breaking Changes
+- [ ] Ninguna
+`;
+
+  const result = validatePrBody(templateContent, reorderedBody, templatePath);
+  assert.strictEqual(result.isValid, false);
+  const orderIssue = result.issues.find((i) => i.code === 'SECTION_ORDER_VIOLATION');
+  assert.ok(orderIssue, 'Debe detectar SECTION_ORDER_VIOLATION');
+  assert.match(orderIssue.message, /Resumen de Cambios/);
+  assert.match(orderIssue.message, /Componentes Afectados/);
+});
+
+test('🛡️ Contrato de PR Template: comentario HTML multilínea sin contenido visible dispara EMPTY_SECTION', () => {
+  const templatePath = discoverPrTemplate(ROOT_DIR);
+  const templateContent = fs.readFileSync(templatePath, 'utf-8');
+
+  const bodyWithMultilineComment = `# Plantilla de Pull Request
+
+## 📌 Issues Vinculados
+- **Linear:** PEX-12
+
+## 🏷️ Tipo de Cambio
+- [x] \`docs\`: Actualización documental
+
+## 📝 Resumen de Cambios
+<!--
+  Breve descripción pendiente de completar
+  en varias líneas
+-->
+
+## 📦 Componentes Afectados
+- [x] \`docs\` / \`.github\` / \`Taskfile\`
+
+## 🎯 CI Impact Analysis
+| Dominio / Calidad | Impacto | Pipeline / Quality Gate |
+| :--- | :---: | :--- |
+| **PR Governance (always)** | ✅ Afectado | \`change-impact.yaml (pr-governance)\` |
+
+## 🧪 Pruebas y Verificaciones Realizadas
+- [x] **Markdown:** \`npm run lint:md\`
+
+## ⚠️ Variables de Entorno & Breaking Changes
+- [ ] Ninguna
+`;
+
+  const result = validatePrBody(templateContent, bodyWithMultilineComment, templatePath);
+  assert.strictEqual(result.isValid, false);
+  const emptyIssue = result.issues.find((i) => i.code === 'EMPTY_SECTION' && i.section?.includes('Resumen de Cambios'));
+  assert.ok(emptyIssue, 'Debe reportar EMPTY_SECTION para comentarios HTML multilínea vacíos');
 });
