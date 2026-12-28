@@ -217,21 +217,88 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Validar Sintaxis de Playbooks y Roles de Ansible
+      - name: 2. Restaurar Caché de Colecciones de Ansible
+        id: ansible-collections-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ansible-collections
+          key: ansible-collections-${{ runner.os }}-${{ hashFiles('infra/ansible/requirements.yaml', 'infra/ansible/collections.sha256') }}
+
+      - name: 3. Validar Sintaxis de Playbooks y Roles de Ansible
+        env:
+          CACHE_HIT: ${{ steps.ansible-collections-cache.outputs.cache-hit }}
         run: |
           pip install --no-cache-dir --only-binary :all: --require-hashes -r infra/ansible/requirements-ci.txt
-          COLLECTIONS_DIR="${RUNNER_TEMP}/ansible-collections"
-          mkdir -p "${COLLECTIONS_DIR}"
-          ansible-galaxy collection download --no-deps -r infra/ansible/requirements.yaml -p "${COLLECTIONS_DIR}"
-          (cd "${COLLECTIONS_DIR}" && sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256")
-          for tarball in "${COLLECTIONS_DIR}"/*.tar.gz; do
-            ansible-galaxy collection install --offline --no-deps "${tarball}"
-          done
+          COLLECTIONS_DIR="${HOME}/.cache/ansible-collections"
+          SOURCE="galaxy"
+          if [ "${CACHE_HIT}" != "true" ]; then
+            mkdir -p "${COLLECTIONS_DIR}"
+            MAX_ATTEMPTS=3
+            GALAXY_OK="false"
+            for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
+              rm -f "${COLLECTIONS_DIR}"/*.tar.gz
+              if ansible-galaxy collection download --no-deps -r infra/ansible/requirements.yaml -p "${COLLECTIONS_DIR}"; then
+                GALAXY_OK="true"
+                break
+              fi
+              if [ "${attempt}" -lt "${MAX_ATTEMPTS}" ]; then
+                DELAY=$((attempt * 5))
+                echo "⚠️ Fallo transitorio descargando colecciones desde galaxy.ansible.com (intento ${attempt}/${MAX_ATTEMPTS}); reintentando en ${DELAY}s..."
+                sleep "${DELAY}"
+              fi
+            done
+            if [ "${GALAXY_OK}" != "true" ]; then
+              echo "⚠️ galaxy.ansible.com no respondió tras ${MAX_ATTEMPTS} intentos; activando fallback fail-closed desde GitHub (SHA-40 fijado)..."
+              rm -rf "${COLLECTIONS_DIR}"
+              SOURCE="github-fallback"
+            fi
+          else
+            echo "♻️ Colecciones de Ansible restauradas desde caché; verificando integridad SHA-256..."
+          fi
+          if [ "${SOURCE}" = "galaxy" ]; then
+            (cd "${COLLECTIONS_DIR}" && sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256")
+            while read -r _ tarball_name || [ -n "${tarball_name}" ]; do
+              [ -n "${tarball_name}" ] || continue
+              ansible-galaxy collection install --offline --no-deps "${COLLECTIONS_DIR}/${tarball_name}"
+            done < "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"
+          else
+            FALLBACK_DIR="${RUNNER_TEMP}/ansible-collections-fallback"
+            rm -rf "${FALLBACK_DIR}"
+            mkdir -p "${FALLBACK_DIR}"
+            fallback_count=0
+            while read -r col_name col_version repo_url expected_sha || [ -n "${col_name}" ]; do
+              case "${col_name}" in
+                ''|\#*) continue ;;
+              esac
+              if [[ ! "${expected_sha}" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "❌ SHA-40 inválido en infra/ansible/collections-github.lock para ${col_name}."
+                exit 1
+              fi
+              src_dir="${FALLBACK_DIR}/src-${col_name}"
+              git init -q "${src_dir}"
+              git -C "${src_dir}" fetch --depth 1 "${repo_url}" "${expected_sha}"
+              git -C "${src_dir}" checkout --detach -q FETCH_HEAD
+              actual_sha="$(git -C "${src_dir}" rev-parse HEAD)"
+              if [ "${actual_sha}" != "${expected_sha}" ]; then
+                echo "❌ Commit SHA verificado (${actual_sha}) no coincide con el fijado (${expected_sha}) para ${col_name}."
+                exit 1
+              fi
+              rm -rf "${src_dir}/.git"
+              ansible-galaxy collection build "${src_dir}" --output-path "${FALLBACK_DIR}"
+              tarball_name="${col_name//./-}-${col_version}.tar.gz"
+              ansible-galaxy collection install --offline --no-deps "${FALLBACK_DIR}/${tarball_name}"
+              fallback_count=$((fallback_count + 1))
+            done < "${GITHUB_WORKSPACE}/infra/ansible/collections-github.lock"
+            if [ "${fallback_count}" -eq 0 ]; then
+              echo "❌ No se instalaron colecciones desde infra/ansible/collections-github.lock."
+              exit 1
+            fi
+          fi
           for playbook in infra/ansible/playbooks/*.yaml; do
             echo "Verificando sintaxis de $playbook..."
             ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml "$playbook" --syntax-check
           done
-          echo "✅ Todos los playbooks y roles de Ansible validados sintácticamente."
+          echo "✅ Todos los playbooks y roles de Ansible validados sintácticamente (fuente: ${SOURCE})."
 
   # validate-checkov: solo cuando cambia IaC (Tofu/Helm/K8s)
   # -------------------------------------------------------

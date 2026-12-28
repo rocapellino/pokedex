@@ -390,6 +390,157 @@ test('🛡️ INFRA-001: las collections de Ansible deben estar fijadas a una ve
   }
 });
 
+test('🛡️ Resiliencia CI Ansible: validate-ansible cachea colecciones por hash, reintenta descargas y verifica SHA-256 fail-closed', () => {
+  const infraWorkflow = readYaml<{
+    jobs: {
+      'validate-ansible': {
+        steps: Array<{
+          name?: string;
+          id?: string;
+          uses?: string;
+          with?: Record<string, unknown>;
+          env?: Record<string, unknown>;
+          run?: string;
+        }>;
+      };
+    };
+  }>('.github/workflows/infra.yaml');
+
+  const steps = infraWorkflow.jobs['validate-ansible'].steps;
+
+  const cacheStep = steps.find((step) => step.id === 'ansible-collections-cache');
+  assert.ok(cacheStep, 'validate-ansible debe incluir el paso de caché ansible-collections-cache');
+  assert.match(
+    String(cacheStep.uses ?? ''),
+    /^actions\/cache@[0-9a-f]{40}$/,
+    'El paso de caché debe usar actions/cache fijado por SHA-40 inmutable',
+  );
+  assert.equal(cacheStep.with?.path, '~/.cache/ansible-collections');
+  assert.ok(
+    String(cacheStep.with?.key ?? '').includes(
+      "hashFiles('infra/ansible/requirements.yaml', 'infra/ansible/collections.sha256')",
+    ),
+    'La clave de caché debe derivarse del hash de requirements.yaml y collections.sha256',
+  );
+  assert.equal(
+    cacheStep.with?.['restore-keys'],
+    undefined,
+    'La caché no debe declarar restore-keys para garantizar coincidencia exacta por hash',
+  );
+
+  const validateStep = steps.find((step) => typeof step.run === 'string' && step.run.includes('ansible-galaxy'));
+  assert.ok(validateStep?.run, 'validate-ansible debe incluir el paso de validación con ansible-galaxy');
+  assert.equal(
+    validateStep.env?.CACHE_HIT,
+    '${{ steps.ansible-collections-cache.outputs.cache-hit }}',
+    'El resultado de la caché debe pasarse por env: CACHE_HIT',
+  );
+  assert.ok(!validateStep.run.includes('${{'), 'El bloque run no debe interpolar expresiones ${{ }} directamente');
+
+  const script = validateStep.run;
+  assert.match(script, /MAX_ATTEMPTS=/, 'La descarga debe usar un bucle acotado con MAX_ATTEMPTS');
+  assert.match(
+    script,
+    /ansible-galaxy collection download --no-deps -r infra\/ansible\/requirements\.yaml/,
+    'La descarga debe ejecutarse con --no-deps desde infra/ansible/requirements.yaml',
+  );
+  assert.match(script, /\bsleep\s+/, 'Los reintentos deben aplicar espera (backoff) entre intentos');
+
+  const galaxyBranchStart = script.indexOf('if [ "${SOURCE}" = "galaxy" ]; then');
+  const fallbackBranchStart = script.indexOf('\nelse\n', galaxyBranchStart);
+  const shaCheckIdx = script.indexOf('sha256sum -c "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"');
+  const installIdx = script.indexOf('ansible-galaxy collection install --offline --no-deps', galaxyBranchStart);
+  const doneFromChecksumsIdx = script.indexOf('done < "${GITHUB_WORKSPACE}/infra/ansible/collections.sha256"');
+
+  assert.ok(galaxyBranchStart >= 0, 'Debe existir la rama primaria SOURCE="galaxy"');
+  assert.ok(fallbackBranchStart > galaxyBranchStart, 'Debe existir la rama de fallback desde GitHub');
+  assert.ok(
+    shaCheckIdx > galaxyBranchStart && shaCheckIdx < fallbackBranchStart,
+    'sha256sum -c debe ejecutarse siempre en la rama primaria (cache hit y cache miss)',
+  );
+  assert.ok(
+    installIdx > shaCheckIdx && doneFromChecksumsIdx > installIdx && doneFromChecksumsIdx < fallbackBranchStart,
+    'La instalación offline en rama primaria debe ocurrir tras validar SHA-256 y únicamente para tarballs listados en collections.sha256',
+  );
+
+  // Verificación de limpieza de caché y fallback fail-closed desde GitHub (SHA-40 fijado)
+  assert.match(
+    script,
+    /rm -rf "\$\{COLLECTIONS_DIR\}"/,
+    'Al activar fallback se debe eliminar COLLECTIONS_DIR para no contaminar actions/cache',
+  );
+  assert.match(
+    script,
+    /SOURCE="github-fallback"/,
+    'Debe marcar explícitamente SOURCE="github-fallback" cuando Galaxy no responde',
+  );
+  assert.match(
+    script,
+    /git -C "\$\{src_dir\}" rev-parse HEAD/,
+    'El fallback debe verificar fail-closed el commit SHA-40 descargado',
+  );
+  assert.match(
+    script,
+    /ansible-galaxy collection build "\$\{src_dir\}" --output-path "\$\{FALLBACK_DIR\}"/,
+    'El fallback debe construir la colección localmente antes de instalarla offline',
+  );
+  assert.match(
+    script,
+    /ansible-galaxy collection install --offline --no-deps "\$\{FALLBACK_DIR\}\/\$\{tarball_name\}"/,
+    'El fallback debe instalar la colección construida en modo offline y sin dependencias externas',
+  );
+  assert.match(
+    script,
+    /done < "\$\{GITHUB_WORKSPACE\}\/infra\/ansible\/collections-github\.lock"/,
+    'El fallback debe leer únicamente entradas fijadas en infra/ansible/collections-github.lock',
+  );
+  assert.match(
+    script,
+    /if \[ "\$\{fallback_count\}" -eq 0 \]; then[\s\S]*exit 1/,
+    'El fallback debe fallar con exit 1 si no se instaló ninguna colección',
+  );
+  assert.match(
+    script,
+    /if \[ "\$\{actual_sha\}" != "\$\{expected_sha\}" \]; then[\s\S]*exit 1/,
+    'El fallback debe fallar con exit 1 ante discrepancia de SHA-40',
+  );
+
+  // Paridad 1:1 entre requirements.yaml y collections-github.lock
+  const { collections } = readYaml<{ collections: Array<{ name: string; version: string }> }>(
+    `${ANSIBLE}/requirements.yaml`,
+  );
+  const lockContent = read(`${ANSIBLE}/collections-github.lock`);
+  const lockEntries = lockContent
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const [name, version, repoUrl, sha] = line.split(/\s+/);
+      return { name, version, repoUrl, sha };
+    });
+
+  assert.equal(
+    lockEntries.length,
+    collections.length,
+    'collections-github.lock debe tener exactamente una entrada por cada colección en requirements.yaml',
+  );
+  for (const { name, version } of collections) {
+    const entry = lockEntries.find((e) => e.name === name);
+    assert.ok(entry, `collections-github.lock debe declarar ${name}`);
+    assert.equal(
+      entry.version,
+      version,
+      `La versión de ${name} en collections-github.lock debe coincidir con requirements.yaml`,
+    );
+    assert.match(
+      entry.repoUrl,
+      /^https:\/\/github\.com\/ansible-collections\/[\w.-]+\.git$/,
+      `La URL de ${name} debe apuntar al repositorio oficial bajo ansible-collections`,
+    );
+    assert.match(entry.sha, /^[0-9a-f]{40}$/, `El commit de ${name} debe ser un SHA-40 hexadecimal`);
+  }
+});
+
 test('🛡️ Ansible Idempotencia: container_runtime valida el estado activo del servicio sin falsos positivos', () => {
   const tasks = roleTasks('container_runtime');
   const factsIndex = tasks.findIndex((t) => 'ansible.builtin.service_facts' in t);
