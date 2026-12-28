@@ -36,9 +36,33 @@ export function renderFiltersCount(count: number): void {
   byId('filtersToggle')?.setAttribute('aria-label', count > 0 ? `Filtros, ${count} activos` : 'Filtros');
 }
 
+function supportsNativePopover(el: HTMLElement): boolean {
+  return el.hasAttribute('popover') && typeof el.showPopover === 'function' && typeof el.hidePopover === 'function';
+}
+
+function isPopoverOpen(el: HTMLElement): boolean {
+  try {
+    return el.matches(':popover-open');
+  } catch {
+    return !el.hidden;
+  }
+}
+
 export function setTypeListOpen(open: boolean): void {
   const list = byId('typeFilterList');
-  if (list) list.hidden = !open;
+  if (list) {
+    if (supportsNativePopover(list)) {
+      if (open) {
+        list.hidden = false;
+        if (!isPopoverOpen(list)) list.showPopover();
+      } else {
+        if (isPopoverOpen(list)) list.hidePopover();
+        list.hidden = true;
+      }
+    } else {
+      list.hidden = !open;
+    }
+  }
   byId('typeFilterToggle')?.setAttribute('aria-expanded', String(open));
 }
 
@@ -60,8 +84,8 @@ export function syncTypeDropdown(selectedTypes: readonly string[]): void {
 }
 
 /**
- * Conecta el botón del panel y el desplegable de tipos. El desplegable se cierra con Escape (devolviendo
- * el foco a su botón), al sacar el foco de él y al pulsar fuera.
+ * Conecta el botón del panel y el desplegable de tipos. Con soporte nativo de Popover API delega
+ * light-dismiss y Escape al navegador; en entornos sin soporte (jsdom/Safari antiguo) usa el fallback JS.
  */
 export function initFiltersControls(onToggleType: (type: string) => void): void {
   byId('filtersToggle')?.addEventListener('click', () => setFiltersPanelOpen(!isFiltersPanelOpen()));
@@ -74,6 +98,15 @@ export function initFiltersControls(onToggleType: (type: string) => void): void 
     const box = event.target as HTMLInputElement | null;
     if (box?.type === 'checkbox') onToggleType(box.value);
   });
+
+  if (list && supportsNativePopover(list)) {
+    list.addEventListener('toggle', (event) => {
+      const isOpen = (event as Event & { newState?: string }).newState === 'open';
+      list.hidden = !isOpen;
+      byId('typeFilterToggle')?.setAttribute('aria-expanded', String(isOpen));
+    });
+    return;
+  }
 
   field?.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !list || list.hidden) return;

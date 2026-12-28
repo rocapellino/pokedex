@@ -8,9 +8,13 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 const THEME_STORAGE_KEY = 'pokedex_theme_mode';
 
 export function getSavedThemePreference(): ThemeMode {
-  const saved = localStorage.getItem(THEME_STORAGE_KEY);
-  if (saved === 'light' || saved === 'dark' || saved === 'system') {
-    return saved;
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      return saved;
+    }
+  } catch {
+    // localStorage inaccesible (p. ej. almacenamiento bloqueado)
   }
   return 'system';
 }
@@ -25,6 +29,10 @@ export function resolveEffectiveTheme(preference: ThemeMode): 'light' | 'dark' {
 export function updateThemeUI(preference: ThemeMode, effectiveTheme: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', effectiveTheme);
   document.documentElement.setAttribute('data-theme-preference', preference);
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', preference === 'system' ? 'light dark' : preference);
+  }
 
   const buttons = document.querySelectorAll('.theme-btn');
   buttons.forEach((btn) => {
@@ -40,7 +48,11 @@ export function updateThemeUI(preference: ThemeMode, effectiveTheme: 'light' | '
 }
 
 export function setTheme(theme: ThemeMode): void {
-  localStorage.setItem(THEME_STORAGE_KEY, theme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Mantener el cambio visual incluso si no puede persistirse
+  }
   const effective = resolveEffectiveTheme(theme);
   updateThemeUI(theme, effective);
 }
@@ -78,6 +90,13 @@ try {
 } catch (err) {
   console.warn('System color scheme listener not supported', err);
 }
+
+// Sincronizar preferencia de tema entre pestañas
+window.addEventListener('storage', (event) => {
+  if (event.key === THEME_STORAGE_KEY) {
+    initTheme();
+  }
+});
 
 // Inicializar inmediatamente para evitar FOUC
 initTheme();

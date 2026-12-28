@@ -107,3 +107,21 @@ test('♿ Modales: openModal/closeModal degradan a [open] si el entorno no imple
   assert.doesNotThrow(() => openModal('no-existe'));
   assert.doesNotThrow(() => closeModal('no-existe'));
 });
+
+test('♿ Modales: declaran closedby adecuado y transición top-layer con allow-discrete', () => {
+  const detail = loadPage('index.html').getElementById('detailModal');
+  assert.equal(detail?.getAttribute('closedby'), 'any', '#detailModal debe permitir light-dismiss con closedby="any"');
+
+  const backoffice = loadPage('backoffice.html');
+  for (const id of ['crudModal', 'deleteModal', 'authModal']) {
+    assert.equal(
+      backoffice.getElementById(id)?.getAttribute('closedby'),
+      'closerequest',
+      `#${id} debe evitar cierre accidental por clic fuera`,
+    );
+  }
+
+  const css = readFrontendStyles();
+  assert.match(css, /transition-behavior:\s*allow-discrete/);
+  assert.match(css, /transition-property:[^;]*\boverlay\b/);
+});

@@ -79,9 +79,14 @@ export function initInteractiveListeners(deps: ListenerDependencies): void {
 
   const detailModal = document.getElementById('detailModal');
   if (detailModal) {
+    const hasNativeClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
     detailModal.addEventListener('click', (e) => {
       const target = e.target as HTMLElement | null;
-      if (target === detailModal || target?.closest('.btn-icon') || target?.closest('[data-close-modal]')) {
+      if (target?.closest('.btn-icon') || target?.closest('[data-close-modal]')) {
+        deps.closeDetailModal();
+        return;
+      }
+      if (!hasNativeClosedBy && target === detailModal) {
         deps.closeDetailModal();
       }
     });

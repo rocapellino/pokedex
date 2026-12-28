@@ -17,7 +17,7 @@
  * `false` sin convertir el atributo quedaría vacío.
  */
 
-import { escapeText, sanitizeHtml } from '../sanitizer.js';
+import { escapeText, NATIVE_SANITIZER_CONFIG, sanitizeHtml } from '../sanitizer.js';
 
 /**
  * Fragmento HTML ya seguro. Es una clase (y no una cadena marcada) porque en ejecución una cadena
@@ -67,5 +67,12 @@ export function setHtml(target: Element, content: SafeHtml): void {
   if (!(content instanceof SafeHtml)) {
     throw new TypeError('setHtml solo acepta SafeHtml: use html`...` o trustedHtml()');
   }
-  target.innerHTML = sanitizeHtml(content.toString());
+  const raw = content.toString();
+  const nativeSetHtml = (target as Element & { setHTML?: (input: string, options?: { sanitizer?: unknown }) => void })
+    .setHTML;
+  if (typeof nativeSetHtml === 'function') {
+    nativeSetHtml.call(target, raw, { sanitizer: NATIVE_SANITIZER_CONFIG });
+    return;
+  }
+  target.innerHTML = sanitizeHtml(raw);
 }

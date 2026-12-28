@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script src="/theme-init.js"></script>
   <title>Pokédex Backoffice | Gestión Integral del Ecosistema</title>
   <meta name="description" content="Panel de administración y control CRUD para el ecosistema Pokédex en Kubernetes.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23ef4444' stroke='%231f2937' stroke-width='8'/><path d='M 4 50 A 46 46 0 0 0 96 50 Z' fill='%23ffffff'/><circle cx='50' cy='50' r='14' fill='%23ffffff' stroke='%231f2937' stroke-width='8'/><circle cx='50' cy='50' r='6' fill='%231f2937'/></svg>">
@@ -200,7 +202,7 @@
   </div>
 
   <!-- Modal Crear / Editar Pokémon -->
-  <dialog class="modal-overlay" id="crudModal" aria-labelledby="crudModalTitle">
+  <dialog class="modal-overlay" id="crudModal" closedby="closerequest" aria-labelledby="crudModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="crudModalTitle">Nuevo Pokémon</h3>
@@ -285,7 +287,7 @@
   </dialog>
 
   <!-- Modal de Confirmación de Eliminación -->
-  <dialog class="modal-overlay" id="deleteModal" aria-labelledby="deleteModalTitle">
+  <dialog class="modal-overlay" id="deleteModal" closedby="closerequest" aria-labelledby="deleteModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title text-danger" id="deleteModalTitle">⚠️ Confirmar Eliminación</h3>
@@ -305,7 +307,7 @@
   </dialog>
 
   <!-- Modal de Autenticación de Administrador -->
-  <dialog class="modal-overlay" id="authModal" aria-labelledby="authModalTitle">
+  <dialog class="modal-overlay" id="authModal" closedby="closerequest" aria-labelledby="authModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="authModalTitle">🔐 Autenticación de Administrador</h3>
