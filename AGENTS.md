@@ -62,6 +62,7 @@ El ciclo de vida se organiza en seis fases (auditar, matriz de cambios, ejecutar
 4. **Contratos Compartidos (@pokedex/contracts):** Todo tipo compartido entre backend y frontend reside exclusivamente en `@pokedex/contracts` como TypeScript puro. Prohibido importar Zod fuera de `apps/backend/` (`AUD-DEP-ZOD-001`).
 5. **Comandos Canónicos de Orquestación (ADR-020):** La interfaz soportada es `Taskfile.yaml` (`task --list`). Para compilación rápida usar `task build:backend` y `task build:frontend`; para validación de cambios locales usar `task lint:changed`.
 6. **Zero-Trust y Aislamiento L7 (ADR-013, ADR-016, ADR-017):** Tráfico inter-servicio bloqueado por defecto; validación eBPF con Cilium, control de admisión con Kyverno y bloqueo estricto de IMDS (`169.254.169.254/32`).
+7. **Política de Soporte de Navegadores y Plataforma Web (Modern Web Guidance):** El objetivo base del frontend es **Baseline Widely Available** sin fallbacks. Las capacidades **Baseline Newly Available** o **Limited Availability** (p. ej. `Element.prototype.setHTML()`, `popover="auto"`, `<dialog closedby>`, CSS Anchor Positioning, `scrollbar-color`, `@starting-style`, `transition-behavior: allow-discrete`) se adoptan con feature-detection y degradación progresiva o fallback nativo ligero sin dependencias externas nuevas (única excepción en runtime: `dompurify` cargado de forma perezosa únicamente cuando falta `setHTML`).
 
 ---
 

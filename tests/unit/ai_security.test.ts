@@ -1,12 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AI_DIAGRAM_RESPONSE_JSON_SCHEMA,
+  AI_MOCKUP_RESPONSE_JSON_SCHEMA,
+  AIDiagramResponseSchema,
   AIMockupResponseSchema,
   escapeHtml,
   sanitizeAIHtml,
   sanitizePrompt,
 } from '../../apps/backend/src/validation/ai-security.js';
 import { AICircuitBreaker, withTimeout } from '../../apps/backend/src/services/ai-circuit-breaker.js';
+import { parseDiagramResponse } from '../../apps/backend/src/services/ai.js';
 
 test('🛡️ AI Security [Unit]: sanitizeAIHtml preserva HTML limpio y seguro', () => {
   const safeSnippet = '<div class="card"><h3>Pikachu</h3><p>Tipo: Eléctrico</p></div>';
@@ -112,6 +116,30 @@ test('🛡️ AI Security [Unit]: AIMockupResponseSchema valida esquemas conform
   };
   const failResult = AIMockupResponseSchema.safeParse(oversized);
   assert.equal(failResult.success, false);
+});
+
+test('🛡️ AI Security [Unit]: AIDiagramResponseSchema y JSON Schemas de Zod 4 son válidos', () => {
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: 'graph TD; A-->B;' }).success, true);
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: '' }).success, false);
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: 'A'.repeat(40000) }).success, false);
+
+  const diagramSchema = AI_DIAGRAM_RESPONSE_JSON_SCHEMA as { type?: string; properties?: Record<string, unknown> };
+  assert.equal(diagramSchema.type, 'object');
+  assert.ok(diagramSchema.properties && 'mermaid_code' in diagramSchema.properties);
+
+  const mockupSchema = AI_MOCKUP_RESPONSE_JSON_SCHEMA as { type?: string; properties?: Record<string, unknown> };
+  assert.equal(mockupSchema.type, 'object');
+  assert.ok(mockupSchema.properties && 'html_code' in mockupSchema.properties);
+});
+
+test('🛡️ AI Security [Unit]: parseDiagramResponse cubre JSON válido, esquema inválido, ausencia de campo y fallback markdown', () => {
+  assert.equal(parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph TD; A-->B;  ' })), 'graph TD; A-->B;');
+  assert.equal(
+    parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph LR; X-->Y; ', diagram_type: 'x'.repeat(100) })),
+    'graph LR; X-->Y;',
+  );
+  assert.equal(parseDiagramResponse(JSON.stringify({ explanation: 'sin diagrama' })), '');
+  assert.equal(parseDiagramResponse('```mermaid\ngraph TD; C-->D;\n```'), 'graph TD; C-->D;');
 });
 
 test('🛡️ AI Resiliencia [Unit]: AICircuitBreaker transiciona estados correctamente', (t) => {

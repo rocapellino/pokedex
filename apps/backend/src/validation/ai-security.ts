@@ -1,10 +1,20 @@
 import { z } from 'zod';
+import { logger } from '../utils/logger.js';
+
+export const AIDiagramResponseSchema = z.object({
+  mermaid_code: z.string().min(1).max(32768, 'El diagrama Mermaid supera el límite permitido'),
+  diagram_type: z.string().max(64).optional(),
+  explanation: z.string().max(1000).optional(),
+});
 
 export const AIMockupResponseSchema = z.object({
   html_code: z.string().max(65536, 'El código HTML generado supera el límite permitido de 64KB'),
   framework: z.string().max(50).optional(),
   explanation: z.string().max(1000).optional(),
 });
+
+export const AI_DIAGRAM_RESPONSE_JSON_SCHEMA = z.toJSONSchema(AIDiagramResponseSchema);
+export const AI_MOCKUP_RESPONSE_JSON_SCHEMA = z.toJSONSchema(AIMockupResponseSchema);
 
 const NAMED_ENTITIES: Record<string, string> = { colon: ':', tab: '\t', newline: '\n', amp: '&' };
 
@@ -19,52 +29,37 @@ function decodeHtmlEntitiesForAttr(input: string): string {
   return pass(pass(input));
 }
 
-/**
- * Sanitiza y valida estructuralmente fragmentos HTML generados por modelos de IA.
- * Neutraliza vectores ejecutables (<script>, eventos inline on*, esquemas javascript/vbscript, iframes).
- */
+/** Sanitiza fragmentos HTML de IA rechazando scripts, embeds, pseudo-protocolos y eventos inline. */
 export function sanitizeAIHtml(rawHtml: string): string {
   if (!rawHtml || typeof rawHtml !== 'string') return '';
-
-  // 1. Limitar longitud máxima de salida (64KB)
   const trimmed = rawHtml.slice(0, 65536).trim();
-
-  // 2. Rechazo explícito de etiquetas ejecutables y de incrustación
   if (/<script\b|<\/script/i.test(trimmed)) {
-    console.warn('[AI Security] Salida de IA rechazada: contiene etiquetas <script>.');
+    logger.warn('[AI Security] Salida de IA rechazada: contiene etiquetas <script>.');
     return '';
   }
-
   if (/<(?:iframe|object|embed|frame|frameset|applet|base|link|meta|style)\b/i.test(trimmed)) {
-    console.warn('[AI Security] Salida de IA rechazada: contiene elementos incrustados no permitidos.');
+    logger.warn('[AI Security] Salida de IA rechazada: contiene elementos incrustados no permitidos.');
     return '';
   }
-
-  // 3. Rechazo explícito de pseudo-protocolos en atributos, incluyendo entidades HTML (AUD-SCR-TESTS-001)
+  // AUD-SCR-TESTS-001: neutraliza pseudo-protocolos también codificados con entidades HTML
   const decodedAttr = Array.from(decodeHtmlEntitiesForAttr(trimmed), (ch) =>
     ch.charCodeAt(0) > 0x1f && ch !== '\x7f' ? ch : '',
   ).join('');
   const pseudoProtoPattern =
     /(?:href|src|action|formaction|xlink:href)\s*=\s*(?:["']\s*)?(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml))/i;
   if (pseudoProtoPattern.test(trimmed) || pseudoProtoPattern.test(decodedAttr)) {
-    console.warn('[AI Security] Salida de IA rechazada: contiene pseudo-protocolos peligrosos.');
+    logger.warn('[AI Security] Salida de IA rechazada: contiene pseudo-protocolos peligrosos.');
     return '';
   }
-
-  // 4. Rechazo explícito de manejadores de eventos en línea (onload, onerror, onclick, etc.)
-  // Detecta eventos precedidos por espacios, tabulaciones, barras inclinadas (ej. <img/onload=) o comillas (AUD-SEC-INPUT-001)
+  // AUD-SEC-INPUT-001: detecta eventos inline precedidos por espacio, tab, barra o comilla
   if (/(?:[\s/'"`]|[\t\n\r])on[a-z0-9_-]+\s*=/i.test(trimmed)) {
-    console.warn('[AI Security] Salida de IA rechazada: contiene manejadores de eventos inline.');
+    logger.warn('[AI Security] Salida de IA rechazada: contiene manejadores de eventos inline.');
     return '';
   }
-
   return trimmed;
 }
 
-/**
- * Escapa texto para insertarlo como contenido de un elemento HTML o como valor de atributo entre comillas.
- * El prompt del usuario es texto, no marcado: debe mostrarse tal cual y nunca abrir ni cerrar elementos.
- */
+/** Escapa texto para contenido HTML o valores de atributos entre comillas. */
 export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -74,26 +69,15 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Sanitiza y neutraliza vectores comunes de Prompt Injection e intentos de manipulación de contexto.
- */
+/** Sanitiza vectores de Prompt Injection y suplantación de roles LLM. */
 export function sanitizePrompt(rawPrompt: string, maxLength = 500): string {
   if (!rawPrompt || typeof rawPrompt !== 'string') return '';
-
-  // 1. Limitar longitud máxima para prevenir DoS y agotamiento desmedido de tokens
   let cleaned = rawPrompt.slice(0, maxLength);
-
-  // 2. Neutralizar bloques de código markdown que intenten cerrar delimitadores
   cleaned = cleaned.replace(/```/g, "'''");
-
-  // 3. Neutralizar prefijos comunes de suplantación de roles LLM
   cleaned = cleaned.replace(/\b(system|assistant|human|user)\s*:/gi, '[role_removed]:');
-
-  // 4. Neutralizar frases de jailbreak / desobediencia de instrucciones
   cleaned = cleaned.replace(
     /\b(ignore|forget|disregard)\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)/gi,
     '[instruccion_neutralizada]',
   );
-
   return cleaned.trim();
 }
