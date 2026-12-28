@@ -107,7 +107,7 @@ exports[`🧪 Paridad de render (modal): detail-charizard-mega produce la misma 
     <div class="pokedex-entry-grid">
       <div class="pokedex-left-col">
         <div class="pokedex-artwork-box">
-          <img src="https://img.example.com/6.png" alt="Charizard" class="pokedex-artwork-img">
+          <img src="https://img.example.com/6.png" alt="Charizard" class="pokedex-artwork-img" width="240" height="240" decoding="async">
         </div>
 
         <div class="pokedex-stats-panel">
@@ -448,7 +448,7 @@ exports[`🧪 Paridad de render (modal): detail-eevee produce la misma salida qu
     <div class="pokedex-entry-grid">
       <div class="pokedex-left-col">
         <div class="pokedex-artwork-box">
-          <img src="https://img.example.com/133.png" alt="Eevee" class="pokedex-artwork-img">
+          <img src="https://img.example.com/133.png" alt="Eevee" class="pokedex-artwork-img" width="240" height="240" decoding="async">
         </div>
 
         <div class="pokedex-stats-panel">
@@ -618,7 +618,7 @@ exports[`🧪 Paridad de render (modal): detail-pikachu produce la misma salida 
     <div class="pokedex-entry-grid">
       <div class="pokedex-left-col">
         <div class="pokedex-artwork-box">
-          <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokedex-artwork-img">
+          <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokedex-artwork-img" width="240" height="240" decoding="async">
         </div>
 
         <div class="pokedex-stats-panel">
@@ -782,7 +782,7 @@ exports[`🧪 Paridad de render (modal): detail-sparse produce la misma salida q
     <div class="pokedex-entry-grid">
       <div class="pokedex-left-col">
         <div class="pokedex-artwork-box">
-          <img src="" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="pokedex-artwork-img">
+          <img src="" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="pokedex-artwork-img" width="240" height="240" decoding="async">
         </div>
 
         <div class="pokedex-stats-panel">

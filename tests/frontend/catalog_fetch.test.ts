@@ -71,3 +71,56 @@ test('🧭 Catálogo: termina aunque el total cambie durante la descarga', async
     stub.restore();
   }
 });
+
+test('🧭 Catálogo: fetchAllPokemons descarga páginas restantes en paralelo y emite onFirstPage primero', async () => {
+  const total = 450;
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let firstPageSeenAt = -1;
+  let totalResolvedAfterFirstPage = false;
+  let firstPageCount = 0;
+  const original = globalThis.fetch;
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input), 'http://localhost');
+    const offset = Number(url.searchParams.get('offset') ?? 0);
+    const limit = Number(url.searchParams.get('limit') ?? 50);
+    if (offset > 0) {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      inFlight--;
+    }
+    const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => ({
+      id: offset + i + 1,
+      nombre: `P${offset + i + 1}`,
+    }));
+    return new Response(JSON.stringify(items), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(total) },
+    });
+  }) as typeof fetch;
+
+  try {
+    const pokemons = await fetchAllPokemons({
+      concurrency: 3,
+      onFirstPage: (firstPage, reportedTotal) => {
+        firstPageCount = firstPage.length;
+        firstPageSeenAt = reportedTotal;
+        totalResolvedAfterFirstPage = maxInFlight === 0;
+      },
+    });
+    assert.equal(firstPageCount, CATALOG_PAGE_SIZE);
+    assert.equal(firstPageSeenAt, total);
+    assert.equal(totalResolvedAfterFirstPage, true, 'onFirstPage debe invocarse antes de las páginas restantes');
+    assert.ok(maxInFlight > 1, `Las páginas restantes deben descargarse en paralelo (maxInFlight=${maxInFlight})`);
+    assert.equal(pokemons.length, total);
+    assert.deepEqual(
+      pokemons.map((p) => p.id),
+      Array.from({ length: total }, (_, i) => i + 1),
+      'Debe preservar orden sin huecos ni duplicados',
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});

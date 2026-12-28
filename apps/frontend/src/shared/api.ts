@@ -52,16 +52,43 @@ export const CATALOG_PAGE_SIZE = 100;
  * cliente, así que necesita todas las entradas: con el catálogo nacional
  * (1025) mostraba solo las primeras 50.
  */
-export async function fetchAllPokemons(): Promise<Pokemon[]> {
-  const all: Pokemon[] = [];
-  let total = Number.POSITIVE_INFINITY;
-  while (all.length < total) {
-    const page = await fetchPokemonsWithCount({ offset: all.length, limit: CATALOG_PAGE_SIZE });
-    total = page.total;
-    if (page.pokemons.length === 0) break; // el total cambió durante la descarga
-    all.push(...page.pokemons);
+export async function fetchAllPokemons(options?: {
+  concurrency?: number;
+  onFirstPage?: (firstPage: Pokemon[], total: number) => void;
+}): Promise<Pokemon[]> {
+  const first = await fetchPokemonsWithCount({ offset: 0, limit: CATALOG_PAGE_SIZE });
+  if (first.pokemons.length === 0 || first.pokemons.length >= first.total) {
+    return first.pokemons;
   }
-  return all;
+
+  options?.onFirstPage?.(first.pokemons, first.total);
+
+  const offsets: number[] = [];
+  for (let offset = CATALOG_PAGE_SIZE; offset < first.total; offset += CATALOG_PAGE_SIZE) {
+    offsets.push(offset);
+  }
+
+  const concurrency = Math.max(1, Math.min(options?.concurrency ?? 4, offsets.length));
+  const pages: Pokemon[][] = Array.from({ length: offsets.length }, () => []);
+  let nextIndex = 0;
+  let stopped = false;
+
+  const worker = async (): Promise<void> => {
+    while (!stopped) {
+      const index = nextIndex;
+      if (index >= offsets.length) return;
+      nextIndex++;
+      const page = await fetchPokemonsWithCount({ offset: offsets[index], limit: CATALOG_PAGE_SIZE });
+      if (page.pokemons.length === 0) {
+        stopped = true;
+        return;
+      }
+      pages[index] = page.pokemons;
+    }
+  };
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  return [...first.pokemons, ...pages.flat()];
 }
 
 export async function fetchPokemonsWithCount(params: {

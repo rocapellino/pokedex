@@ -117,19 +117,25 @@
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
   overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
   box-shadow: var(--shadow-card);
   margin-bottom: 2rem;
 }
 
 .admin-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
   font-size: 0.95rem;
 }
 
 .admin-table th {
-  background: var(--bg-glass);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   font-weight: 600;
   text-transform: uppercase;
@@ -138,6 +144,57 @@
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--border-glass);
   white-space: nowrap;
+}
+
+@container (width < 720px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-glass);
+  }
+
+  .admin-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    border-bottom: none;
+  }
+
+  .admin-table td::before {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .admin-table td:nth-child(1)::before { content: 'ID'; }
+  .admin-table td:nth-child(2)::before { content: 'Miniatura'; }
+  .admin-table td:nth-child(3)::before { content: 'Nombre'; }
+  .admin-table td:nth-child(4)::before { content: 'Tipo'; }
+  .admin-table td:nth-child(5)::before { content: 'Fuerza'; }
+  .admin-table td:nth-child(6)::before { content: 'Métricas'; }
+  .admin-table td:nth-child(7)::before { content: 'Hábitat'; }
+  .admin-table td:nth-child(8)::before { content: 'Acciones'; }
+
+  .admin-table td:nth-child(8) {
+    justify-content: flex-end;
+    padding-top: 0.75rem;
+  }
 }
 
 .admin-table td {
@@ -203,17 +260,28 @@
   min-width: 120px;
 }
 
-.force-bar-wrapper {
+.force-meter-bar {
   flex: 1;
-  height: 6px;
+  height: 8px;
+  appearance: none;
   background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
   border-radius: var(--radius-full);
   overflow: hidden;
-  border: 1px solid var(--border-glass);
 }
 
-.force-bar {
-  height: 100%;
+.force-meter-bar::-webkit-meter-bar {
+  background: var(--bg-glass);
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.force-meter-bar::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, #3b82f6, #ef4444);
+  border-radius: var(--radius-full);
+}
+
+.force-meter-bar::-moz-meter-bar {
   background: linear-gradient(90deg, #3b82f6, #ef4444);
   border-radius: var(--radius-full);
 }

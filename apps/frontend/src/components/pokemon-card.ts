@@ -14,7 +14,7 @@ import {
   type SafeHtml,
 } from '../shared/index.js';
 
-export function renderPokemonCard(p: Pokemon): SafeHtml {
+export function renderPokemonCard(p: Pokemon, options?: { priority?: boolean }): SafeHtml {
   const car = p.caracteristicas || {};
   const formattedId = String(p.id).padStart(3, '0');
 
@@ -67,7 +67,7 @@ export function renderPokemonCard(p: Pokemon): SafeHtml {
       </div>
 
       <div class="image-container">
-        <img src="${safeImg}" alt="${p.nombre}" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="${safeImg}" alt="${p.nombre}" class="pokemon-img" width="150" height="150" decoding="async" loading="${options?.priority ? 'eager' : 'lazy'}"${options?.priority ? ' fetchpriority="high"' : ''} crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">${p.nombre}</button></h2>
