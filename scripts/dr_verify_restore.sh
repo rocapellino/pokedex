@@ -238,7 +238,7 @@ if [[ -n "${DR_POSTGRES_URL:-}" ]] && command -v psql >/dev/null 2>&1; then
 # Caso B: Runtime Docker disponible para instanciar PostgreSQL efímero con imagen inmutable fijada por digest
 elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   # Imagen oficial PostgreSQL 17 Alpine fijada por digest SHA-256 criptográficamente verificable
-  POSTGRES_IMAGE="postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+  POSTGRES_IMAGE="postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
   echo "🐳 [DR Verification] Creando contenedor PostgreSQL efímero (${POSTGRES_IMAGE}) vía Docker..."
   EPHEMERAL_CONTAINER="pokedex_dr_verify_$$"
   docker run -d --name "${EPHEMERAL_CONTAINER}" \
