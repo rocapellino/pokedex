@@ -1,0 +1,6 @@
+# Fallback oficial de colecciones Ansible cuando galaxy.ansible.com sufre una caída prolongada.
+# Cada entrada fija el repositorio oficial de GitHub y el commit SHA-40 inmutable correspondiente
+# a la versión exacta declarada en infra/ansible/requirements.yaml.
+# Formato: <coleccion> <version> <repositorio_github> <commit_sha40>
+ansible.posix 2.2.2 https://github.com/ansible-collections/ansible.posix.git e98d9a0756458be1ac710988498000973889075c
+community.general 12.6.5 https://github.com/ansible-collections/community.general.git 9cbd212e5e653229ad466f821fd433a7bf167c63
