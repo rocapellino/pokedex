@@ -573,29 +573,6 @@
       "description": "Verifica la política jerárquica de retención de tags SemVer 2.0 (Opción B: 2 Majors, 3 Minors, 1 Patch), salvaguarda de GitOps/Helm y purga segura."
     },
     {
-      "path": "tests/contracts/governance/aas_governance.test.ts",
-      "suite": "contracts",
-      "type": "Contract / Governance",
-      "role": "TEST_FILE",
-      "runner": "node:test (tsx)",
-      "status": "ACTIVE",
-      "targetDomain": "Gobernanza AAS (Agentic Awesome Skills)",
-      "targetArtifacts": [
-        ".agents/aas/aas-stack.json"
-      ],
-      "npmCommands": [
-        "npm test",
-        "npm run test:all",
-        "npm run test:coverage",
-        "npm run test:contracts"
-      ],
-      "ciWorkflows": [
-        ".github/workflows/ci.yaml (sonarcloud)",
-        ".github/workflows/ci.yaml (aas-governance)"
-      ],
-      "description": "Valida contratos de gobernanza de skills y agents en aas-stack.json, stacks requeridos y catálogo de herramientas."
-    },
-    {
       "path": "tests/contracts/governance/audit_freshness.test.ts",
       "suite": "contracts",
       "type": "Contract / Governance",

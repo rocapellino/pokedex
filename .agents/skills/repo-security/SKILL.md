@@ -19,7 +19,7 @@ Ejecutar auditorías y evaluaciones de seguridad DevSecOps profundas, repetibles
   - Validación de esquemas Zod en todas las entradas de datos externos.
   - Aislamiento Egress y protección anti-SSRF mediante Cilium L7 NetworkPolicies.
   - Cabeceras de seguridad HTTP (CSP, Permissions-Policy, X-Content-Type-Options, Referrer-Policy).
-  - Rate limiting distribuido respaldado en Redis.
+  - Rate limiting distribuido respaldado en Valkey / Redis.
 - **Seguridad en Contenedores y Kubernetes:**
   - Dockerfiles multi-stage basados en imágenes mínimas (Alpine/distroless), sin usuarios root: `USER` numérico no privilegiado verificado contra los Dockerfiles vigentes (`apps/*/Dockerfile`), nunca contra un UID fijo copiado en esta skill.
   - Pod Security Standards (`baseline` / `restricted`), `readOnlyRootFilesystem: true`, y supresión de `ALL` capabilities.
@@ -48,7 +48,6 @@ Aplica el contrato común de [skill-contract.md](../_shared/skill-contract.md): 
 Reglas propias de esta skill:
 
 - **Planes de Cambio:** Toda remediación de vulnerabilidad debe planificarse con [change-plan.md](../_shared/change-plan.md) y evaluarse con `repo-impact`.
-- **Referencias Externas Aprobadas (AAS):** para auditorías de hardening en K8s o análisis de supply chain, consultar las pautas de `kubernetes-hardening` y `dependency-scanning` en [aas-references.md](../_shared/aas-references.md).
 - **Integración MCP (`trivy`):** Para escaneos de vulnerabilidades en imágenes OCI, Dockerfiles, dependencias y configuraciones de infraestructura, apoyarse en el servidor gobernado `trivy` (`security-readonly`, [`.mcp/registry.yaml`](../../../.mcp/registry.yaml)).
   - *Cuándo invocar:* Al modificar `Dockerfile` o imágenes base, al alterar dependencias en `package.json`, o al modificar manifiestos de infraestructura ([`infra/helm/`](../../../infra/helm/), [`infra/ansible/`](../../../infra/ansible/), [`gitops/`](../../../gitops/)).
   - *Cuándo NO invocar:* Modificaciones puramente documentales (`docs/`, `*.md`), cambios cosméticos de estilos UI o refactorizaciones de código interno que no alteren dependencias ni empaquetado de contenedores.

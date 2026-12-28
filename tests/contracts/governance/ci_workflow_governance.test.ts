@@ -89,28 +89,33 @@ test('⚙️ CI topology: el orquestador serializa por PR y no cancela las corri
   assert.match(concurrency.group, /github\.event_name == 'push' && github\.sha/, 'un push usa su SHA como grupo');
 });
 
-test('🤖 CI topology: agent_governance se propaga hasta un job AAS dedicado', () => {
+test('🤖 CI topology: evals de agentes corren en code-quality y aas-governance está retirado', () => {
   const orchestrator = workflow('change-impact.yaml');
   const ci = workflow('ci.yaml');
 
   assert.equal(
+    ci.jobs['aas-governance'],
+    undefined,
+    'el job aas-governance debe estar retirado tras la eliminación de AAS',
+  );
+  assert.equal(
     orchestrator.jobs['detect-impact'].outputs.agent_governance,
-    '${{ steps.impact.outputs.agent_governance }}',
-    'detect-impact debe exponer la salida agent_governance',
+    undefined,
+    'detect-impact no debe exponer la salida retirada agent_governance',
   );
   assert.equal(
     orchestrator.jobs['ci-core'].with.agent_governance,
-    "${{ needs.detect-impact.outputs.agent_governance == 'true' }}",
-    'ci-core debe recibir agent_governance como entrada',
+    undefined,
+    'ci-core no debe pasar el input retirado agent_governance',
   );
   assert.equal(
-    triggersOf(ci).workflow_call && (triggersOf(ci).workflow_call as any).inputs.agent_governance.type,
-    'boolean',
+    (triggersOf(ci).workflow_call as any).inputs.agent_governance,
+    undefined,
+    'ci.yaml no debe declarar el input retirado agent_governance',
   );
 
-  const aas = scriptsOf(ci.jobs['aas-governance'].steps).join('\n');
-  assert.match(aas, /npm run aas:verify/);
-  assert.match(aas, /tests\/contracts\/governance\/aas_governance\.test\.ts/);
+  const codeQuality = scriptsOf(ci.jobs['code-quality'].steps).join('\n');
+  assert.match(codeQuality, /npm run evals/, 'code-quality debe ejecutar las evaluaciones de .agents/evals');
 });
 
 test('⚡ CI-002: los Config Linters no son un Quality Gate propio y su fallo sí bloquea', () => {

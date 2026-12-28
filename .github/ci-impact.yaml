@@ -46,7 +46,6 @@ global:
     opentofu: true
     ansible: true
     documentation: true
-    agent_governance: true
     # Los linters de configuración (Actionlint/ShellCheck) deben correr cuando cambian
     # los workflows, que son rutas globales: sin esto se omitían justo en ese caso.
     linting: true
@@ -63,18 +62,14 @@ global:
 # todo en `false` y únicamente enciende los `true`, así que listar un dominio como `false` no tenía efecto.
 rules:
   agent_governance:
-    description: "Gobernanza del catálogo externo AAS y sus contratos locales"
+    description: "Gobernanza del catálogo local de skills, hooks, evals y tool-catalog"
     paths:
-      - ".agents/aas/**"
       - ".agents/skills/*/SKILL.md"
       - ".agents/**/*.ts"
       - ".agents/evals/**"
       - ".agents/hooks.json"
       - ".agents/skills/repo-tool-exec/references/tool-catalog.yaml"
-      - "scripts/aas-governance.ts"
-      - "tests/contracts/governance/aas_governance.test.ts"
     triggers:
-      agent_governance: true
       tests: true
       linting: true
       documentation: true
@@ -448,7 +443,6 @@ unknown:
     ansible: true
     documentation: true
     linting: true
-    agent_governance: true
     security:
       secrets: true
       sast: true

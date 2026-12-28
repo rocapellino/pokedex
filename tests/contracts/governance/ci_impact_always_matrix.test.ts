@@ -64,7 +64,6 @@ test('🔒 Change Impact Always: los controles se aplican en los 4 caminos de re
 test('🔒 Change Impact Always: applyAlwaysTriggers es funcional y fail-closed ante ids desconocidos', () => {
   const base = {
     documentation: false,
-    agent_governance: false,
     backend: false,
     frontend: false,
     tests: false,

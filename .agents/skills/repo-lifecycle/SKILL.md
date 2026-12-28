@@ -44,35 +44,7 @@ Las fases son secuenciales dentro de un cambio, pero no todas aplican siempre: e
 
 ### Fase 4: Actualizar
 
-Después de ejecutar, `repo-lifecycle update` sincroniza lo que el cambio dejó desactualizado. Recorrer la lista y marcar cada ítem como `UPDATED` o `NOT_APPLICABLE`:
-
-| Artefacto derivado | Disparador | Comando o acción |
-| :--- | :--- | :--- |
-| Inventario de tests | Se agregó, movió o eliminó un test | `npm run test:surface:update` |
-| `apps/frontend/nginx.conf` | Cambió `nginx.conf.template` | `npm run nginx:conf` |
-| Pines de digest en GitOps | Se publicó una imagen que debe promoverse | `npm run gitops:pin` (solo en flujo de release) |
-| Hechos del stack en skills | Cambió algo descrito en [methodology.md](../_shared/methodology.md) §2 o en un `SKILL.md` | Editar la skill o reemplazar el dato por un enlace ([skill-contract.md](../_shared/skill-contract.md)) |
-| Estado del hallazgo | Toda remediación de un `AUD-*` | Actualizar el tracker (ver ciclo de estados) |
-
-**Ciclo de estados de un hallazgo.** Los snapshots en `docs/audits/<fecha>/` son inmutables, así que el estado vigente de cada hallazgo vive fuera de ellos: en un issue (GitHub o Linear) cuyo título comienza con el ID `AUD-*`.
-
-```text
-OPEN ──► PLANNED ──► IN_PROGRESS ──► VERIFIED ──► CLOSED
-  │                       │              │
-  └──► ACCEPTED_RISK      └──────────────┴──► REOPENED ──► IN_PROGRESS
-```
-
-| Estado | Significado | Evidencia mínima |
-| :--- | :--- | :--- |
-| `OPEN` | Emitido por una auditoría | Snapshot fechado con el hallazgo |
-| `PLANNED` | Tiene plan de cambio aprobado | `change-plan` enlazado |
-| `IN_PROGRESS` | Rama o PR abierto | Rama o PR enlazado |
-| `VERIFIED` | Fix integrado con test de regresión | Commit en `main` + test que falla sin el fix |
-| `CLOSED` | Verificado en el entorno afectado | Release promovido o evidencia de runtime; si no hay acceso, permanece `VERIFIED` |
-| `REOPENED` | El test de regresión falló o el defecto reapareció | Run de CI o auditoría delta |
-| `ACCEPTED_RISK` | Se decide no remediar | Justificación y responsable en el issue |
-
-`repo-maintenance delta` compara la auditoría nueva contra los hallazgos en estado distinto de `CLOSED` y `ACCEPTED_RISK`.
+El checklist de sincronización de artefactos derivados (`test:surface:update`, `nginx:conf`, `gitops:pin`, hechos del stack en skills) y el ciclo de estados de hallazgos (`OPEN → CLOSED`) residen en [`references/lifecycle-phases-and-freshness.md`](references/lifecycle-phases-and-freshness.md).
 
 ---
 
@@ -132,13 +104,12 @@ orquesta este análisis y convoca a las skills especializadas (`repo-quality`,
 
 ## Demarcación Estricta de Responsabilidades entre Skills
 
-La frontera detallada de cada una de las 10 áreas/skills coordinadas por `repo-lifecycle` (`repo-lifecycle`, `repo-quality`, `repo-security`, `repo-testing`, `repo-docs`, `repo-pr`, `repo-release`, `repo-maintenance`, auditoría interna del catálogo de skills y `repo-tool-exec`) reside en [`references/skills-demarcation.md`](references/skills-demarcation.md).
+La frontera detallada de cada área y skill coordinada por `repo-lifecycle` reside en [`references/skills-demarcation.md`](references/skills-demarcation.md).
 
 Resumen de contratos clave:
 
 - `repo-lifecycle` es el único orquestador y centraliza `configuration-hygiene` (etapa 11).
 - `repo-pr` consume el template real y ejecuta `npm run pr:validate` pre y post publicación.
-- `project-skill-audit` (AAS) se admite únicamente como `APPROVED_REFERENCE` vía `scripts/aas-governance.ts`.
 - Ninguna skill de análisis modifica archivos sin orden explícita ni duplica responsabilidades de otra skill.
 
 ---
@@ -189,29 +160,15 @@ exento de builds, tests de aplicación y contenedores.
 
 ## Evaluación de Frescura de Auditorías
 
-Al procesar el baseline fechado más reciente, `repo-lifecycle` debe ejecutar
-[`scripts/audit-freshness.ts`](scripts/audit-freshness.ts) y comparar sus metadatos con
-el `HEAD`, `package.json`, `infra/helm/pokedex/Chart.yaml` y las revisiones GitOps vigentes:
-
-```bash
-npx tsx .agents/skills/repo-lifecycle/scripts/audit-freshness.ts [docs/audits/<fecha>/baseline.md]
-```
-
-Sin argumento evalúa el baseline más reciente. Para que el parser lo lea, el baseline debe
-declarar los metadatos de la sección *Identificación* de
-[report-template.md](../_shared/report-template.md).
-
-- **`CURRENT`**: todos los valores coinciden exactamente.
-- **`AUDIT_STALE`**: el commit diverge, falta metadata o difiere una versión declarada.
-- Las diferencias de aplicación, Chart y GitOps se reportan como evidencia adicional.
-- `AUDIT_STALE` es informativo y **no bloqueante**: un snapshot fechado nunca se
-  reescribe para aparentar vigencia ni se utiliza como SSOT del repositorio.
+Al procesar el baseline fechado más reciente, `repo-lifecycle` ejecuta [`scripts/audit-freshness.ts`](scripts/audit-freshness.ts) (`CURRENT` o `AUDIT_STALE` informativo, nunca bloqueante). El procedimiento y criterios detallados residen en [`references/lifecycle-phases-and-freshness.md`](references/lifecycle-phases-and-freshness.md).
 
 ---
 
 ## Referencias Compartidas
 
 - **Contrato de Impacto CI:** [ci-impact.yaml](../../../.github/ci-impact.yaml)
+- **Fases, Estados y Frescura:** [references/lifecycle-phases-and-freshness.md](references/lifecycle-phases-and-freshness.md)
+- **Demarcación de Skills:** [references/skills-demarcation.md](references/skills-demarcation.md)
 - **Metodología Base:** [methodology.md](../_shared/methodology.md)
 - **Política de Idioma:** [language-policy.md](../_shared/language-policy.md)
 - **Modelo de Estados:** [state-model.md](../_shared/state-model.md)
@@ -219,4 +176,3 @@ declarar los metadatos de la sección *Identificación* de
 - **Planes de Cambio:** [change-plan.md](../_shared/change-plan.md)
 - **Quality Gate de Markdown:** [markdown-quality.md](../_shared/markdown-quality.md)
 - **Plantilla de Reporte:** [report-template.md](../_shared/report-template.md)
-- **Referencias Externas Aprobadas (AAS):** para auditoría del catálogo de habilidades y prevención de sobre-gobernanza, consultar `project-skill-audit` en [aas-references.md](../_shared/aas-references.md).

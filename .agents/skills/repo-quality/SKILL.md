@@ -21,7 +21,7 @@ Evaluar y elevar la mantenibilidad, legibilidad, robustez y adherencia a estánd
   - Contrato normativo: [docs/architecture/MONOREPO_STRUCTURE.md](../../../docs/architecture/MONOREPO_STRUCTURE.md) §4.
 - **Arquitectura de Software y Separación de Capas:**
   - En `apps/backend`: Separación clara entre rutas, middlewares, controladores, servicios de dominio, repositorios Drizzle y validadores Zod.
-  - En `apps/frontend`: Organización modular en Vanilla TypeScript, separación de UI del estado, encapsulamiento de llamadas API y saneamiento con DOMPurify.
+  - En `apps/frontend`: Organización modular en Vanilla TypeScript, separación de UI del estado, encapsulamiento de llamadas API y saneamiento con `Element.prototype.setHTML()` (con fallback lazy a `dompurify` solo cuando falta `setHTML`, según `AGENTS.md` §3).
 - **Prevención de God Files y Monolitos Relocalizados:** Detección de módulos sobrecargados (*God files*), funciones desproporcionadas y carpetas cajón de sastre sin cohesión (control de regresión histórica estilo `server.ts` 1.178 LOC → 280 LOC).
 - **Código Muerto y Exports sin Importador:** Detectar exports que ningún módulo importa, en especial los re-exports declarados "por retrocompatibilidad" y los alias de funciones (por ejemplo, un `verifySessionToken` que solo envuelve a `verifySessionTokenDetailed`). Para cada export, buscar importadores en `apps/**`, `tests/**` y `scripts/**`; sin importadores, el candidato pasa al [protocolo único de depuración](../_shared/cleanup-protocol.md) con estado `DELETE` o `REVIEW`. No introducir herramientas nuevas para esto salvo beneficio demostrado (*Economía de Herramientas*, [methodology.md](../_shared/methodology.md) §4).
 - **Métricas Estructurales y Acoplamiento:** Evaluación multidimensional de acoplamiento aferente/eferente ($C_a$, $C_e$), índice de inestabilidad ($I$), cohesión (LCOM), complejidad ciclomática y detección de dependencias circulares.
@@ -70,4 +70,3 @@ Aplica el contrato común de [skill-contract.md](../_shared/skill-contract.md): 
 Reglas propias de esta skill:
 
 - **Planes de Cambio:** Planificar las mejoras incrementales mediante [change-plan.md](../_shared/change-plan.md) y coordinar con `repo-refactor`.
-- **Referencias Externas Aprobadas (AAS):** para diagnosis de fallos elusivos y estándares de revisión de código, consultar `systematic-debugging` y `code-review-excellence` en [aas-references.md](../_shared/aas-references.md).

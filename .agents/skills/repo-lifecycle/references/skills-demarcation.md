@@ -21,6 +21,7 @@ Este documento detalla la frontera operativa de cada skill coordinada por [`repo
 5. **`repo-docs` (Ciclo de Vida, Gobernanza e Integridad Documental):**
    - Responsable de ejecutar el ciclo de vida documental completo conforme a [documentation-governance.md](../../../rules/documentation-governance.md) y su contrato declarativo (`documentation-contract.yaml`): límites (*boundaries*), presupuestos (*budgets*), inventario, clasificación en 7 estados, validación cruzada fáctica contra código/configuración/IaC/GitOps, remediación activa, depuración de referencias huérfanas y Markdown Quality Gate (`npm run lint:md`).
    - Evalúa si cambios en archivos `.ignore` generan drift con la documentación funcional.
+   - Delega la autoría especializada en `adr-manager` (ADRs) y `crafting-effective-readmes` (redacción y mejora editorial de READMEs raíz y satélite), ambas subordinadas a `documentation-governance.md`.
 6. **`repo-pr` (Preparación y Gate de Pull Request):**
    - Descubre dinámicamente el PR Template real del repositorio ([`.github/pull_request_template.md`](../../../../.github/pull_request_template.md)) como única Fuente de Verdad.
    - Aplica el contrato determinista `scripts/validate-pr-body.ts` (`npm run pr:validate`) con compuertas bloqueantes pre-publicación (`tmp/pr-body.md`) y post-publicación (`--remote`), asegurando que todos los encabezados del template se preserven (`template headings ⊆ PR headings`) sin estructuras sustitutas.
@@ -34,7 +35,12 @@ Este documento detalla la frontera operativa de cada skill coordinada por [`repo
    - Verifica que las skills reflejen fielmente las capacidades activas del repositorio sin desfases ni solapamiento de atribuciones.
    - Contrasta los nombres de skills contra los directorios reales de `.agents/skills/` y contra los comandos documentados, para detectar referencias huérfanas.
    - Declara el vocabulario de estado empleado según el registro canónico de [`state-model.md`](../../_shared/state-model.md) §3.
-   - Como referencia metodológica externa se admite `project-skill-audit` del catálogo AAS, aprobado solo como `APPROVED_REFERENCE` y gobernado por `repo-lifecycle` (`scripts/aas-governance.ts`). No se materializa ni se ejecuta código upstream.
 10. **`repo-tool-exec` (Resolución y Ejecución Reproducible de Herramientas):**
     - Resuelve y ejecuta de forma reproducible herramientas externas (binario local verificado o contenedor efímero de fallback en docker, podman o nerdctl) conforme a [`tool-catalog.yaml`](../../repo-tool-exec/references/tool-catalog.yaml).
     - No realiza orquestación del ciclo ni impone flujos; opera exclusivamente como resolvedor y ejecutor agnóstico de herramientas bajo demanda.
+11. **`db-drizzle-ops` (Persistencia y Migraciones Drizzle ORM):**
+    - Gobierna el esquema en `apps/backend/src/db/schema.ts`, la generación y linting de migraciones DDL (`npm run db:lint-migrations`) y la segregación de conexiones `DATABASE_URL` / `DIRECT_DATABASE_URL`.
+12. **`k8s-gitops-validator` (Validación Ejecutable de Manifiestos K8s/Helm/Kyverno):**
+    - Ejecuta validaciones declarativas con Kubeconform, Kube-Linter, Checkov y Kyverno (`repo-tool-exec` si faltan en local). Se diferencia de `repo-architecture`, que analiza coherencia sistémica, ADR Drift y trazado de rutas (`route-trace`).
+13. **`devsecops-preflight` (Batería Pre-PR Multi-Dominio):**
+    - Ejecuta la lista de verificación técnica completa antes de abrir un PR con *Full Gate*. Está subordinada a [`change-impact-matrix.md`](../../_shared/change-impact-matrix.md): no sustituye el *Fast Track* documental ni el gate de template de `repo-pr`.

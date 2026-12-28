@@ -11,10 +11,10 @@ Analizar integralmente la arquitectura de la aplicación, plataforma e infraestr
 
 ## Alcance y Verificaciones de Dominio
 
-- **Flujo de Aplicación:** Mapeo frontend (Vanilla TS/Vite) -> Nginx Alpine -> API Express -> PostgreSQL / Redis / Gemini AI.
+- **Flujo de Aplicación:** Mapeo frontend (Vanilla TS/Vite) -> Nginx Alpine -> API Express -> PostgreSQL / Valkey (Redis) / Gemini AI.
 - **Límites de Monorepo:** Aislamiento de dependencias entre `apps/backend` y `apps/frontend`, tipado compartido y contratos de DTOs.
 - **Arquitectura de Cómputo & Plataforma:**
-  - Paridad y delimitación: Docker Compose (`dev`) vs. K3s On-Prem (Pre-prod LXC 800, `10.10.13.100`) vs. prod cloud agnóstico (blueprint inactivo, ADR-030).
+  - Paridad y delimitación: Docker Compose (`dev`) vs. K3s On-Prem (Pre-prod en Proxmox VE, ver ADR-030 y `gitops/environments/proxmox-preprod/values.yaml`) vs. prod cloud agnóstico (blueprint inactivo, ADR-030).
   - OpenTofu e infraestructura base vs. Ansible vs. manifiestos Kubernetes nativos.
 - **GitOps & Inmutabilidad:**
   - Árbol de aplicaciones ArgoCD: targets operativos `ACTIVE` (`root-application.yaml`, `app-proxmox-preprod.yaml`) vs. blueprint inactivo de prod cloud (`app-cloud.yaml`, `gitops/environments/cloud/`).
@@ -47,4 +47,3 @@ Aplica el contrato común de [skill-contract.md](../_shared/skill-contract.md): 
 Reglas propias de esta skill:
 
 - **Planes de Cambio:** Si se solicitan modificaciones arquitectónicas, modelar el cambio con [change-plan.md](../_shared/change-plan.md) y coordinar con `repo-impact`.
-- **Referencias Externas Aprobadas (AAS):** ante análisis de alta complejidad en arquitectura, GitOps o plataforma, consultar los patrones de `senior-architect`, `gitops-workflow` y `kubernetes-hardening` en [aas-references.md](../_shared/aas-references.md).

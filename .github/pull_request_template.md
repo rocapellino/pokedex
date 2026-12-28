@@ -58,7 +58,6 @@ npm run ci:detect-impact -- --base origin/main --format markdown
 | Dominio / Calidad | Impacto | Pipeline / Quality Gate |
 | :--- | :---: | :--- |
 | **Documentation** | — | `ci.yaml (docs-gate)` |
-| **Agent Governance** | — | `ci.yaml (aas-governance)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
 | **Frontend MPA** | — | `ci.yaml & web.yaml` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |

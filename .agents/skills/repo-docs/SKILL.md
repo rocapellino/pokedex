@@ -125,6 +125,7 @@ La skill debe auditar y reportar como hallazgo P1/P2 cualquier mención a:
 - **Contrato Declarativo de Gobernanza:** [documentation-contract.yaml](references/documentation-contract.yaml)
 - **Límites Documentales Canónicos:** [documentation-boundaries.md](references/documentation-boundaries.md)
 - **Política de README:** [readme-policy.md](references/readme-policy.md)
+- **Autoría y Mejora Editorial de READMEs:** [crafting-effective-readmes](../crafting-effective-readmes/SKILL.md)
 - **Política de SECURITY:** [security-policy.md](references/security-policy.md)
 - **Política de Drift y Taxonomía:** [documentation-drift-policy.md](references/documentation-drift-policy.md)
 - **Política de Actualización y Triggers:** [documentation-update-policy.md](references/documentation-update-policy.md)
@@ -136,5 +137,4 @@ La skill debe auditar y reportar como hallazgo P1/P2 cualquier mención a:
 - **Drift y Verificación de Claims:** [documentation-drift.md](references/documentation-drift.md)
 - **Registro de Fuentes de Verdad:** [source-of-truth.md](../_shared/source-of-truth.md)
 - **Matriz de Impacto en Documentación:** [documentation-impact-matrix.md](../_shared/documentation-impact-matrix.md)
-- **Referencias Externas Aprobadas (AAS):** para patrones de ADRs y trazabilidad documental, consultar `documentation-and-adrs` en [aas-references.md](../_shared/aas-references.md).
 - **Contrato Común de Skills:** [`skill-contract.md`](../_shared/skill-contract.md)

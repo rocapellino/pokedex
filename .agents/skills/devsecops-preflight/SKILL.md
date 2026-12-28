@@ -9,6 +9,9 @@ description: "Lista de comprobación de pre-vuelo obligatoria antes de abrir un 
 
 Consolidar la compuerta de aseguramiento de calidad y seguridad previa al envío de Pull Requests, garantizando que ninguna regresión funcional, sintáctica, de tipos o de seguridad ingrese al repositorio.
 
+> [!NOTE]
+> Esta skill aplica a cambios multi-dominio o pre-PR con *Full Gate*. Los cambios puramente documentales aplican *Fast Track* según [change-impact-matrix.md](../_shared/change-impact-matrix.md) (`repo-docs`, `adr-manager` o `crafting-effective-readmes` + `npm run lint:md` + `npm run docs:validate`), sin exigir la batería técnica completa.
+
 ## Checklist Obligatorio de Pre-Vuelo
 
 El agente o desarrollador debe ejecutar secuencialmente y validar en verde los siguientes pasos:
