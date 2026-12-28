@@ -133,7 +133,7 @@ postgresql:
     repository: postgres
     tag: "17-alpine"
     # INFRA-005: digest en campo dedicado (antes incrustado en `tag`).
-    digest: "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+    digest: "sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
     pullPolicy: IfNotPresent
   port: 5432
   auth:
