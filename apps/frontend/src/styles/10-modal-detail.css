@@ -11,21 +11,27 @@
   background: var(--bg-primary);
   border-radius: var(--radius-lg);
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
 }
 
-@supports (scrollbar-width: thin) {
+@supports not (scrollbar-color: auto) {
   .detail-modal-card {
-    scrollbar-width: thin;
+    scrollbar-width: auto;
   }
-}
 
-.detail-modal-card::-webkit-scrollbar {
-  width: 6px;
-}
+  .detail-modal-card::-webkit-scrollbar {
+    width: 6px;
+  }
 
-.detail-modal-card::-webkit-scrollbar-thumb {
-  background: var(--border-glass);
-  border-radius: var(--radius-full);
+  .detail-modal-card::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .detail-modal-card::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-full);
+  }
 }
 
 /* Header estilizado con muescas */

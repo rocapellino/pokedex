@@ -5,7 +5,6 @@ import { parsePaginationLimit, parsePaginationOffset } from '../utils/pagination
 import { mutationRateLimiter, mutationRateLimiterStandard } from '../middleware/rate-limiter.js';
 import { verifyAdmin, requireWritableStorage } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
-import { asyncHandler } from '../utils/async-handler.js';
 import { calculateETag } from '../utils/etag.js';
 import { sanitizeLogString, buildPokemonFromPayload, applyPokemonUpdates } from '../controllers/pokemon-mapper.js';
 
@@ -17,61 +16,55 @@ export const pokemonsRouter = express.Router();
 // ---------------------------------------------------------------------------
 // Pokémon REST API Routes (PostgreSQL + Redis Caching con Fallback Resiliente)
 // ---------------------------------------------------------------------------
-pokemonsRouter.get(
-  '/pokemons',
-  asyncHandler(async (req: Request, res: Response) => {
-    const { tipo, nombre, limit, offset } = req.query;
+pokemonsRouter.get('/pokemons', async (req: Request, res: Response) => {
+  const { tipo, nombre, limit, offset } = req.query;
 
-    // Límite de paginación estricto contra abusos de DoS y saturación de base de datos
-    const parsedLimit = parsePaginationLimit(limit as string | number | undefined);
-    const parsedOffset = parsePaginationOffset(offset as string | number | undefined);
-    const typeStr = typeof tipo === 'string' && tipo.trim() && tipo.toLowerCase() !== 'all' ? tipo.trim() : undefined;
-    const searchStr = typeof nombre === 'string' && nombre.trim() ? nombre.trim() : undefined;
+  // Límite de paginación estricto contra abusos de DoS y saturación de base de datos
+  const parsedLimit = parsePaginationLimit(limit as string | number | undefined);
+  const parsedOffset = parsePaginationOffset(offset as string | number | undefined);
+  const typeStr = typeof tipo === 'string' && tipo.trim() && tipo.toLowerCase() !== 'all' ? tipo.trim() : undefined;
+  const searchStr = typeof nombre === 'string' && nombre.trim() ? nombre.trim() : undefined;
 
-    const { total, pokemons: list } = await getAllPokemons({
-      limit: parsedLimit,
-      offset: parsedOffset,
-      type: typeStr,
-      search: searchStr,
-    });
+  const { total, pokemons: list } = await getAllPokemons({
+    limit: parsedLimit,
+    offset: parsedOffset,
+    type: typeStr,
+    search: searchStr,
+  });
 
-    const etag = calculateETag(list);
-    if (req.headers['if-none-match'] === etag) {
-      return res.status(304).end();
-    }
+  const etag = calculateETag(list);
+  if (req.headers['if-none-match'] === etag) {
+    return res.status(304).end();
+  }
 
-    res.setHeader('ETag', etag);
-    res.setHeader('X-Total-Count', String(total));
-    res.setHeader('Access-Control-Expose-Headers', 'ETag, X-Total-Count');
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    return res.json(list);
-  }),
-);
+  res.setHeader('ETag', etag);
+  res.setHeader('X-Total-Count', String(total));
+  res.setHeader('Access-Control-Expose-Headers', 'ETag, X-Total-Count');
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  return res.json(list);
+});
 
 // Búsqueda instantánea vía PostgreSQL / Redis con ETag
-pokemonsRouter.get(
-  '/pokemons/:id',
-  asyncHandler(async (req: Request, res: Response) => {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (Number.isNaN(id)) {
-      return res.status(400).json({ detail: 'ID de Pokémon debe ser un número entero' });
-    }
+pokemonsRouter.get('/pokemons/:id', async (req: Request, res: Response) => {
+  const id = Number.parseInt(String(req.params.id), 10);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ detail: 'ID de Pokémon debe ser un número entero' });
+  }
 
-    const found = await getPokemonById(id);
-    if (!found) {
-      return res.status(404).json({ detail: `Pokémon con id ${id} no encontrado` });
-    }
+  const found = await getPokemonById(id);
+  if (!found) {
+    return res.status(404).json({ detail: `Pokémon con id ${id} no encontrado` });
+  }
 
-    const etag = calculateETag(found);
-    if (req.headers['if-none-match'] === etag) {
-      return res.status(304).end();
-    }
+  const etag = calculateETag(found);
+  if (req.headers['if-none-match'] === etag) {
+    return res.status(304).end();
+  }
 
-    res.setHeader('ETag', etag);
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    return res.json(found);
-  }),
-);
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  return res.json(found);
+});
 
 // Creación persistente con rate limiter, autenticación y validación
 pokemonsRouter.post(
@@ -80,7 +73,7 @@ pokemonsRouter.post(
   mutationRateLimiter,
   verifyAdmin,
   requireWritableStorage,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const validation = validatePokemonPayload(req.body);
     if (!validation.valid) {
       return res.status(422).json({ detail: validation.error });
@@ -96,7 +89,7 @@ pokemonsRouter.post(
       nombre: sanitizeLogString(newPokemon.nombre),
     });
     return res.status(201).json(newPokemon);
-  }),
+  },
 );
 
 // Edición persistente con validación e invalidación de caché
@@ -106,7 +99,7 @@ pokemonsRouter.put(
   mutationRateLimiter,
   verifyAdmin,
   requireWritableStorage,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const id = Number.parseInt(String(req.params.id), 10);
     if (Number.isNaN(id)) {
       return res.status(400).json({ detail: 'ID inválido' });
@@ -130,7 +123,7 @@ pokemonsRouter.put(
       nombre: sanitizeLogString(updated.nombre),
     });
     return res.json(updated);
-  }),
+  },
 );
 
 // Eliminación persistente
@@ -140,7 +133,7 @@ pokemonsRouter.delete(
   mutationRateLimiter,
   verifyAdmin,
   requireWritableStorage,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const id = Number.parseInt(String(req.params.id), 10);
     if (Number.isNaN(id)) {
       return res.status(400).json({ detail: 'ID inválido' });
@@ -161,5 +154,5 @@ pokemonsRouter.delete(
       mensaje: `Pokémon con id ${id} eliminado correctamente`,
       pokemon_eliminado: existing,
     });
-  }),
+  },
 );

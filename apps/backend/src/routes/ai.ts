@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { generateDiagram, generateMockup, generateImage } from '../services/ai.js';
 import { aiRateLimiter, aiRateLimiterStandard, aiDailyQuotaLimiter } from '../middleware/rate-limiter.js';
 import { verifyAIKey } from '../middleware/auth.js';
-import { asyncHandler } from '../utils/async-handler.js';
 
 export const aiRouter = express.Router();
 
@@ -44,14 +43,14 @@ aiRouter.post(
   aiRateLimiter,
   aiDailyQuotaLimiter,
   verifyAIKey,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const parsed = diagramBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Payload de diagrama inválido' });
     }
     const result = await generateDiagram(parsed.data.prompt, parsed.data.diagram_type);
     res.json(result);
-  }),
+  },
 );
 
 aiRouter.post(
@@ -60,14 +59,14 @@ aiRouter.post(
   aiRateLimiter,
   aiDailyQuotaLimiter,
   verifyAIKey,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const parsed = mockBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Payload de mockup inválido' });
     }
     const result = await generateMockup(parsed.data.prompt, parsed.data.framework);
     res.json(result);
-  }),
+  },
 );
 
 aiRouter.post(
@@ -76,12 +75,12 @@ aiRouter.post(
   aiRateLimiter,
   aiDailyQuotaLimiter,
   verifyAIKey,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const parsed = imageBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Payload de imagen inválido' });
     }
     const result = await generateImage(parsed.data.prompt, parsed.data.aspect_ratio);
     res.json(result);
-  }),
+  },
 );

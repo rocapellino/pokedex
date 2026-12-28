@@ -78,12 +78,27 @@ export async function loadPokemons(): Promise<void> {
   const container = document.getElementById('pokemonGrid');
   if (!container) return;
   try {
-    const pokemons = await fetchAllPokemons();
+    let renderedFirstPage = false;
+    const pokemons = await fetchAllPokemons({
+      onFirstPage: (firstPage) => {
+        if (window.location.search === '' && firstPage.length > 0) {
+          renderedFirstPage = true;
+          const partial = [...firstPage].sort((a, b) => a.id - b.id);
+          setAllPokemons(partial);
+          renderAbilityOptions();
+          applyFilters('replace', 1);
+        }
+      },
+    });
     pokemons.sort((a, b) => a.id - b.id);
     setAllPokemons(pokemons);
 
     renderAbilityOptions();
-    applyFilters('replace', restoreFiltersFromUrl());
+    if (renderedFirstPage && window.location.search === '') {
+      applyFilters('replace', getCurrentPage());
+    } else {
+      applyFilters('replace', restoreFiltersFromUrl());
+    }
     showToast(`✅ Catálogo cargado: ${pokemons.length} Pokémon listos.`);
   } catch (err) {
     console.error('Error al cargar datos:', err);
@@ -187,7 +202,7 @@ export function renderPokemons(): void {
   const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filtered.length);
   const currentBatch = filtered.slice(startIndex, endIndex);
 
-  setHtml(container, html`${currentBatch.map(renderPokemonCard)}`);
+  setHtml(container, html`${currentBatch.map((p, index) => renderPokemonCard(p, { priority: index < 4 }))}`);
 
   if (skipLink) skipLink.hidden = totalPages <= 1;
   if (totalPages > 1) {

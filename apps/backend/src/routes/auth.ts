@@ -13,7 +13,6 @@ import {
   validateSessionCsrf,
 } from '../middleware/auth.js';
 import { generateSessionToken, verifySessionTokenDetailed, revokeSessionTokenDetailed } from '../services/auth.js';
-import { asyncHandler } from '../utils/async-handler.js';
 
 export const authRouter = express.Router();
 
@@ -50,7 +49,7 @@ authRouter.get(
   '/api/v1/auth/session',
   sessionReadRateLimiterStandard,
   sessionReadRateLimiter,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const token = extractSessionTokenFromRequest(req);
     if (!token) {
       return res.status(200).json({ authenticated: false });
@@ -63,14 +62,14 @@ authRouter.get(
       authenticated: true,
       expiresAt: sessionCheck.expiresAt,
     });
-  }),
+  },
 );
 
 authRouter.post(
   '/api/v1/auth/logout',
   authRateLimiterStandard,
   authRateLimiter,
-  asyncHandler(async (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const csrfError = validateSessionCsrf(req);
     if (csrfError) {
       return res.status(csrfError.status).json({ detail: csrfError.detail });
@@ -96,5 +95,5 @@ authRouter.post(
     return res.status(200).json({
       detail: 'Sesión finalizada y token revocado correctamente.',
     });
-  }),
+  },
 );

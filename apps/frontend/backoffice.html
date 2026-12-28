@@ -6,6 +6,7 @@
   <title>Pokédex Backoffice | Gestión Integral del Ecosistema</title>
   <meta name="description" content="Panel de administración y control CRUD para el ecosistema Pokédex en Kubernetes.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23ef4444' stroke='%231f2937' stroke-width='8'/><path d='M 4 50 A 46 46 0 0 0 96 50 Z' fill='%23ffffff'/><circle cx='50' cy='50' r='14' fill='%23ffffff' stroke='%231f2937' stroke-width='8'/><circle cx='50' cy='50' r='6' fill='%231f2937'/></svg>">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
   <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles/index.css">
   <link rel="stylesheet" href="/src/styles/backoffice.css">
@@ -66,13 +67,13 @@
 
         <div class="api-status">
           <span class="status-dot" id="statusDot"></span>
-          <span id="backendStatus">Conectado: Kubernetes, Postgres & Redis</span>
+          <span id="backendStatus">Conectado: Kubernetes, PostgreSQL 17 & Valkey</span>
         </div>
         <button class="btn btn-secondary" id="btnAdminAuth" title="Gestionar sesión de administrador">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           <span id="authStatusText">Autenticar</span>
         </button>
-        <button class="btn btn-sync" id="btnSyncCache" title="Refrescar e invalidar Redis">
+        <button class="btn btn-sync" id="btnSyncCache" title="Refrescar e invalidar Valkey">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
           Sincronizar Caché
         </button>
@@ -96,7 +97,7 @@
         <span class="kpi-icon">📦</span>
       </div>
       <div class="kpi-value" id="kpiTotal">0</div>
-      <div class="kpi-meta">Sincronizados en PostgreSQL 16</div>
+      <div class="kpi-meta">Sincronizados en PostgreSQL 17</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-header">
@@ -116,7 +117,7 @@
     </div>
     <div class="kpi-card">
       <div class="kpi-header">
-        <span class="kpi-title">Caché Redis Activa</span>
+        <span class="kpi-title">Caché Valkey Activa</span>
         <span class="kpi-icon">🚀</span>
       </div>
       <div class="kpi-value" id="kpiCacheStatus">Activo</div>
@@ -164,28 +165,31 @@
       </div>
     </div>
 
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th class="w-80px">ID</th>
-          <th class="w-90px">Miniatura</th>
-          <th>Nombre</th>
-          <th>Tipo Principal</th>
-          <th>Fuerza</th>
-          <th>Métricas Físicas</th>
-          <th>Hábitat</th>
-          <th class="text-center w-170px">Acciones</th>
-        </tr>
-      </thead>
-      <tbody id="adminTableBody">
-        <tr>
-          <td colspan="8" class="text-center py-12">
-            <div class="spinner spinner-centered"></div>
-            <p class="text-muted">Cargando base de datos desde PostgreSQL...</p>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de administración de Pokémon">
+      <table class="admin-table">
+        <caption class="sr-only">Catálogo administrativo de Pokémon</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="w-80px">ID</th>
+            <th scope="col" class="w-90px">Miniatura</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Tipo Principal</th>
+            <th scope="col">Fuerza</th>
+            <th scope="col">Métricas Físicas</th>
+            <th scope="col">Hábitat</th>
+            <th scope="col" class="text-center w-170px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="adminTableBody">
+          <tr>
+            <td colspan="8" class="text-center py-12">
+              <div class="spinner spinner-centered"></div>
+              <p class="text-muted">Cargando base de datos desde PostgreSQL...</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </main>
 
   <!-- Table Pagination -->
@@ -291,7 +295,7 @@
       </div>
       <div class="py-4">
         <p class="text-body mb-2">¿Estás seguro de que deseas eliminar a <strong id="deletePokemonName">este Pokémon</strong> (#<span id="deletePokemonId"></span>)?</p>
-        <p class="text-muted text-sm">Esta acción eliminará el registro de PostgreSQL e invalidará la clave correspondiente en Redis.</p>
+        <p class="text-muted text-sm">Esta acción eliminará el registro de PostgreSQL e invalidará la clave correspondiente en Valkey.</p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-close-delete="true">Cancelar</button>

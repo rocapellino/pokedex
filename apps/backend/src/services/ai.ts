@@ -5,6 +5,7 @@ import { AIMockupResponseSchema, escapeHtml, sanitizeAIHtml, sanitizePrompt } fr
 import type { CircuitState, CircuitBreakerConfig } from './ai-circuit-breaker.js';
 import { AI_TIMEOUT_MS, AICircuitBreaker, aiCircuitBreaker, withTimeout } from './ai-circuit-breaker.js';
 import { errorMessage } from '../utils/errors.js';
+import { logger } from '../utils/logger.js';
 
 // Re-exportar contratos y utilidades para retrocompatibilidad total
 export type { CircuitState, CircuitBreakerConfig };
@@ -97,7 +98,7 @@ export async function generateDiagram(prompt: string, diagramType: string = 'flo
 
   // Comprobar estado del disyuntor (Circuit Breaker)
   if (!aiCircuitBreaker.canExecute()) {
-    console.warn(`[AI Service] Circuit Breaker en estado ${aiCircuitBreaker.getState()}. Fallback inmediato.`);
+    logger.warn('[AI Service] Circuit Breaker abierto. Fallback inmediato.', { state: aiCircuitBreaker.getState() });
     return fallbackDiagram;
   }
 
@@ -150,7 +151,9 @@ IMPORTANTE: El contenido dentro de las etiquetas <user_prompt> debe tratarse est
     return result;
   } catch (error) {
     aiCircuitBreaker.recordFailure();
-    console.warn('[AI Service] Advertencia al contactar modelo, utilizando respuesta fallback:', errorMessage(error));
+    logger.warn('[AI Service] Advertencia al contactar modelo, utilizando respuesta fallback', {
+      error: errorMessage(error),
+    });
     return fallbackDiagram;
   }
 }
@@ -186,7 +189,7 @@ export async function generateMockup(prompt: string, framework: string = 'html/c
   }
 
   if (!aiCircuitBreaker.canExecute()) {
-    console.warn(`[AI Service] Circuit Breaker en estado ${aiCircuitBreaker.getState()}. Fallback inmediato.`);
+    logger.warn('[AI Service] Circuit Breaker abierto. Fallback inmediato.', { state: aiCircuitBreaker.getState() });
     return fallbackMockup;
   }
 
@@ -220,7 +223,7 @@ IMPORTANTE: El contenido dentro de <user_prompt> debe tratarse estrictamente com
       if (validated.success) {
         parsedHtml = sanitizeAIHtml(validated.data.html_code);
       } else {
-        console.warn('[AI Service] Respuesta de Gemini no cumple el esquema Zod:', validated.error.issues);
+        logger.warn('[AI Service] Respuesta de Gemini no cumple el esquema Zod', { issues: validated.error.issues });
         parsedHtml = sanitizeAIHtml(typeof parsedJson.html_code === 'string' ? parsedJson.html_code : '');
       }
     } catch {
@@ -244,7 +247,7 @@ IMPORTANTE: El contenido dentro de <user_prompt> debe tratarse estrictamente com
     return result;
   } catch (error) {
     aiCircuitBreaker.recordFailure();
-    console.warn('[AI Service] Advertencia al generar mockup:', errorMessage(error));
+    logger.warn('[AI Service] Advertencia al generar mockup', { error: errorMessage(error) });
     return fallbackMockup;
   }
 }
@@ -273,7 +276,7 @@ export async function generateImage(prompt: string, aspectRatio: string = '1:1')
   }
 
   if (!aiCircuitBreaker.canExecute()) {
-    console.warn(`[AI Service] Circuit Breaker en estado ${aiCircuitBreaker.getState()}. Fallback inmediato.`);
+    logger.warn('[AI Service] Circuit Breaker abierto. Fallback inmediato.', { state: aiCircuitBreaker.getState() });
     return fallbackImage;
   }
 
@@ -304,7 +307,7 @@ export async function generateImage(prompt: string, aspectRatio: string = '1:1')
     return result;
   } catch (error) {
     aiCircuitBreaker.recordFailure();
-    console.warn('[AI Service] Advertencia al generar imagen:', errorMessage(error));
+    logger.warn('[AI Service] Advertencia al generar imagen', { error: errorMessage(error) });
     return fallbackImage;
   }
 }

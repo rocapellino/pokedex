@@ -24,7 +24,7 @@ exports[`🧪 Paridad de render: card-charizard produce la misma salida que la v
       </div>
 
       <div class="image-container">
-        <img src="https://img.example.com/charizard.png" alt="Charizard" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="https://img.example.com/charizard.png" alt="Charizard" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">Charizard</button></h2>
@@ -74,7 +74,7 @@ exports[`🧪 Paridad de render: card-legendario produce la misma salida que la 
       </div>
 
       <div class="image-container">
-        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">Pikachu</button></h2>
@@ -124,7 +124,7 @@ exports[`🧪 Paridad de render: card-mitico produce la misma salida que la vers
       </div>
 
       <div class="image-container">
-        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">Pikachu</button></h2>
@@ -174,7 +174,7 @@ exports[`🧪 Paridad de render: card-pikachu produce la misma salida que la ver
       </div>
 
       <div class="image-container">
-        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">Pikachu</button></h2>
@@ -224,7 +224,7 @@ exports[`🧪 Paridad de render: card-sparse produce la misma salida que la vers
       </div>
 
       <div class="image-container">
-        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="pokemon-img" loading="lazy" crossorigin="anonymous">
+        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">Nidoran&lt;&amp;&quot;&#039;&gt;</button></h2>
@@ -288,7 +288,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="table-avatar">
+            <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
           </div>
         </td>
         <td>
@@ -304,9 +304,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="force-meter">
-            <div class="force-bar-wrapper">
-              <div class="force-bar" data-width="34"></div>
-            </div>
+            <meter class="force-meter-bar" min="0" max="160" value="55" aria-label="Fuerza 55 de 160"></meter>
             <span class="force-value">55</span>
           </div>
         </td>
@@ -338,7 +336,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://img.example.com/charizard.png" alt="Charizard" class="table-avatar">
+            <img src="https://img.example.com/charizard.png" alt="Charizard" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
           </div>
         </td>
         <td>
@@ -354,9 +352,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="force-meter">
-            <div class="force-bar-wrapper">
-              <div class="force-bar" data-width="53"></div>
-            </div>
+            <meter class="force-meter-bar" min="0" max="160" value="84" aria-label="Fuerza 84 de 160"></meter>
             <span class="force-value">84</span>
           </div>
         </td>
@@ -388,7 +384,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="table-avatar">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
           </div>
         </td>
         <td>
@@ -404,9 +400,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="force-meter">
-            <div class="force-bar-wrapper">
-              <div class="force-bar" data-width="0"></div>
-            </div>
+            <meter class="force-meter-bar" min="0" max="160" value="0" aria-label="Fuerza 0 de 160"></meter>
             <span class="force-value">0</span>
           </div>
         </td>

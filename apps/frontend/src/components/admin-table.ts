@@ -44,9 +44,10 @@ export function renderLoadErrorRow(message: string): SafeHtml {
 export function renderTableRows(pokemons: Pokemon[]): SafeHtml {
   return html`${pokemons.map((p) => {
     const car = p.caracteristicas || {};
-    const maxBarWidth = Math.min(100, Math.round(((p.fuerza || 0) / 160) * 100));
     const safeImg = p.imagen || FALLBACK_IMAGE;
     const safeHab = Array.isArray(p.habilidades) ? p.habilidades.join(', ') : p.habilidades || 'Ninguna';
+    const forceValue = p.fuerza || 0;
+    const meterValue = Math.min(160, Math.max(0, forceValue));
 
     return html`
       <tr>
@@ -55,7 +56,7 @@ export function renderTableRows(pokemons: Pokemon[]): SafeHtml {
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="${safeImg}" alt="${p.nombre}" class="table-avatar">
+            <img src="${safeImg}" alt="${p.nombre}" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
           </div>
         </td>
         <td>
@@ -71,10 +72,8 @@ export function renderTableRows(pokemons: Pokemon[]): SafeHtml {
         </td>
         <td>
           <div class="force-meter">
-            <div class="force-bar-wrapper">
-              <div class="force-bar" data-width="${maxBarWidth}"></div>
-            </div>
-            <span class="force-value">${p.fuerza || 0}</span>
+            <meter class="force-meter-bar" min="0" max="160" value="${meterValue}" aria-label="Fuerza ${forceValue} de 160"></meter>
+            <span class="force-value">${forceValue}</span>
           </div>
         </td>
         <td>
@@ -139,14 +138,6 @@ export function renderAdminTable(
   }
 
   setHtml(tbody, renderTableRows(pokemons));
-
-  tbody.querySelectorAll('.force-bar[data-width]').forEach((el) => {
-    const bar = el as HTMLElement;
-    setTimeout(() => {
-      const widthAttr = bar.getAttribute('data-width');
-      bar.style.width = widthAttr ? (widthAttr.endsWith('%') ? widthAttr : `${widthAttr}%`) : '0%';
-    }, 50);
-  });
 
   const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
   if (pagination) {
