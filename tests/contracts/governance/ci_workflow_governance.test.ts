@@ -47,7 +47,7 @@ const scriptsOf = (steps: any[]): string[] =>
 test('🎯 CI topology: workflows condicionales delegan la decisión a change-impact.yaml', () => {
   const orchestrator = workflow('change-impact.yaml');
   const invoked = jobsOf(orchestrator).map(([, job]) => job.uses);
-  for (const file of ['web.yaml', 'config-linters.yaml', 'security-code-scanning.yaml']) {
+  for (const file of ['web.yaml', 'mobile.yaml', 'config-linters.yaml', 'security-code-scanning.yaml']) {
     const triggers = triggersOf(workflow(file));
     assert.ok('workflow_call' in triggers, `${file} debe ser reutilizable`);
     assert.ok(!('pull_request' in triggers), `${file} no debe decidir por paths en PR`);
@@ -63,7 +63,14 @@ test('⚙️ CI topology (REGRESIÓN): los reusable workflows no deben declarar 
   // nunca se ejecutaban pese a que sus triggers fueran `true`, dejando la
   // validación de IaC, Ansible, OpenTofu, Kyverno y K8s completamente muda.
   // La serialización por PR ya la aplica `change-impact.yaml` a nivel superior.
-  const reusables = ['ci.yaml', 'infra.yaml', 'web.yaml', 'config-linters.yaml', 'security-code-scanning.yaml'];
+  const reusables = [
+    'ci.yaml',
+    'infra.yaml',
+    'web.yaml',
+    'mobile.yaml',
+    'config-linters.yaml',
+    'security-code-scanning.yaml',
+  ];
 
   for (const file of reusables) {
     assert.equal(
@@ -384,13 +391,13 @@ test('🔒 CI topology: Gitleaks conserva el Required Check independiente y sin 
 // GH-006: Gobernanza Integral de Workflows (Zero-Trust, Permissions & Secrets)
 // ==============================================================================
 
-test('🛡️ Workflow Governance: los 18 workflows declaran permisos explícitos y ninguno utiliza write-all', () => {
+test('🛡️ Workflow Governance: los 19 workflows declaran permisos explícitos y ninguno utiliza write-all', () => {
   const files = workflowFiles();
 
   assert.equal(
     files.length,
-    18,
-    `Se esperan exactamente 18 workflows en .github/workflows/, encontrados ${files.length}`,
+    19,
+    `Se esperan exactamente 19 workflows en .github/workflows/, encontrados ${files.length}`,
   );
 
   for (const file of files) {
@@ -445,7 +452,7 @@ test('🛡️ Workflow Governance: Least Privilege en ZAP DAST (no solicita issu
   );
 });
 
-test('🛡️ Workflow Governance: Auditoría de Secretos conocidos y tipados en los 18 workflows', () => {
+test('🛡️ Workflow Governance: Auditoría de Secretos conocidos y tipados en los 19 workflows', () => {
   const ALLOWED_SECRETS = new Set([
     'GITHUB_TOKEN',
     'SONAR_TOKEN',
@@ -468,7 +475,14 @@ test('🛡️ Workflow Governance: Auditoría de Secretos conocidos y tipados en
 });
 
 test('🛡️ Workflow Governance: workflows reusables no declaran trigger pull_request independiente', () => {
-  const reusableWorkflows = ['ci.yaml', 'infra.yaml', 'web.yaml', 'config-linters.yaml', 'security-code-scanning.yaml'];
+  const reusableWorkflows = [
+    'ci.yaml',
+    'infra.yaml',
+    'web.yaml',
+    'mobile.yaml',
+    'config-linters.yaml',
+    'security-code-scanning.yaml',
+  ];
 
   for (const file of reusableWorkflows) {
     const triggers = triggersOf(workflow(file));

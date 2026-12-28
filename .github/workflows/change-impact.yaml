@@ -42,6 +42,7 @@ jobs:
       docs: ${{ steps.impact.outputs.docs }}
       backend: ${{ steps.impact.outputs.backend }}
       frontend: ${{ steps.impact.outputs.frontend }}
+      mobile: ${{ steps.impact.outputs.mobile }}
       tests: ${{ steps.impact.outputs.tests }}
       docker: ${{ steps.impact.outputs.docker }}
       kubernetes: ${{ steps.impact.outputs.kubernetes }}
@@ -164,6 +165,17 @@ jobs:
       contents: read
     uses: ./.github/workflows/web.yaml
 
+  mobile-flutter:
+    name: "📱 Mobile Flutter CI"
+    needs: [detect-impact]
+    if: |
+      needs.detect-impact.outputs.mobile == 'true' ||
+      needs.detect-impact.outputs.is_unknown == 'true' ||
+      github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mobile.yaml
+
   config-linters:
     name: "⚡ Config Linters"
     needs: [detect-impact]
@@ -243,7 +255,7 @@ jobs:
   # ejecute incluso si alguno de ellos fue omitido o fallo.
   quality-gate:
     name: "🚦 Quality Gate"
-    needs: [detect-impact, ci-core, infra, frontend-web, config-linters, security-code-scanning, pr-governance]
+    needs: [detect-impact, ci-core, infra, frontend-web, mobile-flutter, config-linters, security-code-scanning, pr-governance]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -258,6 +270,7 @@ jobs:
           CI_CORE: ${{ needs.ci-core.result }}
           INFRA: ${{ needs.infra.result }}
           FRONTEND_WEB: ${{ needs.frontend-web.result }}
+          MOBILE_FLUTTER: ${{ needs.mobile-flutter.result }}
           CONFIG_LINTERS: ${{ needs.config-linters.result }}
           SECURITY_CODE_SCANNING: ${{ needs.security-code-scanning.result }}
           PR_GOVERNANCE: ${{ needs.pr-governance.result }}
@@ -271,6 +284,7 @@ jobs:
             "ci-core=${CI_CORE}"
             "infra=${INFRA}"
             "frontend-web=${FRONTEND_WEB}"
+            "mobile-flutter=${MOBILE_FLUTTER}"
             "config-linters=${CONFIG_LINTERS}"
             "security-code-scanning=${SECURITY_CODE_SCANNING}"
             "pr-governance=${PR_GOVERNANCE}"

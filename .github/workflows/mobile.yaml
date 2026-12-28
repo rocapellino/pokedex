@@ -1,0 +1,83 @@
+# ==============================================================================
+# Workflow Reusable de CI para el Cliente Móvil Flutter (Android e iOS)
+# ==============================================================================
+# NOTA: este workflow NO debe declarar `concurrency`. En un reusable workflow,
+# `github.workflow` conserva el nombre del workflow INVOCADOR, por lo que todos
+# los reusables calculaban el mismo grupo y se cancelaban entre sí. La
+# serialización por PR ya la aplica `change-impact.yaml` a nivel de workflow.
+name: 📱 Mobile Flutter CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-flutter-android:
+    name: "📱 Flutter Quality, Tests & Android APK"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: 1. Descargar Código Fuente
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 2. Configurar Flutter SDK
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.47.9"
+          channel: "stable"
+          cache: true
+          pub-cache: true
+
+      - name: 3. Instalar Dependencias Pub
+        run: flutter pub get
+
+      - name: 4. Verificar Formato Dart
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: 5. Análisis Estático (flutter analyze)
+        run: flutter analyze
+
+      - name: 6. Ejecutar Pruebas Unitarias y de Widgets
+        run: flutter test
+
+      - name: 7. Compilar APK Android (Debug)
+        run: flutter build apk --debug
+
+  build-ios:
+    name: "🍎 iOS Build (No Codesign)"
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: 1. Descargar Código Fuente
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 2. Configurar Flutter SDK
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.47.9"
+          channel: "stable"
+          cache: true
+          pub-cache: true
+
+      - name: 3. Instalar Dependencias Pub
+        run: flutter pub get
+
+      - name: 4. Compilar Proyecto iOS (Release sin firma)
+        run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://pokedex.example.invalid

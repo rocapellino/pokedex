@@ -41,13 +41,14 @@ Al incorporar un cliente compilado fuera del ecosistema TypeScript/Node.js apare
    - [`docs/api/openapi.yaml`](../api/openapi.yaml) formaliza en OpenAPI 3.1.0 los endpoints y esquemas públicos consumidos por `apps/mobile/`.
    - La suite `tests/contracts/app/openapi_contract.test.ts` verifica la coherencia estructural entre `docs/api/openapi.yaml` y `@pokedex/contracts` ([`packages/contracts/src/pokemon.ts`](../../packages/contracts/src/pokemon.ts)).
 
-5. **Orquestación de desarrollo, tests e impacto:**
+5. **Orquestación de desarrollo, tests, CI/CD e impacto:**
    - [`taskfiles/mobile.yaml`](../../taskfiles/mobile.yaml) se integra en [`Taskfile.yaml`](../../Taskfile.yaml) con las tareas canónicas `mobile:doctor`, `mobile:pub-get`, `mobile:analyze`, `mobile:format-check`, `mobile:test`, `mobile:build:android` y `mobile:clean`.
    - [`.github/ci-impact.yaml`](../../.github/ci-impact.yaml) incorpora el dominio `mobile` (`apps/mobile/**` y `taskfiles/mobile.yaml`) activando `mobile`, `tests`, `linting`, `security.secrets` y `security.sast`, sin disparar pipelines de backend, frontend ni infraestructura.
+   - [`.github/workflows/mobile.yaml`](../../.github/workflows/mobile.yaml) es el workflow reusable orquestado por [`.github/workflows/change-impact.yaml`](../../.github/workflows/change-impact.yaml): ejecuta en `ubuntu-latest` el formato, `flutter analyze`, `flutter test` y `flutter build apk --debug`, y delega en `macos-latest` la compilación real de iOS (`flutter build ios --release --no-codesign`) sin requerir hardware macOS local.
 
 6. **Hoja de ruta incremental:**
-   - **Hito 1 (actual):** ADR-032, contrato OpenAPI 3.1 + test de contrato, aplicación Flutter completa en `apps/mobile/` (modelos, DTOs, cliente HTTP, repositorio con caché en memoria, pantallas Material 3 de catálogo y detalle, pruebas unitarias y de widget), `taskfiles/mobile.yaml`, higiene de `.dockerignore`/`.gitignore` y dominio `mobile` en `ci-impact.yaml`.
-   - **Hito 2:** alta de workflow de CI dedicado para Flutter (`flutter analyze`, `dart format`, `flutter test` y build), habilitación del gestor `pub` en `renovate.json` y persistencia offline local.
+   - **Hito 1 (actual):** ADR-032, contrato OpenAPI 3.1 + test de contrato, aplicación Flutter completa en `apps/mobile/` (modelos, DTOs, cliente HTTP, repositorio con caché en memoria, pantallas Material 3 de catálogo y detalle, pruebas unitarias y de widget), `taskfiles/mobile.yaml`, workflow reusable `.github/workflows/mobile.yaml` (Android + iOS sin firma), higiene de `.dockerignore`/`.gitignore` y dominio `mobile` en `ci-impact.yaml`.
+   - **Hito 2:** habilitación del gestor `pub` en `renovate.json`, persistencia offline local y firma/distribución (Play Store / TestFlight).
 
 ---
 
@@ -62,5 +63,5 @@ Al incorporar un cliente compilado fuera del ecosistema TypeScript/Node.js apare
 
 ### Compromisos y Mitigaciones
 
-- **Segundo ecosistema de dependencias (`pub` / `pubspec.lock`):** se suma el toolchain de Flutter/Dart al monorepo npm. *Mitigación:* dependencias mínimas (`http` en runtime), reglas estrictas de `flutter_lints` y adopción incremental de Renovate `pub` y CI dedicado en el Hito 2.
+- **Segundo ecosistema de dependencias (`pub` / `pubspec.lock`):** se suma el toolchain de Flutter/Dart al monorepo npm. *Mitigación:* dependencias mínimas (`http` en runtime), reglas estrictas de `flutter_lints`, validación automatizada en `.github/workflows/mobile.yaml` y adopción incremental de Renovate `pub` en el Hito 2.
 - **Sin importación directa de `@pokedex/contracts`:** Dart no consume paquetes TypeScript directamente. *Mitigación:* validación contractual automatizada entre `docs/api/openapi.yaml` y `@pokedex/contracts` mediante `tests/contracts/app/openapi_contract.test.ts`.

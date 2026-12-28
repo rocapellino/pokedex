@@ -93,3 +93,12 @@ task mobile:build:android
 # Limpiar artefactos de compilación
 task mobile:clean
 ```
+
+---
+
+## 6. CI/CD en GitHub Actions
+
+El workflow reusable [`.github/workflows/mobile.yaml`](../../.github/workflows/mobile.yaml) está orquestado por `change-impact.yaml` y se activa automáticamente ante cambios bajo `apps/mobile/**` o `taskfiles/mobile.yaml`:
+
+- **`ubuntu-latest`:** `flutter pub get`, `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` y `flutter build apk --debug`.
+- **`macos-latest`:** `flutter pub get` y `flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://pokedex.example.invalid` para validar la compilación real de iOS con Xcode sin requerir macOS local ni certificados de firma.

@@ -61,7 +61,7 @@ npm run ci:detect-impact -- --base origin/main --format markdown
 | **Documentation** | — | `ci.yaml (docs-gate)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
 | **Frontend MPA** | — | `ci.yaml & web.yaml` |
-| **Mobile Flutter** | — | `task mobile:analyze & mobile:test` |
+| **Mobile Flutter** | — | `mobile.yaml (Android & iOS)` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |
 | **Docker Images** | — | `build-docker & Cosign` |
 | **Kubernetes & GitOps** | — | `infra.yaml & Kind` |
