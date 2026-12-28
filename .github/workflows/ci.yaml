@@ -143,6 +143,9 @@ jobs:
           npm run mcp:generate:check
           npm run mcp:test
 
+      - name: 4g. Evaluaciones Conductuales de Agentes (.agents/evals)
+        run: npm run evals
+
       - name: 5. Compilación y Build con esbuild
         run: npm run build
 

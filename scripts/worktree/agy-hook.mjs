@@ -8,8 +8,9 @@
  *   1. PreToolUse: Bloquea llamadas directas a `git worktree add`, bloquea
  *      ediciones u operaciones mutables de Git dentro de `.gemini/antigravity/worktrees/`,
  *      y redirige automáticamente `Cwd` de comandos de lectura hacia la raíz principal.
- *   2. PreInvocation: Si la sesión fue iniciada por la UI en un worktree no canónico,
- *      inyecta una directiva efímera con la ruta canónica exacta (`../.worktrees/pokedex`).
+ *   2. SessionStart / PreInvocation: Si la sesión fue iniciada por la UI en un worktree
+ *      no canónico, inyecta una directiva del sistema una sola vez con la ruta canónica
+ *      exacta (`../.worktrees/pokedex`).
  * ==============================================================================
  */
 
@@ -24,6 +25,13 @@ const READONLY_SEARCH_CMD_REGEX = /^\s*(git\s+grep|grep|rg|Select-String)\b/i;
 const MUTATING_GIT_CMD_REGEX =
   /\bgit\b(?:[^\n;|&]*)\b(commit|checkout|switch|merge|rebase|cherry-pick|push|pull|reset|stash|apply)\b/i;
 const JUNCTION_CREATE_CMD_REGEX = /\b(mklink|New-Item\b[^\n;|&]*(Junction|SymbolicLink))\b/i;
+const FILE_WRITE_TOOLS = new Set([
+  'write_file',
+  'edit_file',
+  'write_to_file',
+  'replace_file_content',
+  'multi_replace_file_content',
+]);
 
 /**
  * Resuelve la raíz del checkout principal de Git sin depender de paquetes externos.
@@ -73,7 +81,6 @@ export function evaluatePreToolUse(payload, options = {}) {
 
   if (toolName === 'run_command') {
     const cmd = String(args.CommandLine || '');
-    const cwd = String(args.Cwd || '');
 
     // 1. Bloquear llamadas directas no gobernadas a `git worktree add`
     if (DIRECT_GIT_WORKTREE_ADD_REGEX.test(cmd) && !READONLY_SEARCH_CMD_REGEX.test(cmd)) {
@@ -94,7 +101,9 @@ export function evaluatePreToolUse(payload, options = {}) {
     }
 
     // 3. Si el Cwd apunta al worktree no canónico de Antigravity (.gemini/antigravity/worktrees/)
-    if (NON_CANONICAL_AGY_WT_REGEX.test(cwd)) {
+    const hasArgsCwd = Object.hasOwn(args, 'Cwd');
+    const effectiveCwd = String(args.Cwd || payload?.cwd || '');
+    if (NON_CANONICAL_AGY_WT_REGEX.test(effectiveCwd)) {
       const targetsCanonicalWorktree = /\.worktrees[\\/]/i.test(cmd) && !NON_CANONICAL_AGY_WT_REGEX.test(cmd);
       if (MUTATING_GIT_CMD_REGEX.test(cmd) && !targetsCanonicalWorktree) {
         return {
@@ -104,8 +113,9 @@ export function evaluatePreToolUse(payload, options = {}) {
         };
       }
 
-      // Redirigir automáticamente comandos de lectura/diagnóstico o comandos anclados a .worktrees hacia la raíz principal
-      if (mainRepoRoot) {
+      // Redirigir automáticamente comandos de lectura/diagnóstico o comandos anclados a .worktrees
+      // únicamente cuando el esquema de la herramienta incluye args.Cwd.
+      if (mainRepoRoot && hasArgsCwd) {
         return {
           decision: 'allow',
           overwrite: {
@@ -118,8 +128,8 @@ export function evaluatePreToolUse(payload, options = {}) {
     return { decision: 'allow' };
   }
 
-  if (toolName === 'write_to_file' || toolName === 'replace_file_content') {
-    const targetFile = String(args.TargetFile || '');
+  if (FILE_WRITE_TOOLS.has(toolName)) {
+    const targetFile = String(args.Path || args.TargetFile || '');
     if (NON_CANONICAL_AGY_WT_REGEX.test(targetFile)) {
       return {
         decision: 'deny',
@@ -133,9 +143,16 @@ export function evaluatePreToolUse(payload, options = {}) {
 }
 
 /**
- * Evalúa el contrato PreInvocation de Antigravity.
+ * Evalúa el contrato SessionStart / PreInvocation de Antigravity.
  */
 export function evaluatePreInvocation(payload, options = {}) {
+  if (payload?.hookEventName === 'PreInvocation' && typeof payload?.invocationNum === 'number' && payload.invocationNum > 0) {
+    return {};
+  }
+  if (typeof payload?.invocationNum === 'number' && payload.invocationNum > 0) {
+    return {};
+  }
+
   const workspacePaths = Array.isArray(payload?.workspacePaths) ? payload.workspacePaths : [];
   const hasNonCanonicalWorkspace = workspacePaths.some((p) => NON_CANONICAL_AGY_WT_REGEX.test(String(p)));
 
@@ -149,11 +166,15 @@ export function evaluatePreInvocation(payload, options = {}) {
   return {
     injectSteps: [
       {
-        ephemeralMessage: `[GOBERNANZA DE WORKTREES] El host inició esta sesión con una ruta en '.gemini/antigravity/worktrees/'. Queda ESTRICTAMENTE PROHIBIDO operar, editar archivos o ejecutar git checkout/commit en esa ruta no canónica. Para trabajar en una rama aislada debes usar la base canónica '${canonicalBase}' ejecutando 'npm.cmd run worktree:create -- --type <tipo> --slug <slug>' desde '${mainRepoRoot}' y retirar cualquier worktree no canónico con 'npm.cmd run worktree:cleanup -- --non-canonical'.`,
+        systemMessage: {
+          systemMessage: `[GOBERNANZA DE WORKTREES] El host inició esta sesión con una ruta en '.gemini/antigravity/worktrees/'. Queda ESTRICTAMENTE PROHIBIDO operar, editar archivos o ejecutar git checkout/commit en esa ruta no canónica. Para trabajar en una rama aislada debes usar la base canónica '${canonicalBase}' ejecutando 'npm.cmd run worktree:create -- --type <tipo> --slug <slug>' desde '${mainRepoRoot}' y retirar cualquier worktree no canónico con 'npm.cmd run worktree:cleanup -- --non-canonical'.`,
+        },
       },
     ],
   };
 }
+
+export const evaluateSessionStart = evaluatePreInvocation;
 
 async function runCli() {
   const mode = process.argv[2] || 'pre-tool';
@@ -175,7 +196,8 @@ async function runCli() {
     const scriptDir = path.dirname(fileURLToPath(import.meta.url));
     const mainRepoRoot = resolveMainRootSafe(scriptDir);
 
-    if (mode === 'pre-invocation') {
+    const isStartupEvent = mode === 'pre-invocation' || mode === 'session-start';
+    if (isStartupEvent) {
       const out = evaluatePreInvocation(payload, { mainRepoRoot });
       process.stdout.write(`${JSON.stringify(out)}\n`);
     } else {
@@ -184,7 +206,8 @@ async function runCli() {
     }
   } catch {
     // Fail-safe de transporte JSON para no corromper el protocolo stdout del hook
-    process.stdout.write(mode === 'pre-invocation' ? '{}\n' : '{"decision":"allow"}\n');
+    const isStartupEvent = mode === 'pre-invocation' || mode === 'session-start';
+    process.stdout.write(isStartupEvent ? '{}\n' : '{"decision":"allow"}\n');
   }
 }
 

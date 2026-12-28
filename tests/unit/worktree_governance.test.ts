@@ -1106,14 +1106,84 @@ test('🌲 Worktree Governance: agy-hook.mjs bloquea llamadas no gobernadas y op
   assert.equal(resReadRedirect.decision, 'allow');
   assert.equal(resReadRedirect.overwrite?.Cwd, fakeMainRoot);
 
-  // 6. PreInvocation inyecta mensaje efímero si el workspace inicial está en .gemini/antigravity/worktrees/
+  // 6. SessionStart / PreInvocation inyecta systemMessage si el workspace inicial está en .gemini/antigravity/worktrees/
   const preInv = evaluatePreInvocation(
     {
       workspacePaths: ['C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat'],
+      invocationNum: 0,
     },
     { mainRepoRoot: fakeMainRoot },
   );
   assert.equal(Array.isArray(preInv.injectSteps), true);
   assert.equal(preInv.injectSteps.length, 1);
-  assert.ok(preInv.injectSteps[0].ephemeralMessage.includes('.worktrees'));
+  assert.ok(preInv.injectSteps[0].systemMessage?.systemMessage?.includes('.worktrees'));
+
+  // 7. Debounce: en rondas posteriores del mismo turno (invocationNum > 0) no reinyecta
+  const preInvRepeat = evaluatePreInvocation(
+    {
+      hookEventName: 'PreInvocation',
+      workspacePaths: ['C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat'],
+      invocationNum: 1,
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.deepEqual(preInvRepeat, {});
+
+  // 8. Bloquear write_file y edit_file (Antigravity 2.0) usando args.Path
+  const resWriteFileNonCanonical = evaluatePreToolUse(
+    {
+      toolCall: {
+        name: 'write_file',
+        args: {
+          Path: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat\\test.ts',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resWriteFileNonCanonical.decision, 'deny');
+
+  const resEditFileNonCanonical = evaluatePreToolUse(
+    {
+      toolCall: {
+        name: 'edit_file',
+        args: {
+          Path: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat\\README.md',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resEditFileNonCanonical.decision, 'deny');
+
+  // 9. Bloquear run_command mutante cuando la ruta no canónica llega en payload.cwd sin args.Cwd
+  const resMutatingPayloadCwd = evaluatePreToolUse(
+    {
+      cwd: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat',
+      toolCall: {
+        name: 'run_command',
+        args: {
+          CommandLine: 'git commit -m "fix: bad"',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resMutatingPayloadCwd.decision, 'deny');
+
+  // 10. Permitir run_command de lectura con payload.cwd sin inyectar overwrite.Cwd si args no tenía Cwd
+  const resReadPayloadCwd = evaluatePreToolUse(
+    {
+      cwd: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat',
+      toolCall: {
+        name: 'run_command',
+        args: {
+          CommandLine: 'gh pr list',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resReadPayloadCwd.decision, 'allow');
+  assert.equal(resReadPayloadCwd.overwrite, undefined);
 });
