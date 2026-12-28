@@ -14,9 +14,9 @@ Construir, verificar y sintetizar el contexto técnico y operativo del repositor
 - **Topología del Monorepo:** Estructura de workspaces npm (`apps/backend`, `apps/frontend`, `packages/contracts`), paquetes compartidos y límites entre capas.
 - **Stack Tecnológico Real:** Contrastar el código contra las aserciones de documentación:
   - Runtime y gestor de paquetes según `.tool-versions` y `packageManager` en `package.json`; TypeScript estricto.
-  - Express + Drizzle ORM + PostgreSQL + Redis.
+  - Express + Drizzle ORM + PostgreSQL + Valkey (Redis).
   - Frontend en Vanilla TypeScript + Vite + Nginx Alpine (certificar ausencia de React/JSX).
-  - Docker Compose y Kind para dev, K3s en Proxmox (Pre-prod LXC 800, `10.10.13.100`) y prod cloud agnóstico como blueprint inactivo (ADR-030).
+  - Docker Compose y Kind para dev, K3s en Proxmox (Pre-prod en Proxmox VE, ver ADR-030) y prod cloud agnóstico como blueprint inactivo (ADR-030).
   - ArgoCD, External Secrets Operator (Vault CE) y OpenTofu/Ansible.
 - **Catálogo de Comandos Canónicos:** Inventariar y distinguir comandos vigentes (`package.json`, `Taskfile.yaml`) frente a invocaciones legadas o no recomendadas.
 - **Gobernanza de Reglas de Agente (`AGENTS.md`):** Generar o actualizar directivas en `AGENTS.md` exclusivamente con base en evidencia fáctica comprobada en el código.

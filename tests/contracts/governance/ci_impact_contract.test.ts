@@ -21,7 +21,6 @@ const CONFIG_PATH = path.join(ROOT_DIR, '.github', 'ci-impact.yaml');
 test('🎯 Change Impact: la tabla generada cita workflows con la extensión .yaml vigente', () => {
   const all = {
     documentation: true,
-    agent_governance: true,
     backend: true,
     frontend: true,
     tests: true,

@@ -13,7 +13,7 @@ Gobernar la estrategia integral de pruebas automatizadas en `rocapellino/pokedex
 
 - **Pirámide de Pruebas y Tipologías:**
   - **Unitarias y de Integración:** lógica de negocio, contratos de tipos y endpoints Express (`tests/unit/`, `tests/integration/`).
-  - **Integración con PostgreSQL y Redis reales:** `tests/integration/db/` es opt-in (`POKEDEX_TEST_DATABASE_URL` y `POKEDEX_TEST_REDIS_URL`; ejecutado en los jobs `code-quality` y `sonarcloud` de `ci.yaml` con las imágenes por digest de `docker-compose.yaml`). Cada suite aísla su DB y slot Redis (`tests/helpers/services.ts`).
+  - **Integración con PostgreSQL y Valkey reales:** `tests/integration/db/` es opt-in (`POKEDEX_TEST_DATABASE_URL` y `POKEDEX_TEST_REDIS_URL`; ejecutado en el job `sonarcloud` de `ci.yaml` con las imágenes de PostgreSQL y Valkey fijadas por digest en el workflow). Cada suite aísla su DB y slot Redis (`tests/helpers/services.ts`).
   - **Policy-as-Test & Gobernanza:** postura de seguridad (`tests/security/`) y contratos declarativos del repositorio (`tests/contracts/`, `tests/gitops/`, `tests/ci/`).
   - **Fuzz Testing (Smoke Fuzz):** `tests/fuzz/fuzzing.test.ts` (`npm run test:fuzz`).
   - **E2E, Accesibilidad y Rendimiento:** Playwright (`tests/e2e/*.spec.ts`), `@axe-core/playwright`, k6 (`tests/performance/k6_stress_test.js`) y Lighthouse CI (`lhci`).

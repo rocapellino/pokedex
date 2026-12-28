@@ -40,10 +40,6 @@ on:
         description: "Ejecutar Documentation Quality Gate"
         type: boolean
         default: false
-      agent_governance:
-        description: "Ejecutar contratos de gobernanza AAS"
-        type: boolean
-        default: false
       is_unknown:
         description: "Modo Fail-Closed: ejecutar Full CI"
         type: boolean
@@ -66,31 +62,6 @@ env:
   CHART_PATH: infra/helm/pokedex
 
 jobs:
-  aas-governance:
-    name: "🤖 Gobernanza AAS"
-    if: |
-      inputs.agent_governance ||
-      inputs.is_unknown ||
-      github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: 1. Descargar Código Fuente
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: 2. Configurar Node.js 24 LTS e Instalar Dependencias
-        uses: ./.github/actions/setup-node-monorepo
-
-      - name: 4. Validar Gobierno y Manifest AAS
-        run: npm run aas:verify
-
-      - name: 5. Ejecutar Contratos AAS
-        run: npm exec --no -- tsx --test tests/contracts/governance/aas_governance.test.ts
-
   # =======================================================
   # 1. QUALITY GATES (Ejecución en paralelo condicional)
   # =======================================================

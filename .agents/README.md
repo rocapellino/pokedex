@@ -65,6 +65,7 @@ El repositorio establece políticas normativas obligatorias para todos los agent
 | | [`devsecops-preflight`](skills/devsecops-preflight/SKILL.md) | Batería de comprobación obligatoria previa a Pull Requests |
 | **Governance & Maintenance** | [`repo-docs`](skills/repo-docs/SKILL.md) | Integridad documental, contratos y claims verification |
 | | [`adr-manager`](skills/adr-manager/SKILL.md) | Gobernanza inmutable, redacción y sincronización canónica de ADRs |
+| | [`crafting-effective-readmes`](skills/crafting-effective-readmes/SKILL.md) | Redacción, estructuración por audiencia y mejora editorial de READMEs raíz y satélite |
 | | [`repo-maintenance`](skills/repo-maintenance/SKILL.md) | Salud periódica, higiene y limpieza segura |
 | | [`repo-fix`](skills/repo-fix/SKILL.md) | Ejecución de correcciones con test de regresión previo |
 | | [`repo-refactor`](skills/repo-refactor/SKILL.md) | Diseño de cambios incrementales |
@@ -169,7 +170,7 @@ PR/repository
 | **Helm / K8s** (`infra/helm/`, `gitops/`) | `repo-context` ➔ `repo-impact` ➔ `repo-architecture` ➔ `repo-security` |
 | **OpenTofu / Ansible** (`infra/`) | `repo-context` ➔ `repo-impact` ➔ `repo-architecture` |
 | **CI/CD** (`.github/workflows/`) | `repo-context` ➔ `repo-impact` ➔ `repo-ci` ➔ `repo-security` |
-| **Documentación pura** (`docs/`, `*.md`) | `repo-docs` *(Fast Track — no requiere suites técnicas)* |
+| **Documentación pura** (`docs/`, `*.md`) | `repo-docs` *(y `crafting-effective-readmes` al crear o mejorar `README.md`; Fast Track — no requiere suites técnicas)* |
 | **Archivos .ignore** (`.*ignore`) | `repo-lifecycle` *(configuration-hygiene)* ➔ `repo-quality` ➔ `repo-security` |
 | **Dependencias** (`package.json`) | `repo-context` ➔ `repo-impact` ➔ `repo-dependencies` ➔ `repo-security` |
 | **Nuevo Release** | `repo-release` ➔ `repo-ci` |
@@ -184,7 +185,6 @@ Todos los skills consumen los contratos definidos en `_shared/`:
 | :--- | :--- |
 | [`skill-contract.md`](skills/_shared/skill-contract.md) | Contrato común de salida, hechos volátiles, `repo-tool-exec` y worktrees |
 | [`cleanup-protocol.md`](skills/_shared/cleanup-protocol.md) | Protocolo único de depuración en 7 fases y matriz de consumidores |
-| [`aas-references.md`](skills/_shared/aas-references.md) | Referencias metodológicas externas aprobadas de AAS (`reference-only`) |
 | [`methodology.md`](skills/_shared/methodology.md) | Ciclo de 8 pasos, Evidence-first, clasificación P0-P3 |
 | [`change-impact-matrix.md`](skills/_shared/change-impact-matrix.md) | Cascada de dependencias por tipo de componente |
 | [`documentation-impact-matrix.md`](skills/_shared/documentation-impact-matrix.md) | Evaluación de drift entre código y documentación |
@@ -205,7 +205,6 @@ Todos los skills consumen los contratos definidos en `_shared/`:
 | [`hooks.json`](hooks.json) | Guardias de ciclo de vida de Antigravity (`PreToolUse`, `SessionStart`) respaldados por `scripts/worktree/agy-hook.mjs` |
 | `evals/` | Evaluaciones conductuales y estructurales ejecutadas con `npm run evals` |
 | [`references/_sections.md`](references/_sections.md) | Guías técnicas contrastivas de 4 bloques ancladas a ADRs |
-| [`aas/README.md`](aas/README.md) | Manifest y revisión local del catálogo externo AAS (`reference-only`) |
 
 ---
 

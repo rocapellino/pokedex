@@ -18,13 +18,6 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
   ...FRONTEND_FILE_METADATA,
   ...BACKEND_FILE_METADATA,
   ...PLATFORM_FILE_METADATA,
-  'tests/contracts/governance/aas_governance.test.ts': {
-    type: 'Contract / Governance',
-    targetDomain: 'Gobernanza AAS (Agentic Awesome Skills)',
-    targetArtifacts: ['.agents/aas/aas-stack.json'],
-    description:
-      'Valida contratos de gobernanza de skills y agents en aas-stack.json, stacks requeridos y catálogo de herramientas.',
-  },
   'tests/unit/pagination_limits.test.ts': {
     type: 'Unit',
     targetDomain: 'Límites de Paginación de la API',

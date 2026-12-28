@@ -27,45 +27,32 @@ test('🎯 Change Impact: Cambio puramente documental activa solo Fast Track de 
   assert.equal(result.triggers.ansible, false, 'ansible no debe activarse');
 });
 
-test('🤖 Change Impact: manifest AAS activa gobierno de agentes sin fuga a aplicación o infraestructura', () => {
-  const result = analyzeChangeImpact({ files: ['.agents/aas/aas-stack.json'], configPath: CONFIG_PATH });
-
-  assert.equal(result.triggers.agent_governance, true);
-  assert.equal(result.triggers.documentation, true);
-  assert.equal(result.triggers.linting, true);
-  assert.equal(result.triggers.backend, false);
-  assert.equal(result.triggers.frontend, false);
-  assert.equal(result.triggers.docker, false);
-  assert.equal(result.triggers.helm, false);
-  assert.equal(result.triggers.kubernetes, false);
-});
-
-test('🤖 Change Impact: validador y tests AAS activan el dominio canónico', () => {
-  const validator = analyzeChangeImpact({ files: ['scripts/aas-governance.ts'], configPath: CONFIG_PATH });
-  const contract = analyzeChangeImpact({
-    files: ['tests/contracts/governance/aas_governance.test.ts'],
-    configPath: CONFIG_PATH,
-  });
-
-  assert.equal(validator.triggers.agent_governance, true);
-  assert.equal(validator.triggers.linting, true);
-  assert.equal(contract.triggers.agent_governance, true);
-  assert.equal(contract.triggers.tests, true, 'el test AAS conserva además la regla general de tests');
-});
-
-test('🤖 Change Impact: SKILL.md local activa gobierno de agentes sin fuga a aplicación o infraestructura', () => {
+test('🤖 Change Impact: SKILL.md y hooks locales activan tests, linting y SAST sin fuga a aplicación o infraestructura', () => {
   const skill = analyzeChangeImpact({ files: ['.agents/skills/repo-docs/SKILL.md'], configPath: CONFIG_PATH });
+  const hooks = analyzeChangeImpact({ files: ['.agents/hooks.json'], configPath: CONFIG_PATH });
   const reference = analyzeChangeImpact({
     files: ['.agents/skills/repo-docs/references/readme-policy.md'],
     configPath: CONFIG_PATH,
   });
 
-  assert.equal(skill.triggers.agent_governance, true, 'borrar o renombrar una skill local debe activar el job AAS');
-  assert.equal(skill.triggers.documentation, true);
-  assert.equal(skill.triggers.backend, false);
-  assert.equal(skill.triggers.kubernetes, false);
-  assert.equal(reference.triggers.agent_governance, false, 'las referencias de una skill no activan el job AAS');
+  for (const [label, res] of [
+    ['SKILL.md', skill],
+    ['hooks.json', hooks],
+  ] as const) {
+    assert.equal(res.triggers.tests, true, `${label} debe activar tests`);
+    assert.equal(res.triggers.linting, true, `${label} debe activar linting`);
+    assert.equal(res.triggers.documentation, true, `${label} debe activar documentation`);
+    assert.equal(res.triggers.security_sast, true, `${label} debe activar security_sast`);
+    assert.equal(res.triggers.backend, false, `${label} no debe activar backend`);
+    assert.equal(res.triggers.frontend, false, `${label} no debe activar frontend`);
+    assert.equal(res.triggers.docker, false, `${label} no debe activar docker`);
+    assert.equal(res.triggers.kubernetes, false, `${label} no debe activar kubernetes`);
+    assert.equal(res.triggers.helm, false, `${label} no debe activar helm`);
+  }
+
   assert.equal(reference.triggers.documentation, true);
+  assert.equal(reference.triggers.tests, false, 'las referencias de una skill siguen Fast Track documental');
+  assert.equal(reference.triggers.linting, false, 'las referencias de una skill no activan linting general');
 });
 
 /**
@@ -354,7 +341,6 @@ test('🎯 AUD-WF-IMPACT-001: package.json y package-lock.json no disparan Full 
     assert.equal(result.triggers.opentofu, false, `${depFile} no debe activar opentofu`);
     assert.equal(result.triggers.ansible, false, `${depFile} no debe activar ansible`);
     assert.equal(result.triggers.documentation, false, `${depFile} no debe activar documentation`);
-    assert.equal(result.triggers.agent_governance, false, `${depFile} no debe activar agent_governance`);
   }
 
   for (const globalFile of ['scripts/detect-change-impact.ts', '.github/actions/setup-node-monorepo/action.yaml']) {

@@ -9,6 +9,9 @@ description: "Validación y hardening de manifiestos Kubernetes, Helm charts y �
 
 Garantizar la seguridad, conformidad de esquemas y postura DevSecOps de todos los artefactos de infraestructura como código (Helm, Kubernetes y GitOps con ArgoCD) antes de su integración a ramas principales.
 
+> [!NOTE]
+> **Frontera con `repo-architecture`:** `k8s-gitops-validator` ejecuta la validación técnica de manifiestos, esquemas y políticas; `repo-architecture` analiza coherencia sistémica, ADR Drift y trazado de rutas (`route-trace`).
+
 ## Alcance y Reglas de Infraestructura
 
 1. **Jerarquía y Delimitación de Entornos (ADR-030):**
@@ -21,7 +24,7 @@ Garantizar la seguridad, conformidad de esquemas y postura DevSecOps de todos lo
    - Cumplir con la configuración canónica en `.kube-linter.yaml` y `.checkov.yaml`.
    - Pods no privilegiados, `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, límites de recursos (`resources.limits` y `resources.requests`) y prohibición terminante de imágenes `:latest` en producción.
 4. **Admisión con Kyverno (ADR-017):**
-   - Ejecutar la suite de pruebas de políticas de admisión con `kyverno test infra/k8s/kyverno-test/`.
+   - Ejecutar la suite de pruebas de políticas de admisión con `kyverno test infra/k8s/kyverno-test/` (o vía `repo-tool-exec` si no está instalado en local: `npm run tool:exec -- run kyverno test infra/k8s/kyverno-test/`).
 5. **Aislamiento de Red Zero-Trust (ADR-013):**
    - Denegación por defecto en ingress/egress mediante `NetworkPolicy` y `CiliumNetworkPolicy`.
    - Bloqueo estricto de Egress hacia Cloud Metadata IMDS (`169.254.169.254/32`) para prevenir ataques SSRF.

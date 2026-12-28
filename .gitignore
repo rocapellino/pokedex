@@ -134,10 +134,3 @@ scratch/
 
 # Directorio canónico de artefactos temporales y efímeros (repository-hygiene)
 /tmp/
-
-# Artefactos efímeros de AAS Core (manifests y revisión sí se versionan)
-.agents/aas/plans/*
-!.agents/aas/plans/.gitkeep
-.agents/aas/cache/
-.agents/aas/runtime/
-.agents/aas/materialized/

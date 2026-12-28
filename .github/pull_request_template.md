@@ -56,7 +56,6 @@ npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
 | Dominio / Calidad | Impacto | Pipeline / Quality Gate |
 | :--- | :---: | :--- |
 | **Documentation** | — | `ci.yaml (docs-gate)` |
-| **Agent Governance** | — | `ci.yaml (aas-governance)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
 | **Frontend SPA** | — | `ci.yaml & web.yaml` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |

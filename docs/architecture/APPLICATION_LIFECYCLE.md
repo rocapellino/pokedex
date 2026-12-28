@@ -42,7 +42,6 @@ flowchart TD
         PUSH --> LIN_BOT["Linear Bot vincula PR y pasa a In Progress"]
         PUSH --> CI_PARALLEL["🎯 change-impact.yaml:<br/>Change Impact &amp; Pipeline Orchestrator"]
         CI_PARALLEL --> CI_AUDIT["🔍 ci-core → ci.yaml:<br/>Auditoría, Tests, Build, Trivy"]
-        CI_PARALLEL --> CI_AAS["🤖 agent_governance → ci.yaml:<br/>Allowlist, manifest y contratos AAS"]
         CI_PARALLEL --> CI_INFRA["⚙️ infra → infra.yaml:<br/>Helm, Tofu, Ansible, IaC"]
         PUSH --> CI_GITLEAKS["🔐 security-gitleaks.yaml:<br/>Secret Scanning (control always)"]
     end
@@ -138,7 +137,6 @@ flowchart TD
     4. **`unknown`** — ante una ruta no clasificada se aplica política **fail-closed** y se ejecuta Full CI.
   - Pipelines despachados por el orquestador:
     - **`ci-core` → `ci.yaml`**: Calidad, tipado, compilación esbuild, tests unitarios/pentest, npm audit, SonarQube Cloud con cobertura LCOV, Semgrep SAST, Dependency Review (solo en contexto de Pull Request), Trivy, Cosign y empaquetado seguro.
-    - **`agent_governance` → `ci.yaml`**: valida la allowlist local, el manifest fijado de AAS y sus contratos sin materializar skills upstream ni activar builds de aplicación o infraestructura.
     - **`infra` → `infra.yaml`**: Helm lint/template, esquemas Kubeconform, Kube-linter, Kyverno CLI, OpenTofu, Ansible y Checkov IaC.
     - **`web.yaml`**, **`config-linters.yaml`** y **`security-code-scanning.yaml`**: workflows reutilizables cuya ejecución condicional decide exclusivamente `change-impact.yaml`.
   - **Required independent controls:** `security-gitleaks.yaml` detecta credenciales en **todos** los Pull Requests, incluidos los documentales. Como *Required Status Check*, no declara `paths` ni `paths-ignore` y permanece deliberadamente fuera del orquestador.
