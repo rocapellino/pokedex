@@ -5,6 +5,12 @@
 # `github.workflow` conserva el nombre del workflow INVOCADOR, por lo que todos
 # los reusables calculaban el mismo grupo y se cancelaban entre sí. La
 # serialización por PR ya la aplica `change-impact.yaml` a nivel de workflow.
+#
+# NOTA (Supply Chain): no se usa `subosito/flutter-action` porque invoca
+# internamente `actions/cache@v5` por tag sin SHA completo, bloqueado por la
+# política de GitHub Actions de `rocapellino/pokedex`. En su lugar se instala
+# el tag exacto de Flutter verificando su commit SHA y se cachea con
+# `actions/cache` fijado por SHA completo.
 name: 📱 Mobile Flutter CI
 
 on:
@@ -30,27 +36,50 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Flutter SDK
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      - name: 2. Restaurar Caché de Flutter SDK y Pub Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          flutter-version: "3.47.9"
-          channel: "stable"
-          cache: true
-          pub-cache: true
+          path: |
+            ${{ runner.tool_cache }}/flutter-sdk
+            ~/.pub-cache
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-3.47.9-${{ hashFiles('apps/mobile/pubspec.lock') }}
+          restore-keys: |
+            flutter-${{ runner.os }}-${{ runner.arch }}-3.47.9-
 
-      - name: 3. Instalar Dependencias Pub
+      - name: 3. Instalar Flutter SDK (3.47.9) y Configurar PATH
+        shell: bash
+        env:
+          FLUTTER_VERSION: "3.47.9"
+          FLUTTER_COMMIT: "c197ca5199e9ee5661e865596c9c07294dfab51c"
+          FLUTTER_DIR: ${{ runner.tool_cache }}/flutter-sdk
+        run: |
+          set -euo pipefail
+          if [ ! -x "${FLUTTER_DIR}/bin/flutter" ]; then
+            rm -rf "${FLUTTER_DIR}"
+            git clone --depth 1 --branch "${FLUTTER_VERSION}" https://github.com/flutter/flutter.git "${FLUTTER_DIR}"
+          fi
+          ACTUAL_SHA="$(git -C "${FLUTTER_DIR}" rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${FLUTTER_COMMIT}" ]; then
+            echo "❌ Commit inesperado en Flutter SDK: ${ACTUAL_SHA} (esperado: ${FLUTTER_COMMIT})"
+            exit 1
+          fi
+          echo "${FLUTTER_DIR}/bin" >> "${GITHUB_PATH}"
+          echo "${HOME}/.pub-cache/bin" >> "${GITHUB_PATH}"
+          "${FLUTTER_DIR}/bin/flutter" --version
+
+      - name: 4. Instalar Dependencias Pub
         run: flutter pub get
 
-      - name: 4. Verificar Formato Dart
+      - name: 5. Verificar Formato Dart
         run: dart format --output=none --set-exit-if-changed lib test
 
-      - name: 5. Análisis Estático (flutter analyze)
+      - name: 6. Análisis Estático (flutter analyze)
         run: flutter analyze
 
-      - name: 6. Ejecutar Pruebas Unitarias y de Widgets
+      - name: 7. Ejecutar Pruebas Unitarias y de Widgets
         run: flutter test
 
-      - name: 7. Compilar APK Android (Debug)
+      - name: 8. Compilar APK Android (Debug)
         run: flutter build apk --debug
 
   build-ios:
@@ -68,16 +97,39 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 2. Configurar Flutter SDK
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      - name: 2. Restaurar Caché de Flutter SDK y Pub Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          flutter-version: "3.47.9"
-          channel: "stable"
-          cache: true
-          pub-cache: true
+          path: |
+            ${{ runner.tool_cache }}/flutter-sdk
+            ~/.pub-cache
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-3.47.9-${{ hashFiles('apps/mobile/pubspec.lock') }}
+          restore-keys: |
+            flutter-${{ runner.os }}-${{ runner.arch }}-3.47.9-
 
-      - name: 3. Instalar Dependencias Pub
+      - name: 3. Instalar Flutter SDK (3.47.9) y Configurar PATH
+        shell: bash
+        env:
+          FLUTTER_VERSION: "3.47.9"
+          FLUTTER_COMMIT: "c197ca5199e9ee5661e865596c9c07294dfab51c"
+          FLUTTER_DIR: ${{ runner.tool_cache }}/flutter-sdk
+        run: |
+          set -euo pipefail
+          if [ ! -x "${FLUTTER_DIR}/bin/flutter" ]; then
+            rm -rf "${FLUTTER_DIR}"
+            git clone --depth 1 --branch "${FLUTTER_VERSION}" https://github.com/flutter/flutter.git "${FLUTTER_DIR}"
+          fi
+          ACTUAL_SHA="$(git -C "${FLUTTER_DIR}" rev-parse HEAD)"
+          if [ "${ACTUAL_SHA}" != "${FLUTTER_COMMIT}" ]; then
+            echo "❌ Commit inesperado en Flutter SDK: ${ACTUAL_SHA} (esperado: ${FLUTTER_COMMIT})"
+            exit 1
+          fi
+          echo "${FLUTTER_DIR}/bin" >> "${GITHUB_PATH}"
+          echo "${HOME}/.pub-cache/bin" >> "${GITHUB_PATH}"
+          "${FLUTTER_DIR}/bin/flutter" --version
+
+      - name: 4. Instalar Dependencias Pub
         run: flutter pub get
 
-      - name: 4. Compilar Proyecto iOS (Release sin firma)
+      - name: 5. Compilar Proyecto iOS (Release sin firma)
         run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://pokedex.example.invalid
