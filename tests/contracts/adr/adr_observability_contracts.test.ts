@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertDocsPortalLinksAdrIndex } from '../../helpers/docs-portal.js';
+import { PROFILES, renderChart } from '../../helpers/helm-render.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
 
 test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coherentes con infra/monitoring/alerts.yaml', () => {
@@ -246,9 +247,19 @@ test('🛡️ Infra Hygiene: ServiceMonitor único, sin políticas huérfanas ba
 
   assert.match(
     redisTpl,
-    /strategy:\s*\r?\n\s+type:\s*Recreate/,
-    'redis-deployment.yaml debe declarar strategy.type: Recreate para PVC RWO',
+    /strategy:\s*\r?\n\s+type:\s*Recreate\r?\n\s+rollingUpdate:\s*null/,
+    'redis-deployment.yaml debe declarar strategy.type: Recreate y rollingUpdate: null para compatibilidad con ServerSideApply',
   );
+  const preprodDocs = renderChart(PROFILES.preprod);
+  const redisDeploy = preprodDocs.find((doc) => doc.kind === 'Deployment' && doc.metadata.name === 'redis');
+  assert.ok(redisDeploy, 'pre-prod debe renderizar Deployment/redis');
+  assert.equal(redisDeploy.spec.strategy?.type, 'Recreate');
+  assert.equal(
+    Object.hasOwn(redisDeploy.spec.strategy ?? {}, 'rollingUpdate'),
+    true,
+    'Deployment/redis renderizado debe declarar rollingUpdate explícito para limpiar estrategias RollingUpdate previas en SSA',
+  );
+  assert.equal(redisDeploy.spec.strategy?.rollingUpdate, null);
   assert.ok(
     composeDev.includes('${POSTGRES_USER:-pokedex_app}') && !composeDev.includes('${POSTGRES_USER:-postgres}'),
     'docker-compose.dev.yaml debe usar ${POSTGRES_USER:-pokedex_app} en POSTGRES_DATA_SOURCE_NAME',

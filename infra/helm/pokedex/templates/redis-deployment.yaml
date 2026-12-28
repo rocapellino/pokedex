@@ -24,8 +24,10 @@ metadata:
 spec:
   replicas: {{ .Values.redis.replicaCount }}
   # PVC ReadWriteOnce requiere Recreate para evitar Multi-Attach en clústeres multi-nodo (AUD-INF-VALUES-002).
+  # rollingUpdate: null limpia el bloque heredado de despliegues previos bajo ServerSideApply=true en ArgoCD.
   strategy:
     type: Recreate
+    rollingUpdate: null
   selector:
     matchLabels:
       app: redis
