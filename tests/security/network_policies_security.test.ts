@@ -116,13 +116,20 @@ test('🛡️ Helm Security: el ingreso a la API se limita a web, controlador de
     );
 
     const { namespace, labelKey, labelValue } = expectedController[profile];
-    assert.ok(
-      peers.some(
-        (p: any) =>
-          p.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === namespace &&
-          p.podSelector?.matchLabels?.[labelKey] === labelValue,
-      ),
+    const controllerPeers = peers.filter(
+      (p: any) =>
+        p.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === namespace &&
+        p.podSelector?.matchLabels?.[labelKey] === labelValue,
+    );
+    assert.equal(
+      controllerPeers.length,
+      1,
       `[${profile}] el controlador de ingress (${namespace}/${labelKey}=${labelValue}) debe alcanzar la API`,
+    );
+    assert.deepEqual(
+      controllerPeers[0].podSelector.matchLabels,
+      { [labelKey]: labelValue },
+      `[${profile}] podSelector.matchLabels del controlador de ingress no debe heredar etiquetas ajenas por deep-merge de Helm`,
     );
     assert.ok(
       peers.some((p: any) => p.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'monitoring'),

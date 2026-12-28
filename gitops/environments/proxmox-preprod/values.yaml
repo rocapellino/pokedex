@@ -187,9 +187,13 @@ networkPolicies:
   enabled: true
   # AUD-ARCH-NET-001: el Ingress de K3s es Traefik en kube-system y enruta /api/ y /pokemons
   # directo a la API; antes solo llegaba gracias a un ipBlock 0.0.0.0/0 en el ingreso de la API.
+  # Se anula explícitamente `k8s-app` heredado de values.yaml (cilium-envoy): Helm hace
+  # deep-merge de mapas y combinar ambas etiquetas en matchLabels (AND lógico) bloqueaba
+  # todo el tráfico de Traefik hacia la API con 502 Bad Gateway.
   ingressController:
     namespace: kube-system
     podLabels:
+      k8s-app: null
       app.kubernetes.io/name: traefik
   egress:
     antiSsrf: true
