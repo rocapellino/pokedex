@@ -391,7 +391,7 @@ export function formatImpactMarkdown(
     { domain: 'Documentation', affected: triggers.documentation, pipeline: 'ci.yaml (docs-gate)' },
     { domain: 'Agent Governance', affected: triggers.agent_governance, pipeline: 'ci.yaml (aas-governance)' },
     { domain: 'Backend Core', affected: triggers.backend, pipeline: 'ci.yaml (code-quality)' },
-    { domain: 'Frontend SPA', affected: triggers.frontend, pipeline: 'ci.yaml & web.yaml' },
+    { domain: 'Frontend MPA', affected: triggers.frontend, pipeline: 'ci.yaml & web.yaml' },
     { domain: 'Unit & Integration Tests', affected: triggers.tests, pipeline: 'ci.yaml (sonarcloud) & fuzzing' },
     { domain: 'Docker Images', affected: triggers.docker, pipeline: 'build-docker & Cosign' },
     { domain: 'Kubernetes & GitOps', affected: triggers.kubernetes, pipeline: 'infra.yaml & Kind' },
@@ -406,7 +406,7 @@ export function formatImpactMarkdown(
     {
       domain: 'PR Governance (always)',
       affected: triggers.pr_governance,
-      pipeline: 'PR template & políticas de calidad',
+      pipeline: 'change-impact.yaml (pr-governance)',
     },
     { domain: 'Security: Secrets Scan (always)', affected: triggers.security_secrets, pipeline: 'Gitleaks Detector' },
     { domain: 'Security: SAST Code', affected: triggers.security_sast, pipeline: 'Semgrep & njsscan' },
