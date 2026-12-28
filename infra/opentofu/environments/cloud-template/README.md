@@ -1,7 +1,7 @@
 # ☁️ Entorno OpenTofu: Cloud-Template (Plantilla Universal Cloud-Neutral)
 
 > **ESTADO DE SOPORTE:** Plantilla Canónica Multi-Cloud Neutral.
-> **TARGET DE PRODUCCIÓN OFICIAL ON-PREMISES:** Proxmox VE ([`../proxmox/`](../proxmox)).
+> **ENTORNO ACTIVO ON-PREMISE (PRE-PROD):** Proxmox VE ([`../proxmox/`](../proxmox)) · **PROD CLOUD:** Blueprint agnóstico inactivo ([ADR-030](../../../../docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)).
 
 ---
 
@@ -29,6 +29,7 @@ A diferencia de los entornos acoplados a APIs de un proveedor específico:
 | `memory_mb` | `number` | `8192` | Memoria RAM en MB por nodo. |
 | `disk_size_gb` | `number` | `50` | Tamaño de almacenamiento en GB. |
 | `network_id` | `string` | `"cloud-vpc-subnet-default"` | Identificador lógico de red o subred. |
+| `tags` | `map(string)` | `{}` | Etiquetas comunes aplicadas a los recursos. |
 
 ## 3. Uso
 
@@ -45,3 +46,5 @@ tofu validate
 # 4. Generar plan de ejecución
 tofu plan
 ```
+
+Desde la raíz del monorepo, la validación sintáctica canónica de todos los entornos se ejecuta con `task infra:validate`.

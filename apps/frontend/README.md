@@ -9,6 +9,9 @@ Este directorio aloja la aplicación web cliente de la **Pokédex**, empaquetada
 ```text
 apps/frontend/
 ├── Dockerfile          # Imagen de producción Nginx Alpine multi-stage no-root
+├── package.json        # Workspace @pokedex/frontend y scripts locales
+├── lighthouserc.json   # Configuración y aserciones de Lighthouse CI
+├── playwright.config.ts # Configuración de pruebas E2E y accesibilidad
 ├── nginx.conf.template # SSOT de la configuración de Nginx (inyección de variables por envsubst)
 ├── nginx.conf          # Artefacto GENERADO desde la plantilla (fallback dev local sin Docker)
 ├── vite.config.ts      # Configuración de Vite para empaquetado multi-página (MPA)
@@ -21,9 +24,11 @@ apps/frontend/
 │   ├── theme.ts        # Selector de tema (Claro / Oscuro / Sistema) Zero-FOUC
 │   ├── sanitizer.ts    # Envoltorio de seguridad DOMPurify anti-XSS
 │   ├── types.ts        # Tipos e interfaces de Pokémon y estado
-│   ├── components/     # Componentes de UI reutilizables entre ambas páginas
+│   ├── components/     # Componentes principales de UI reutilizables entre ambas páginas
 │   │   ├── pokemon-card.ts     # Tarjeta de resumen del catálogo
 │   │   ├── modal-detail.ts     # Detalle: stats, debilidades y evolución
+│   │   ├── modal-evolution.ts  # Árbol de evoluciones y ramificaciones
+│   │   ├── modal-mega.ts       # Megaevoluciones del espécimen
 │   │   ├── modal-auth.ts       # Autenticación y emisión de token
 │   │   ├── modal-crud.ts       # Formularios de alta/edición/borrado
 │   │   ├── admin-table.ts      # Tabla de administración con paginación
@@ -46,14 +51,19 @@ apps/frontend/
 │   │   ├── 14-evolutions-advanced.css # Evoluciones oficiales y ramificaciones
 │   │   ├── backoffice.css      # Estilos del panel administrativo CRUD
 │   │   └── index.css           # Punto de entrada CSS empaquetado por Vite
-│   └── shared/         # Lógica compartida (client API, constantes, formato, UI)
+│   └── shared/         # Lógica compartida principal (API, HTML seguro, a11y, formato, UI)
 │       ├── api.ts            # Cliente HTTP tipado contra el backend
 │       ├── constants.ts      # Colores por tipo, catálogos y umbrales
 │       ├── formatters.ts     # Normalización y formateo de datos de Pokémon
+│       ├── html.ts           # Plantilla etiquetada html y setHtml con SafeHtml/DOMPurify
+│       ├── skip-link.ts      # Enlace accesible de salto a la paginación
+│       ├── page-focus.ts     # Gestión de foco y anuncios sr-only al cambiar de página
 │       ├── ui.ts             # Helpers de render: badges, toasts, plantillas
 │       └── index.ts          # Barrel de exportación
 └── public/             # Assets estáticos servidos al navegador
     ├── fonts/          # Fuentes autoalojadas (.woff2, subset latino; ver sección Tipografía)
+    ├── robots.txt      # Directivas básicas de rastreo SEO
+    ├── theme-init.js   # Inicialización temprana de tema Zero-FOUC
     └── favicon.*       # Iconografía y branding
 ```
 
@@ -76,7 +86,7 @@ apps/frontend/
 
 ## 🛡️ Características de Seguridad y Rendimiento
 
-1. **Reverse Proxy Integrado:** Nginx actúa como proxy reverso enrutando las peticiones `/api/` directamente al backend (`pokemon-api:3000`), ocultando la topología interna.
+1. **Reverse Proxy Integrado:** Nginx actúa como proxy reverso enrutando las peticiones `/api/` y `/pokemons` directamente al backend (`api:3000`), ocultando la topología interna.
 2. **Políticas de Seguridad HTTP:**
    - Cabeceras estrictas: `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
    - `Content-Security-Policy`: Protección contra inyecciones XSS restringiendo orígenes de scripts, estilos y conexiones.
@@ -157,7 +167,7 @@ Al revisar un cambio que empeore estas cifras, comparar siempre contra el resume
 
 ```bash
 npm run build:frontend
-npx lhci autorun --collect.numberOfRuns=1 --collect.settings.chromeFlags="--no-sandbox --headless=new"
+npx lhci autorun --config=apps/frontend/lighthouserc.json --collect.numberOfRuns=1 --collect.settings.chromeFlags="--no-sandbox --headless=new"
 ```
 
 Si una ejecución anterior no cerró (puerto `3000` ocupado o contenedor `lighthouse-nginx` vivo), detenerla con `docker rm -f lighthouse-nginx`. Las cifras locales dependen del equipo: comparar solo contra mediciones del mismo entorno.
@@ -169,9 +179,15 @@ Si una ejecución anterior no cerró (puerto `3000` ocupado o contenedor `lighth
 El frontend se levanta automáticamente como parte del stack de Docker Compose o del Chart de Helm:
 
 ```bash
+# Build, pruebas del frontend y verificación de plantilla Nginx
+npm run build:frontend
+npm run test:frontend
+npm run test:e2e
+npm run test:a11y
+npm run nginx:conf:check
+
 # Desarrollo local con Docker Compose
 docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d --build
-
-# Acceso local
-http://localhost:8080/
 ```
+
+Acceso local: `http://localhost:8080/` (Backoffice en `http://localhost:8080/backoffice.html`).

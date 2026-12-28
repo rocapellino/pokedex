@@ -45,7 +45,10 @@ Para mantener una separación clara de incumbencias (*separation of concerns*):
 infra/ansible/
 ├── ansible.cfg              # Configuración de ejecución, SSH pipelining y rutas de inventario
 ├── deploy_excludes.txt      # Lista canónica de exclusión de secretos (.env) y artefactos en rsync
+├── collections-github.lock  # Lock de colecciones Ansible instaladas desde GitHub
+├── collections.sha256       # Checksums SHA-256 de colecciones Ansible
 ├── README.md                # Este documento de arquitectura y guía operativa
+├── requirements-ci.txt      # Dependencias Python de Ansible para CI
 ├── requirements.yaml        # Dependencias de colecciones y roles externos
 ├── inventories/
 │   ├── proxmox/
@@ -87,19 +90,32 @@ El playbook `security_hardening.yaml` aplica una política de **denegación por 
 
 ## 🚀 Guía de Ejecución
 
-### 1. Preparación Completa de Hosts
+### Comandos Canónicos (vía Taskfile)
+
+```bash
+task ansible:syntax          # Validar sintaxis de playbooks
+task ansible:prepare         # Preparación integral de hosts
+task ansible:harden          # Hardening SSH y firewall UFW Zero-Trust
+task ansible:validate        # Verificar estado de CRI, UFW y swap
+task k3s:setup:proxmox       # Desplegar K3s y Cilium eBPF en Proxmox
+task vault:setup:proxmox     # Aprovisionar HashiCorp Vault en LXC
+```
+
+### Invocación Directa (`ansible-playbook`)
+
+#### 1. Preparación Completa de Hosts
 
 ```bash
 ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml infra/ansible/playbooks/prepare_hosts.yaml
 ```
 
-### 2. Validación de Cumplimiento y Estado (Dry-Run / Verification)
+#### 2. Validación de Cumplimiento y Estado (Dry-Run / Verification)
 
 ```bash
 ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml infra/ansible/playbooks/validate_hosts.yaml
 ```
 
-### 3. Aplicación de Hardening y Firewall Zero-Trust
+#### 3. Aplicación de Hardening y Firewall Zero-Trust
 
 ```bash
 ansible-playbook -i infra/ansible/inventories/proxmox/hosts.yaml infra/ansible/playbooks/security_hardening.yaml \
