@@ -14,8 +14,8 @@ Automatizar y guiar el ciclo de vida de los **Architectural Decision Records (AD
 1. **Ubicación Canónica:**
    - Todos los ADRs residen en `docs/decisions/ADR-XXX-<slug-kebab-case>.md`.
 2. **Inmutabilidad de Identificadores Históricos:**
-   - Los números de decisiones consolidadas o retiradas (`ADR-019`, `ADR-021`, `ADR-022`, `ADR-024`, `ADR-026`, `ADR-028`, `ADR-029`) **nunca se reutilizan**.
-   - Para un nuevo ADR, el número asignado debe ser el siguiente secuencial estrictamente superior al último registrado (ej. posterior a `ADR-031`).
+   - Los números de decisiones consolidadas o retiradas registrados en [docs/decisions/README.md](../../../docs/decisions/README.md) **nunca se reutilizan**.
+   - Para un nuevo ADR, el número asignado debe ser el siguiente secuencial estrictamente superior al último registrado en el catálogo canónico.
 3. **Estructura Obligatoria de un ADR:**
    - **Título:** `# ADR-XXX: <Título Descriptivo en Español>`
    - **Estado:** `Aceptado el AAAA-MM-DD` (o `Propuesto`, `Enmienda contractualmente a...`).

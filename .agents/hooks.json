@@ -2,7 +2,7 @@
   "worktree-governance-guard": {
     "PreToolUse": [
       {
-        "matcher": "run_command|write_to_file|replace_file_content",
+        "matcher": "run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
         "hooks": [
           {
             "type": "command",
@@ -12,10 +12,10 @@
         ]
       }
     ],
-    "PreInvocation": [
+    "SessionStart": [
       {
         "type": "command",
-        "command": "node ../scripts/worktree/agy-hook.mjs pre-invocation",
+        "command": "node ../scripts/worktree/agy-hook.mjs session-start",
         "timeout": 10
       }
     ]

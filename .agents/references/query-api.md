@@ -2,7 +2,7 @@
 
 ## 1. Por qué importa (Why It Matters)
 
-La frontera entre el backend (Node.js 24 LTS / Express) y el frontend (Vite / MPA) requiere contratos estructurales inmutables para erradicar el *API drift* y garantizar interoperabilidad sin recompilaciones acopladas. Por gobernanza de dependencias (`AUD-DEP-ZOD-001`), la raíz del monorepo aloja Zod 3 (heredado por Lighthouse CI), mientras que el backend opera con Zod 4. Importar librerías de validación en `@pokedex/contracts` quiebra la resolución determinista del gestor de paquetes. Por ello, `@pokedex/contracts` debe contener **estrictamente tipos puros de TypeScript**, y toda validación runtime debe ocurrir dentro de `apps/backend/` bajo arquitectura *Fail-Closed* (ADR-027).
+La frontera entre el backend (Node.js 24 LTS / Express) y el frontend (Vite / MPA) requiere contratos estructurales inmutables para erradicar el *API drift* y garantizar interoperabilidad sin recompilaciones acopladas. El monorepo unifica Zod 4 mediante `overrides` en `package.json`, pero por gobernanza de dependencias (`AUD-DEP-ZOD-001`), `@pokedex/contracts` debe contener **estrictamente tipos puros de TypeScript con 0 dependencias runtime**, restringiendo cualquier importación de `zod` exclusivamente a `apps/backend/` bajo arquitectura *Fail-Closed* (ADR-027).
 
 ---
 
@@ -54,7 +54,7 @@ export type PokemonListResponse = {
   total: number;
 };
 
-// 2. En apps/backend/src/routes/pokemon.ts (Zod 4 aislado en backend):
+// 2. En apps/backend/src/routes/pokemons.ts (Zod 4 aislado en backend):
 import type { Pokemon, PokemonListResponse } from '@pokedex/contracts';
 import { z } from 'zod';
 

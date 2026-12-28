@@ -102,19 +102,6 @@ tools:
       workdir: "/repo"
       default_args: []
 
-  terraform:
-    description: "Infraestructura como Código Terraform"
-    local:
-      executable: "terraform"
-      version_args: ["version"]
-      version_regex: 'Terraform v(\d+\.\d+\.\d+)'
-    container:
-      image: "hashicorp/terraform:1.11.0@sha256:ece24a48464368a6b59aeb949ccaefd415d0c9c7bf8db1011db5701a83d3d26e"
-      network: "bridge" # descarga providers en init
-      mount_mode: "rw"
-      workdir: "/repo"
-      default_args: []
-
   helm:
     description: "Gestor de paquetes de Kubernetes para despliegue de Charts"
     local:

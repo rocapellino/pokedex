@@ -1,0 +1,40 @@
+# Demarcación Estricta de Responsabilidades entre Skills
+
+Este documento detalla la frontera operativa de cada skill coordinada por [`repo-lifecycle`](../SKILL.md) para evitar duplicaciones y mantener límites arquitectónicos claros:
+
+1. **`repo-lifecycle` (Orquestación, Full-Audit & Consolidación):**
+   - Decide el flujo general, el orden de invocación y coordina el ciclo de vida completo.
+   - Centraliza el dominio de **`configuration-hygiene`** integrando la auditoría de todos los archivos `*.ignore`.
+   - Consolida los hallazgos de todas las skills en el reporte final.
+2. **`repo-quality` (Quality Gates Técnicos y Formato):**
+   - Ejecuta y audita linters (`npm run lint`, `typecheck`), formateo y la inspección/ejecución de [`.pre-commit-config.yaml`](../../../../.pre-commit-config.yaml).
+   - Valida la sintaxis y formateo de archivos de configuración cuando corresponda.
+   - Genera evidencias estructuradas diferenciando `EXECUTED_SUCCESS`, `EXECUTED_FAILED`, `NOT_AVAILABLE_LOCAL`, `NOT_APPLICABLE` o `NOT_EXECUTED`.
+3. **`repo-security` (Superficie de Seguridad y DevSecOps):**
+   - Analiza implicancias de seguridad de las exclusiones (riesgo de enmascarar secretos o código no auditado).
+   - Audita a fondo las excepciones de `.gitleaksignore` y `.trivyignore` bajo principios Zero-Trust.
+   - Evalúa secretos, SAST, SBOM, Cosign, SLSA y políticas de clúster Kubernetes.
+4. **`repo-testing` (Estrategia y Gobernanza Multidimensional de Pruebas):**
+   - Evalúa cobertura, duplicación, valor, velocidad, estabilidad y relación fáctica con el código fuente.
+   - Aplica la taxonomía de 12 estados (`KEEP`, `KEEP_IMPROVE`, `DUPLICATE`, `REDUNDANT`, `OBSOLETE`, `BROKEN`, `FLAKY`, `SLOW`, `MOVE`, `MERGE`, `DELETE`, `REVIEW`).
+   - Diferencia Application Tests de Policy-as-Test y detecta antipatrones (God Test Files, asertos vacíos, dependencias temporales/externas).
+5. **`repo-docs` (Ciclo de Vida, Gobernanza e Integridad Documental):**
+   - Responsable de ejecutar el ciclo de vida documental completo conforme a [documentation-governance.md](../../../rules/documentation-governance.md) y su contrato declarativo (`documentation-contract.yaml`): límites (*boundaries*), presupuestos (*budgets*), inventario, clasificación en 7 estados, validación cruzada fáctica contra código/configuración/IaC/GitOps, remediación activa, depuración de referencias huérfanas y Markdown Quality Gate (`npm run lint:md`).
+   - Evalúa si cambios en archivos `.ignore` generan drift con la documentación funcional.
+6. **`repo-pr` (Preparación y Gate de Pull Request):**
+   - Descubre dinámicamente el PR Template real del repositorio ([`.github/pull_request_template.md`](../../../../.github/pull_request_template.md)) como única Fuente de Verdad.
+   - Aplica el contrato determinista `scripts/validate-pr-body.ts` (`npm run pr:validate`) con compuertas bloqueantes pre-publicación (`tmp/pr-body.md`) y post-publicación (`--remote`), asegurando que todos los encabezados del template se preserven (`template headings ⊆ PR headings`) sin estructuras sustitutas.
+   - Consume las evidencias consolidadas por `repo-lifecycle` y las skills de dominio para el PR Readiness Gate.
+   - Redacta el título, descripción y checklists en español ([language-policy.md](../../_shared/language-policy.md)). No realiza auditorías completas redundantes.
+7. **`repo-release` (Gobernanza de Release y Promoción):**
+   - Gobierna la transición de los cuatro niveles: `MAIN` → `RELEASE` → `GITOPS` → `RUNTIME`.
+8. **`repo-maintenance` (Higiene de Tooling, Scripts y Cleanup):**
+   - Ejecuta la fase 6 (*Depurar*) aplicando el [protocolo único de depuración](../../_shared/cleanup-protocol.md) a scripts, utilidades y artefactos obsoletos, con la taxonomía de 8 estados.
+9. **Auditoría del Catálogo de Skills (capacidad interna de `repo-lifecycle`):**
+   - Verifica que las skills reflejen fielmente las capacidades activas del repositorio sin desfases ni solapamiento de atribuciones.
+   - Contrasta los nombres de skills contra los directorios reales de `.agents/skills/` y contra los comandos documentados, para detectar referencias huérfanas.
+   - Declara el vocabulario de estado empleado según el registro canónico de [`state-model.md`](../../_shared/state-model.md) §3.
+   - Como referencia metodológica externa se admite `project-skill-audit` del catálogo AAS, aprobado solo como `APPROVED_REFERENCE` y gobernado por `repo-lifecycle` (`scripts/aas-governance.ts`). No se materializa ni se ejecuta código upstream.
+10. **`repo-tool-exec` (Resolución y Ejecución Reproducible de Herramientas):**
+    - Resuelve y ejecuta de forma reproducible herramientas externas (binario local verificado o contenedor efímero de fallback en docker, podman o nerdctl) conforme a [`tool-catalog.yaml`](../../repo-tool-exec/references/tool-catalog.yaml).
+    - No realiza orquestación del ciclo ni impone flujos; opera exclusivamente como resolvedor y ejecutor agnóstico de herramientas bajo demanda.

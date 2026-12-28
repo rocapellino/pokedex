@@ -182,6 +182,9 @@ Todos los skills consumen los contratos definidos en `_shared/`:
 
 | Archivo | Propósito |
 | :--- | :--- |
+| [`skill-contract.md`](skills/_shared/skill-contract.md) | Contrato común de salida, hechos volátiles, `repo-tool-exec` y worktrees |
+| [`cleanup-protocol.md`](skills/_shared/cleanup-protocol.md) | Protocolo único de depuración en 7 fases y matriz de consumidores |
+| [`aas-references.md`](skills/_shared/aas-references.md) | Referencias metodológicas externas aprobadas de AAS (`reference-only`) |
 | [`methodology.md`](skills/_shared/methodology.md) | Ciclo de 8 pasos, Evidence-first, clasificación P0-P3 |
 | [`change-impact-matrix.md`](skills/_shared/change-impact-matrix.md) | Cascada de dependencias por tipo de componente |
 | [`documentation-impact-matrix.md`](skills/_shared/documentation-impact-matrix.md) | Evaluación de drift entre código y documentación |
@@ -192,6 +195,17 @@ Todos los skills consumen los contratos definidos en `_shared/`:
 | [`report-template.md`](skills/_shared/report-template.md) | Estructura del reporte consolidado de auditoría |
 | [`markdown-quality.md`](skills/_shared/markdown-quality.md) | Markdown Quality Gate — 0 errores `MDxxx` obligatorio |
 | [`source-of-truth.md`](skills/_shared/source-of-truth.md) | Jerarquía de fuentes de verdad (SSOT vs. evidencia histórica) |
+
+---
+
+## Componentes de Soporte en `.agents/`
+
+| Ruta | Propósito |
+| :--- | :--- |
+| [`hooks.json`](hooks.json) | Guardias de ciclo de vida de Antigravity (`PreToolUse`, `SessionStart`) respaldados por `scripts/worktree/agy-hook.mjs` |
+| `evals/` | Evaluaciones conductuales y estructurales ejecutadas con `npm run evals` |
+| [`references/_sections.md`](references/_sections.md) | Guías técnicas contrastivas de 4 bloques ancladas a ADRs |
+| [`aas/README.md`](aas/README.md) | Manifest y revisión local del catálogo externo AAS (`reference-only`) |
 
 ---
 
