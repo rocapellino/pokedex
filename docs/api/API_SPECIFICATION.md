@@ -29,6 +29,7 @@ Esta guía define formalmente todos los endpoints REST, parámetros, estructuras
 - **Cabeceras de Seguridad:** Inyección automática de `Content-Security-Policy`, `Strict-Transport-Security`, `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `X-XSS-Protection: 0` y `Referrer-Policy: strict-origin-when-cross-origin`. Supresión de `X-Powered-By`.
 - **Políticas CORS:** Configuración en modo *fail-closed*. En producción exige definición explícita de `CORS_ORIGINS`; en desarrollo restringe estrictamente a loopback (`localhost:3000`, `localhost:8080`, `127.0.0.1`).
 - **Estrategia de Caché y Validación Condicional:** Catálogo en memoria y Valkey 8 con resolución sub-3ms mediante claves `pokedex:list:*` e invalidación automática ante mutaciones. Validación condicional de clientes mediante cabeceras `ETag` y `Cache-Control: public, max-age=60, stale-while-revalidate=300`.
+- **Contrato OpenAPI 3.1 (Clientes Móviles):** Los endpoints públicos de lectura y salud consumidos por el cliente móvil Flutter (`apps/mobile`) están formalizados en [openapi.yaml](./openapi.yaml) y validados contra `@pokedex/contracts` (ADR-032).
 
 ---
 

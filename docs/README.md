@@ -35,6 +35,7 @@ flowchart TD
     ARCH --> A15["🔁 GITOPS_PROMOTION_WORKFLOW.md"]
 
     API --> AP1["📡 API_SPECIFICATION.md"]
+    API --> AP2["📱 openapi.yaml"]
 
     DEVOPS --> D1["🤖 GITHUB_WORKFLOWS_GUIDE.md"]
     DEVOPS --> D2["🌿 GIT_BRANCHING_AND_MERGE_WORKFLOW.md"]
@@ -77,7 +78,7 @@ flowchart TD
 
     class PORTAL main;
     class ARCH,API,DEVOPS,BEST,RUN,SEC,ADR,OPS,TEST section;
-    class A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,AP1,D1,D2,D3,B1,R1,R2,R3,R4,R5,R6,R7,R8,S1,S2,S3,AD1,OP1,OP2,OP3,OP4,OP5,OP6,OP7,OP8,OP9,OP10,OP11,OP12,OP13,T1 doc;
+    class A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,A13,A14,A15,AP1,AP2,D1,D2,D3,B1,R1,R2,R3,R4,R5,R6,R7,R8,S1,S2,S3,AD1,OP1,OP2,OP3,OP4,OP5,OP6,OP7,OP8,OP9,OP10,OP11,OP12,OP13,T1 doc;
 ```
 
 ---
@@ -107,6 +108,7 @@ flowchart TD
 ### 2. 📡 Contratos e Interfaces de API ([`docs/api/`](./api/))
 
 - 📡 [**API_SPECIFICATION.md**](./api/API_SPECIFICATION.md): Especificación formal de los endpoints REST del backend (`/pokemons`, `/api/v1/auth/session`, `/api/v1/auth/logout`, `/api/v1/ai/*`, `/healthz`, `/readyz`, `/metrics`), diagrama de flujo del pipeline de middlewares, rate limiting y códigos HTTP.
+- 📱 [**openapi.yaml**](./api/openapi.yaml): Contrato OpenAPI 3.1.0 de los endpoints públicos consumidos por el cliente móvil multiplataforma Flutter (`apps/mobile`), validado contra `@pokedex/contracts` (ADR-032).
 
 ---
 
@@ -171,7 +173,8 @@ flowchart TD
 - 📐 [**ADR-027**](./decisions/ADR-027-resilience-fail-open-vs-fail-closed-contracts.md): Formalización de Contratos de Resiliencia: Fail-Open vs. Fail-Closed en Backend y Frontend.
 - 📐 [**ADR-030**](./decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md): Modelo de Entornos: Dev Local, Pre-Prod en Proxmox LXC y Prod Cloud Agnóstico (Consolida ADR-024).
 - 📐 [**ADR-031**](./decisions/ADR-031-adopcion-valkey-y-actualizacion-postgresql-17.md): Adopción de Valkey 8 y Actualización a PostgreSQL 17.
-- 📋 [**Índice Canónico y Registro Histórico de ADRs**](./decisions/README.md): Catálogo completo de las 24 decisiones activas y registro histórico de decisiones consolidadas y retiradas (ADR-019, ADR-021, ADR-022, ADR-024, ADR-026, ADR-028, ADR-029).
+- 📐 [**ADR-032**](./decisions/ADR-032-flutter-mobile-strategy-and-openapi-contract.md): Estrategia de Cliente Móvil Unificado con Flutter y Contrato OpenAPI.
+- 📋 [**Índice Canónico y Registro Histórico de ADRs**](./decisions/README.md): Catálogo completo de las 25 decisiones activas y registro histórico de decisiones consolidadas y retiradas (ADR-019, ADR-021, ADR-022, ADR-024, ADR-026, ADR-028, ADR-029).
 
 ---
 

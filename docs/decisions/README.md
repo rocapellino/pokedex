@@ -17,7 +17,7 @@ Este directorio alberga los **Architecture Decision Records (ADR)** oficiales qu
 
 ## 📋 Catálogo de Decisiones Arquitectónicas Activas
 
-Actualmente rigen **24 decisiones arquitectónicas activas**:
+Actualmente rigen **25 decisiones arquitectónicas activas**:
 
 | Identificador | Título Canónico | Estado | Alcance / Dominio |
 | :--- | :--- | :--- | :--- |
@@ -45,6 +45,7 @@ Actualmente rigen **24 decisiones arquitectónicas activas**:
 | [**ADR-027**](./ADR-027-resilience-fail-open-vs-fail-closed-contracts.md) | Formalización de Contratos de Resiliencia: Fail-Open vs. Fail-Closed | **Activo** | Resiliencia de Software |
 | [**ADR-030**](./ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md) | Modelo de Entornos: Dev Local, Pre-Prod en Proxmox LXC y Prod Cloud Agnóstico | **Activo** | Plataforma / Entornos |
 | [**ADR-031**](./ADR-031-adopcion-valkey-y-actualizacion-postgresql-17.md) | Adopción de Valkey 8 y Actualización a PostgreSQL 17 | **Activo** | Persistencia / Base de Datos |
+| [**ADR-032**](./ADR-032-flutter-mobile-strategy-and-openapi-contract.md) | Estrategia de Cliente Móvil Unificado con Flutter y Contrato OpenAPI | **Activo** | Cliente Móvil / API |
 
 ---
 

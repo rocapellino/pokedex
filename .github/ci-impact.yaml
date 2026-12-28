@@ -39,6 +39,7 @@ global:
   triggers:
     backend: true
     frontend: true
+    mobile: true
     tests: true
     docker: true
     kubernetes: true
@@ -428,6 +429,19 @@ rules:
     triggers:
       backend: true
 
+  mobile:
+    description: "Cliente móvil multiplataforma Flutter (apps/mobile) y tareas Taskfile de móvil"
+    paths:
+      - "apps/mobile/**"
+      - "taskfiles/mobile.yaml"
+    triggers:
+      mobile: true
+      tests: true
+      linting: true
+      security:
+        secrets: true
+        sast: true
+
 # Política Fail-Closed ante rutas desconocidas o incapacidad de determinar impacto
 unknown:
   policy: "fail-closed"
@@ -435,6 +449,7 @@ unknown:
   triggers:
     backend: true
     frontend: true
+    mobile: true
     tests: true
     docker: true
     kubernetes: true

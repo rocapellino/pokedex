@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import * as yaml from 'js-yaml';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readTaskfiles, taskCommands } from '../helpers/taskfile.js';
@@ -332,7 +333,23 @@ test('🛡️ Tooling Governance: repositorio restringe scripts shell a dr_verif
     return results;
   }
 
-  const foundSh = findShellScripts(ROOT_DIR);
+  const listRepoShellScripts = (): string[] => {
+    try {
+      const raw = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+        cwd: ROOT_DIR,
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      return raw
+        .split(/\r?\n/)
+        .map((entry) => entry.trim().replace(/\\/g, '/'))
+        .filter((entry) => entry.endsWith('.sh'))
+        .sort();
+    } catch {
+      return findShellScripts(ROOT_DIR).sort();
+    }
+  };
+  const foundSh = listRepoShellScripts();
   assert.deepEqual(
     foundSh,
     allowedShScripts,

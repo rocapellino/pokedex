@@ -269,6 +269,7 @@ test('🛡️ Contrato de PR Template: paridad 1:1 de la tabla CI Impact Analysi
       agent_governance: true,
       backend: true,
       frontend: true,
+      mobile: true,
       tests: true,
       docker: true,
       kubernetes: true,

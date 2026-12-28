@@ -34,6 +34,7 @@
 
 - [ ] `apps/backend` (API Express 5 & Node.js 24 LTS / Drizzle ORM / PostgreSQL 17 / Valkey 8 / Gemini AI SDK)
 - [ ] `apps/frontend` (MPA TypeScript + Vite 8: catálogo público y consola backoffice / Nginx Alpine)
+- [ ] `apps/mobile` (Cliente móvil multiplataforma Flutter/Dart para Android e iOS sobre contrato OpenAPI 3.1)
 - [ ] `packages/contracts` (Tipos y contratos compartidos `@pokedex/contracts`, TypeScript puro)
 - [ ] `infra` / `gitops` (Helm 4 / OpenTofu Proxmox Pre-prod LXC 800 / Cloud Blueprint Inactivo / K3s, Gateway API, Cilium L7, Kyverno / Vault CE & ESO / ArgoCD)
 - [ ] `scripts` (Automatización TypeScript: worktrees, CI impact, gobernanza PR/MCP, linters, retención, sync Linear/Sonar y DR)
@@ -60,6 +61,7 @@ npm run ci:detect-impact -- --base origin/main --format markdown
 | **Documentation** | — | `ci.yaml (docs-gate)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
 | **Frontend MPA** | — | `ci.yaml & web.yaml` |
+| **Mobile Flutter** | — | `task mobile:analyze & mobile:test` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |
 | **Docker Images** | — | `build-docker & Cosign` |
 | **Kubernetes & GitOps** | — | `infra.yaml & Kind` |

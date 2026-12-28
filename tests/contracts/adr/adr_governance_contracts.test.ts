@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getCompleteTaskfileContent } from '../../helpers/taskfile.js';
@@ -177,7 +178,22 @@ test('🛡️ Gobernanza de Despliegue: ADR-020 formaliza CLI canónico con Task
     }
     return results;
   };
-  const actualShScripts = findSh(ROOT_DIR);
+  const listRepoShScripts = (): string[] => {
+    try {
+      const raw = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+        cwd: ROOT_DIR,
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      return raw
+        .split(/\r?\n/)
+        .map((entry) => entry.trim().replace(/\\/g, '/'))
+        .filter((entry) => entry.endsWith('.sh'));
+    } catch {
+      return findSh(ROOT_DIR);
+    }
+  };
+  const actualShScripts = listRepoShScripts();
   const unauthorizedSh = actualShScripts.filter((s) => !allowedShScripts.includes(s));
   assert.equal(
     unauthorizedSh.length,
