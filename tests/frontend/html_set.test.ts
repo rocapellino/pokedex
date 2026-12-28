@@ -2,6 +2,7 @@ import { dom } from './mega_env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, setHtml, trustedHtml, type SafeHtml } from '../../apps/frontend/src/shared/html.js';
+import { NATIVE_SANITIZER_CONFIG } from '../../apps/frontend/src/sanitizer.js';
 import { IMG, SCRIPT } from './html_assertions.js';
 
 void dom;
@@ -50,4 +51,40 @@ test('🛡️ setHtml rechaza en ejecución lo que no sea SafeHtml (llamadas sin
   const el = holder();
   assert.throws(() => setHtml(el, '<b>x</b>' as unknown as SafeHtml), TypeError);
   assert.equal(el.innerHTML, '', 'no se inserta nada');
+});
+
+test('🛡️ setHtml usa Element.prototype.setHTML con NATIVE_SANITIZER_CONFIG cuando está disponible', () => {
+  const el = holder();
+  const calls: Array<{ raw: string; options: unknown }> = [];
+  const original = (dom.window.Element.prototype as unknown as { setHTML?: unknown }).setHTML;
+  Object.defineProperty(dom.window.Element.prototype, 'setHTML', {
+    configurable: true,
+    value(this: Element, raw: string, options?: unknown) {
+      calls.push({ raw, options });
+    },
+  });
+
+  try {
+    setHtml(el, html`<p>ok</p>`);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].raw, '<p>ok</p>');
+    assert.deepEqual(calls[0].options, { sanitizer: NATIVE_SANITIZER_CONFIG });
+    assert.equal(el.innerHTML, '', 'no debe recurrir a innerHTML cuando existe setHTML nativo');
+  } finally {
+    if (original === undefined) {
+      delete (dom.window.Element.prototype as unknown as { setHTML?: unknown }).setHTML;
+    } else {
+      Object.defineProperty(dom.window.Element.prototype, 'setHTML', { configurable: true, value: original });
+    }
+  }
+
+  assert.ok(
+    NATIVE_SANITIZER_CONFIG.elements.some(
+      (entry) => typeof entry === 'object' && entry.name === 'svg' && entry.namespace === 'http://www.w3.org/2000/svg',
+    ),
+    'NATIVE_SANITIZER_CONFIG debe declarar elementos SVG con su namespace',
+  );
+  for (const attr of ['data-mega-index', 'data-edit-id', 'data-delete-id', 'aria-labelledby', 'aria-invalid']) {
+    assert.ok(NATIVE_SANITIZER_CONFIG.attributes.includes(attr), `falta atributo ${attr} en NATIVE_SANITIZER_CONFIG`);
+  }
 });

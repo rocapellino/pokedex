@@ -117,6 +117,7 @@
   align-items: center;
   justify-content: space-between;
   text-align: left;
+  anchor-name: --type-filter-trigger;
 }
 
 .type-filter-list {
@@ -128,6 +129,27 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
+}
+
+.type-filter-list[popover] {
+  color: inherit;
+}
+
+.type-filter-list[popover]:popover-open {
+  display: grid;
+}
+
+@supports (position-area: block-end) {
+  .type-filter-list[popover] {
+    position-anchor: --type-filter-trigger;
+    inset: auto;
+    margin: 0.25rem 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    min-width: anchor-size(width);
+    max-width: min(36rem, calc(100vw - 2rem));
+    box-shadow: var(--shadow-card);
+  }
 }
 
 .type-filter-list[hidden] {

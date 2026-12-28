@@ -7,6 +7,7 @@ export default defineConfig({
   root: resolve(currentDir),
   publicDir: resolve(currentDir, 'public'),
   build: {
+    target: 'esnext',
     outDir: resolve(currentDir, 'dist'),
     emptyOutDir: true,
     rollupOptions: {

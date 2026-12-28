@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script src="/theme-init.js"></script>
   <title>Pokédex</title>
   <meta name="description" content="Pokédex interactiva: explora el catálogo nacional de Pokémon con búsqueda, filtros por tipo y generación, fichas de detalle, evoluciones y megaevoluciones.">
   <!-- Favicons (Pokébola Oficial) -->
@@ -184,7 +186,7 @@
             <span id="typeFilterSummary">Cualquier tipo</span>
             <span aria-hidden="true">▾</span>
           </button>
-          <div class="type-filter-list" id="typeFilterList" role="group" aria-labelledby="typeFilterLabel" hidden>
+          <div class="type-filter-list" id="typeFilterList" popover="auto" role="group" aria-labelledby="typeFilterLabel" hidden>
             <label class="type-option"><input type="checkbox" value="Planta"><span class="type-dot" data-type="planta" aria-hidden="true"></span>Planta</label>
             <label class="type-option"><input type="checkbox" value="Fuego"><span class="type-dot" data-type="fuego" aria-hidden="true"></span>Fuego</label>
             <label class="type-option"><input type="checkbox" value="Agua"><span class="type-dot" data-type="agua" aria-hidden="true"></span>Agua</label>
@@ -239,7 +241,7 @@
   </div>
 
   <!-- Modal Ficha de Detalle de Pokémon -->
-  <dialog class="modal-overlay" id="detailModal" aria-labelledby="detailTitle">
+  <dialog class="modal-overlay" id="detailModal" closedby="any" aria-labelledby="detailTitle">
     <div class="modal-card detail-modal-card">
       <!-- Nombre accesible del diálogo; el título visible lo renderiza la ficha en #detailContent. -->
       <h3 class="sr-only" id="detailTitle">Ficha Pokémon</h3>

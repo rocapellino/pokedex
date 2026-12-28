@@ -1,4 +1,7 @@
 import { dom } from './mega_env.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -168,4 +171,45 @@ test('📂 Panel: sin los elementos en el DOM las funciones no fallan', () => {
   });
   assert.equal(isFiltersPanelOpen(), false);
   mount();
+});
+
+test('🏷️ Tipos: index.html declara popover="auto" y el controlador delega showPopover/hidePopover cuando existen', () => {
+  const indexPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../apps/frontend/index.html');
+  const indexHtml = fs.readFileSync(indexPath, 'utf-8');
+  assert.match(indexHtml, /id="typeFilterList"[^>]*popover="auto"/, '#typeFilterList debe declarar popover="auto"');
+
+  mount();
+  const list = byId('typeFilterList') as HTMLElement & { showPopover?: () => void; hidePopover?: () => void };
+  list.setAttribute('popover', 'auto');
+  let openState = false;
+  const calls: string[] = [];
+  list.showPopover = () => {
+    calls.push('showPopover');
+    openState = true;
+  };
+  list.hidePopover = () => {
+    calls.push('hidePopover');
+    openState = false;
+  };
+  const originalMatches = list.matches.bind(list);
+  list.matches = ((selector: string) =>
+    selector === ':popover-open' ? openState : originalMatches(selector)) as typeof list.matches;
+
+  initFiltersControls((type) => toggled.push(type));
+
+  setTypeListOpen(true);
+  assert.deepEqual(calls, ['showPopover']);
+  assert.equal(list.hidden, false);
+  assert.equal(byId('typeFilterToggle').getAttribute('aria-expanded'), 'true');
+
+  const toggleEvent = new dom.window.Event('toggle');
+  Object.defineProperty(toggleEvent, 'newState', { value: 'closed' });
+  openState = false;
+  list.dispatchEvent(toggleEvent);
+  assert.equal(list.hidden, true);
+  assert.equal(byId('typeFilterToggle').getAttribute('aria-expanded'), 'false');
+
+  setTypeListOpen(true);
+  setTypeListOpen(false);
+  assert.deepEqual(calls, ['showPopover', 'showPopover', 'hidePopover']);
 });
