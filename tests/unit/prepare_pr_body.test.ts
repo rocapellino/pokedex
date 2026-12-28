@@ -39,9 +39,65 @@ test('📋 prepare-pr-body: genera un PR body válido que cumple estrictamente e
     const templateContent = fs.readFileSync(templatePath, 'utf-8');
     const val = validatePrBody(templateContent, content, templatePath);
     assert.equal(val.isValid, true, `Validación directa falló: ${val.issues.map((i) => i.message).join('; ')}`);
+
+    // 5. Integridad fáctica: no debe marcar [x] ninguna prueba sin evidencia de ejecución
+    const testsSection = content.split('## 🧪 Pruebas y Verificaciones Realizadas')[1]?.split('---')[0] ?? '';
+    assert.equal(/- \[[xX]\]/.test(testsSection), false, 'No debe auto-marcar casillas de pruebas sin ejecutarlas');
   } finally {
     if (fs.existsSync(tmpOut)) {
       fs.unlinkSync(tmpOut);
     }
   }
+});
+
+test('📋 prepare-pr-body: detecta y marca los 9 componentes afectados del template', () => {
+  const res = preparePrBody({
+    dryRun: true,
+    branch: 'feat/pex-42-contratos-completos',
+    commits: ['feat(contracts): ampliar tipos compartidos'],
+    changedFiles: [
+      'apps/backend/server.ts',
+      'apps/frontend/src/pokedex.ts',
+      'packages/contracts/src/index.ts',
+      'gitops/environments/proxmox-preprod/values.yaml',
+      'scripts/prepare-pr-body.ts',
+      'tests/unit/prepare_pr_body.test.ts',
+      '.agents/skills/repo-pr/SKILL.md',
+      '.mcp/README.md',
+      'Taskfile.yaml',
+    ],
+  });
+
+  assert.equal(res.isValid, true, `Infracciones encontradas: ${res.issues.join(', ')}`);
+  assert.ok(res.content.includes('- **Linear:** PEX-42'), 'Debe detectar ticket Linear en rama');
+  assert.ok(res.content.includes('- [x] `feat`:'), 'Debe marcar el tipo feat desde el commit');
+
+  const expectedChecked = [
+    '- [x] `apps/backend`',
+    '- [x] `apps/frontend`',
+    '- [x] `packages/contracts`',
+    '- [x] `infra` / `gitops`',
+    '- [x] `scripts`',
+    '- [x] `tests`',
+    '- [x] `.agents`',
+    '- [x] `.mcp`',
+    '- [x] `docs` / `.github` / `Taskfile`',
+  ];
+
+  for (const line of expectedChecked) {
+    assert.ok(res.content.includes(line), `Debe marcar el componente afectado: ${line}`);
+  }
+});
+
+test('📋 prepare-pr-body: rechaza referencias Git maliciosas o inválidas en baseRef', () => {
+  assert.throws(
+    () =>
+      preparePrBody({
+        dryRun: true,
+        baseRef: '--exec=evil',
+        changedFiles: ['README.md'],
+      }),
+    /Referencia Git inválida/,
+    'Debe rechazar flags en baseRef mediante validateGitRef',
+  );
 });

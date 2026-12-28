@@ -180,7 +180,7 @@ export function validatePrBody(
 
   // 3. Comprobar que todos los headings H2 del template estén presentes en el PR Body
   const missingHeadings: HeadingNode[] = [];
-  const matchedPositions: number[] = [];
+  const matchedSections: Array<{ heading: HeadingNode; position: number }> = [];
 
   for (const tH2 of templateH2s) {
     // Buscamos coincidencia exacta de heading normalizado o subcadena significativa
@@ -202,17 +202,17 @@ export function validatePrBody(
         expected: tH2.normalized,
       });
     } else {
-      matchedPositions.push(matchIndex);
+      matchedSections.push({ heading: tH2, position: matchIndex });
     }
   }
 
   // 4. Comprobar orden relativo de las secciones coincidentes
-  for (let i = 0; i < matchedPositions.length - 1; i++) {
-    if (matchedPositions[i] > matchedPositions[i + 1]) {
+  for (let i = 0; i < matchedSections.length - 1; i++) {
+    if (matchedSections[i].position > matchedSections[i + 1].position) {
       issues.push({
         code: 'SECTION_ORDER_VIOLATION',
-        message: `El orden de las secciones está alterado respecto al template canónico: "## ${templateH2s[i].raw}" aparece después de "## ${templateH2s[i + 1].raw}".`,
-        section: templateH2s[i].raw,
+        message: `El orden de las secciones está alterado respecto al template canónico: "## ${matchedSections[i].heading.raw}" aparece después de "## ${matchedSections[i + 1].heading.raw}".`,
+        section: matchedSections[i].heading.raw,
       });
       break;
     }
@@ -336,29 +336,48 @@ export function validatePrBody(
     }
   }
 
-  // 6.C: Detección de secciones completamente vacías
+  // 6.C: Detección de secciones completamente vacías (incluyendo comentarios HTML multilínea)
+  const stripHtmlComments = (text: string): string => {
+    let result = text;
+    let start = result.indexOf('<!--');
+    while (start !== -1) {
+      const end = result.indexOf('-->', start + 4);
+      if (end === -1) {
+        result = result.slice(0, start);
+        break;
+      }
+      result = result.slice(0, start) + result.slice(end + 3);
+      start = result.indexOf('<!--');
+    }
+    return result;
+  };
+
   for (const tH2 of templateH2s) {
     if (missingHeadings.includes(tH2)) continue;
 
     const bodyLines = bodyContent.split(/\r?\n/);
     const hIdx = bodyLines.findIndex((l) => {
       const raw = extractH2Raw(l);
-      return raw !== null && normalizeHeading(raw) === tH2.normalized;
+      if (raw === null) return false;
+      const norm = normalizeHeading(raw);
+      return norm === tH2.normalized || norm.startsWith(tH2.normalized) || tH2.normalized.startsWith(norm);
     });
 
     if (hIdx !== -1) {
-      const sectionLines: string[] = [];
+      const rawSectionLines: string[] = [];
       for (let i = hIdx + 1; i < bodyLines.length; i++) {
         const l = bodyLines[i];
         if (l.startsWith('## ') && !l.startsWith('### ')) break;
         if (/^---\s*$/.test(l)) continue; // omitir separadores horizontales
-        const trimmed = l.trim();
-        if (trimmed.length > 0 && !(trimmed.startsWith('<!--') && trimmed.endsWith('-->'))) {
-          sectionLines.push(trimmed);
-        }
+        rawSectionLines.push(l);
       }
 
-      if (sectionLines.length === 0) {
+      const visibleContent = stripHtmlComments(rawSectionLines.join('\n'))
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+      if (visibleContent.length === 0) {
         issues.push({
           code: 'EMPTY_SECTION',
           message: `La sección "## ${tH2.raw}" está vacía en el cuerpo del PR. Si no aplica, documentar explícitamente "N/A: <motivo>".`,

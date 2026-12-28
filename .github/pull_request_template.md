@@ -25,30 +25,32 @@
 ---
 
 ## 📝 Resumen de Cambios
+
 <!-- Breve descripción del contexto, la solución técnica implementada y el impacto -->
 
 ---
 
 ## 📦 Componentes Afectados
 
-- [ ] `apps/backend` (API Express & Node.js 24 LTS / Gemini AI SDK / PostgreSQL / Redis)
-- [ ] `apps/frontend` (MPA TypeScript + Vite: catálogo público y consola backoffice / Nginx Alpine)
-- [ ] `infra` (Helm Chart / OpenTofu Proxmox Pre-prod LXC 800 / Cloud Blueprint Inactivo / K8s K3s / Vault CE & ESO / ArgoCD)
-- [ ] `scripts` (Scripts de sincronización Linear/Sonar, auditoría o seeders)
-- [ ] `tests` (Suites unitarias, integración, seguridad, GitOps, E2E y rendimiento)
-- [ ] `.agents` (Skills, reglas y gobernanza de agentes)
-- [ ] `.mcp` (Arquitectura, catálogo canónico y políticas MCP)
-- [ ] `docs` / `.github` (Documentación técnica, Workflows CI/CD, Templates)
+- [ ] `apps/backend` (API Express 5 & Node.js 24 LTS / Drizzle ORM / PostgreSQL 17 / Valkey 8 / Gemini AI SDK)
+- [ ] `apps/frontend` (MPA TypeScript + Vite 8: catálogo público y consola backoffice / Nginx Alpine)
+- [ ] `packages/contracts` (Tipos y contratos compartidos `@pokedex/contracts`, TypeScript puro)
+- [ ] `infra` / `gitops` (Helm 4 / OpenTofu Proxmox Pre-prod LXC 800 / Cloud Blueprint Inactivo / K3s, Gateway API, Cilium L7, Kyverno / Vault CE & ESO / ArgoCD)
+- [ ] `scripts` (Automatización TypeScript: worktrees, CI impact, gobernanza PR/MCP, linters, retención, sync Linear/Sonar y DR)
+- [ ] `tests` (Suites unitarias, integración, contratos, seguridad, GitOps, E2E/a11y y rendimiento k6)
+- [ ] `.agents` (Skills, reglas transversales, hooks, evals y catálogo AAS)
+- [ ] `.mcp` (Arquitectura, catálogo canónico, políticas y adaptadores MCP)
+- [ ] `docs` / `.github` / `Taskfile` (Documentación técnica, ADRs, Workflows CI/CD, Templates y orquestación `Taskfile.yaml`)
 
 ---
 
 ## 🎯 CI Impact Analysis
 
-<!-- Generar con: npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
-     y pegar la tabla generada aquí. No editar a mano. -->
+<!-- Generar borrador completo (UTF-8 sin BOM) con: npm run pr:prepare (task pr:prepare)
+     o regenerar solo la tabla con el comando siguiente. No editar a mano. -->
 
 ```bash
-npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
+npm run ci:detect-impact -- --base origin/main --format markdown
 ```
 
 <!-- INICIO TABLA GENERADA: sustituir el bloque de abajo por la tabla que emite el comando. -->
@@ -57,7 +59,7 @@ npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
 | :--- | :---: | :--- |
 | **Documentation** | — | `ci.yaml (docs-gate)` |
 | **Backend Core** | — | `ci.yaml (code-quality)` |
-| **Frontend SPA** | — | `ci.yaml & web.yaml` |
+| **Frontend MPA** | — | `ci.yaml & web.yaml` |
 | **Unit & Integration Tests** | — | `ci.yaml (sonarcloud) & fuzzing` |
 | **Docker Images** | — | `build-docker & Cosign` |
 | **Kubernetes & GitOps** | — | `infra.yaml & Kind` |
@@ -65,7 +67,7 @@ npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
 | **OpenTofu IaC** | — | `infra.yaml (Tofu)` |
 | **Ansible Baseline** | — | `infra.yaml (Ansible)` |
 | **Linting & Configuration Hygiene** | — | `Config Linters & npm run lint:ignore` |
-| **PR Governance (always)** | — | `PR template & políticas de calidad` |
+| **PR Governance (always)** | — | `change-impact.yaml (pr-governance)` |
 | **Security: Secrets Scan (always)** | — | `Gitleaks Detector` |
 | **Security: SAST Code** | — | `Semgrep & njsscan` |
 | **Security: Dependencies SCA** | — | `Dependency Review` |
@@ -83,25 +85,28 @@ npx tsx scripts/detect-change-impact.ts --base origin/main --format markdown
 
 ## 🧪 Pruebas y Verificaciones Realizadas
 
-*(Completar con [x] las pruebas ejecutadas o registrar "N/A: [motivo]" según la Change Impact Matrix)*
+> Marcar con `[x]` únicamente las verificaciones ejecutadas con evidencia fáctica. Para las no aplicables o delegadas a CI, dejar `[ ]` e indicar `N/A: <motivo>` o `CI_REQUIRED` según la Change Impact Matrix.
 
-- [ ] **Tests Unitarios y Cobertura:** `npm test` o `npm run test:coverage` (`task test`); fuzzing con `npm run test:fuzz`
-- [ ] **Verificación de Tipos y Linting:** `npm run lint` (`task lint`)
-- [ ] **Batería Integral de Validación:** `npm run validate` (`task validate`)
-- [ ] **Pruebas E2E (Playwright):** `npm run test:e2e` (`task test:e2e`)
-- [ ] **Accesibilidad WCAG 2.1 (Axe-core):** `npm run test:a11y` (`task test:a11y`)
-- [ ] **Auditoría Core Web Vitals (Lighthouse):** `task perf:lighthouse`
-- [ ] **Config Linters Local / CI:** Actionlint, Zizmor y ShellCheck sin errores (`task lint:config` o en CI)
-- [ ] **SonarCloud Quality Gate:** Analizado y conforme a estándar A
-- [ ] **Seguridad & SAST:** Semgrep, Dependency Review, Trivy y Gitleaks (se ejecutan en CI)
-- [ ] **Paridad GitOps / Digest Pinning:** `npm run gitops:verify-parity:strict`
+- [ ] **Verificación de Tipos, Linting y Pre-commit:** `npm run lint` (Biome + `tsc`, `task lint` / `task lint:changed`) y `npm run pre-commit` (`task pre-commit`)
+- [ ] **Tests Unitarios, Cobertura y Fuzzing:** `npm test` / `npm run test:coverage` (`task test`); fuzzing con `npm run test:fuzz`
+- [ ] **Batería Integral de Validación:** `npm run validate` (`task validate` — incluye `lint:ignore`, `lint:yaml`, `test:surface:check`, `evals`, `build`, `test` y `test:fuzz`)
+- [ ] **Documentación y Markdown Quality Gate:** `npm run lint:md` (0 errores `MDxxx`) y `npm run docs:validate`
+- [ ] **Gobernanza de Agentes, Evals y MCP:** `npm run evals`, `npm run aas:verify` y `npm run mcp:validate` / `npm run mcp:test`
+- [ ] **Migraciones de Base de Datos (Drizzle):** `npm run db:lint-migrations` (`task db:lint-migrations`, Expand-Contract / `CONCURRENTLY`)
+- [ ] **Pruebas E2E y Accesibilidad WCAG 2.1 (Playwright + Axe-core):** `npm run test:e2e` / `npm run test:a11y` (`task test:e2e` / `task test:a11y`)
+- [ ] **Auditoría Core Web Vitals (Lighthouse):** `npm run perf:lighthouse` (`task perf:lighthouse`)
+- [ ] **Config Linters Local / CI:** Actionlint, Zizmor, Renovate config validator y ShellCheck (`task lint:config` o en CI)
+- [ ] **SonarQube Cloud Quality Gate:** Cobertura (`npm run coverage:gate`) y estándar A en CI
+- [ ] **Seguridad, SAST y Supply Chain:** Gitleaks, Semgrep, njsscan, Hadolint, Dependency Review, Trivy y Checkov (en CI)
+- [ ] **Paridad GitOps / Digest Pinning y PR Gate:** `npm run gitops:verify-parity:strict` y `npm run pr:validate -- --body tmp/pr-body.md`
 
 ---
 
 ## ⚠️ Variables de Entorno & Breaking Changes
 
-- [ ] ¿Requiere nuevas variables en `.env`? *(Actualizar `.env.example` si aplica)*
-- [ ] ¿Introduce algún cambio incompatible (Breaking Change)?
+- [ ] ¿Requiere nuevas variables en `.env`? *(Actualizar `.env.example` y secretos en Vault/ESO si aplica)*
+- [ ] ¿Introduce algún cambio incompatible (Breaking Change) o migración DDL destructiva?
 
 ---
-> *Tip:* Usar el formato de rama sugerido por Linear (`username/PEX-X-descripcion-corta`) vinculará automáticamente este PR al ticket correspondiente en el tablero de Linear.
+
+> *Tip:* Crea ramas y worktrees aislados con `npm run worktree:create -- --type <tipo> --ticket PEX-X --slug <descripcion-corta>` (formato canónico `<tipo>/pex-x-<slug>`) para cumplir la gobernanza de worktrees y vincular el PR a Linear. Genera y valida el cuerpo en UTF-8 con `npm run pr:prepare` y `npm run pr:validate -- --body tmp/pr-body.md`.
