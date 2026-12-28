@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AI_DIAGRAM_RESPONSE_JSON_SCHEMA,
+  AI_MOCKUP_RESPONSE_JSON_SCHEMA,
+  AIDiagramResponseSchema,
   AIMockupResponseSchema,
   escapeHtml,
   sanitizeAIHtml,
@@ -112,6 +115,20 @@ test('🛡️ AI Security [Unit]: AIMockupResponseSchema valida esquemas conform
   };
   const failResult = AIMockupResponseSchema.safeParse(oversized);
   assert.equal(failResult.success, false);
+});
+
+test('🛡️ AI Security [Unit]: AIDiagramResponseSchema y JSON Schemas de Zod 4 son válidos', () => {
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: 'graph TD; A-->B;' }).success, true);
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: '' }).success, false);
+  assert.equal(AIDiagramResponseSchema.safeParse({ mermaid_code: 'A'.repeat(40000) }).success, false);
+
+  const diagramSchema = AI_DIAGRAM_RESPONSE_JSON_SCHEMA as { type?: string; properties?: Record<string, unknown> };
+  assert.equal(diagramSchema.type, 'object');
+  assert.ok(diagramSchema.properties && 'mermaid_code' in diagramSchema.properties);
+
+  const mockupSchema = AI_MOCKUP_RESPONSE_JSON_SCHEMA as { type?: string; properties?: Record<string, unknown> };
+  assert.equal(mockupSchema.type, 'object');
+  assert.ok(mockupSchema.properties && 'html_code' in mockupSchema.properties);
 });
 
 test('🛡️ AI Resiliencia [Unit]: AICircuitBreaker transiciona estados correctamente', (t) => {

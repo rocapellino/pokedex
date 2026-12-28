@@ -83,7 +83,7 @@ export async function loadPokemons(): Promise<void> {
       onFirstPage: (firstPage) => {
         if (window.location.search === '' && firstPage.length > 0) {
           renderedFirstPage = true;
-          const partial = [...firstPage].sort((a, b) => a.id - b.id);
+          const partial = firstPage.toSorted((a, b) => a.id - b.id);
           setAllPokemons(partial);
           renderAbilityOptions();
           applyFilters('replace', 1);

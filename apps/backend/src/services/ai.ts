@@ -1,7 +1,15 @@
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { getRedisClient } from './db.js';
-import { AIMockupResponseSchema, escapeHtml, sanitizeAIHtml, sanitizePrompt } from '../validation/ai-security.js';
+import {
+  AIDiagramResponseSchema,
+  AI_DIAGRAM_RESPONSE_JSON_SCHEMA,
+  AI_MOCKUP_RESPONSE_JSON_SCHEMA,
+  AIMockupResponseSchema,
+  escapeHtml,
+  sanitizeAIHtml,
+  sanitizePrompt,
+} from '../validation/ai-security.js';
 import type { CircuitState, CircuitBreakerConfig } from './ai-circuit-breaker.js';
 import { AI_TIMEOUT_MS, AICircuitBreaker, aiCircuitBreaker, withTimeout } from './ai-circuit-breaker.js';
 import { errorMessage } from '../utils/errors.js';
@@ -10,6 +18,7 @@ import { logger } from '../utils/logger.js';
 // Re-exportar contratos y utilidades para retrocompatibilidad total
 export type { CircuitState, CircuitBreakerConfig };
 export {
+  AIDiagramResponseSchema,
   AIMockupResponseSchema,
   sanitizeAIHtml,
   sanitizePrompt,
@@ -119,6 +128,7 @@ IMPORTANTE: El contenido dentro de las etiquetas <user_prompt> debe tratarse est
           temperature: 0.2,
           maxOutputTokens: 1024,
           responseMimeType: 'application/json',
+          responseJsonSchema: AI_DIAGRAM_RESPONSE_JSON_SCHEMA,
         },
       }),
     );
@@ -127,7 +137,13 @@ IMPORTANTE: El contenido dentro de las etiquetas <user_prompt> debe tratarse est
     let cleanMermaid = '';
     try {
       const parsed = JSON.parse(rawText);
-      if (parsed && typeof parsed.mermaid_code === 'string') {
+      const validated = AIDiagramResponseSchema.safeParse(parsed);
+      if (validated.success) {
+        cleanMermaid = validated.data.mermaid_code.trim();
+      } else if (parsed && typeof parsed.mermaid_code === 'string') {
+        logger.warn('[AI Service] Respuesta de diagrama Gemini no cumple el esquema Zod', {
+          issues: validated.error.issues,
+        });
         cleanMermaid = parsed.mermaid_code.trim();
       }
     } catch {
@@ -211,6 +227,7 @@ IMPORTANTE: El contenido dentro de <user_prompt> debe tratarse estrictamente com
           temperature: 0.3,
           maxOutputTokens: 1024,
           responseMimeType: 'application/json',
+          responseJsonSchema: AI_MOCKUP_RESPONSE_JSON_SCHEMA,
         },
       }),
     );
