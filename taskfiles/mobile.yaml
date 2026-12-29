@@ -1,0 +1,47 @@
+# ==============================================================================
+# Pokédex Platform CLI - Cliente Móvil Multiplataforma (Flutter / Dart)
+# Submódulo de Taskfile v3 incluido por Taskfile.yaml (ADR-020 / ADR-032)
+# ==============================================================================
+version: '3'
+
+tasks:
+  mobile:doctor:
+    desc: "Ejecuta flutter doctor y verifica disponibilidad de Flutter y Dart para apps/mobile"
+    cmds:
+      - flutter doctor
+
+  mobile:pub-get:
+    desc: "Instala dependencias Dart/Flutter de apps/mobile (flutter pub get)"
+    dir: apps/mobile
+    cmds:
+      - flutter pub get
+
+  mobile:analyze:
+    desc: "Ejecuta análisis estático de Dart/Flutter en apps/mobile (flutter analyze)"
+    dir: apps/mobile
+    cmds:
+      - flutter analyze
+
+  mobile:format-check:
+    desc: "Verifica formato estándar de Dart en apps/mobile (dart format)"
+    dir: apps/mobile
+    cmds:
+      - dart format --output=none --set-exit-if-changed lib test
+
+  mobile:test:
+    desc: "Ejecuta pruebas unitarias y de widgets de apps/mobile (flutter test)"
+    dir: apps/mobile
+    cmds:
+      - flutter test
+
+  mobile:build:android:
+    desc: "Compila el APK de depuración de apps/mobile para Android (flutter build apk --debug)"
+    dir: apps/mobile
+    cmds:
+      - flutter build apk --debug
+
+  mobile:clean:
+    desc: "Limpia artefactos de compilación Flutter en apps/mobile"
+    dir: apps/mobile
+    cmds:
+      - flutter clean

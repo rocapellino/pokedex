@@ -84,6 +84,7 @@ export interface DomainTriggers {
   documentation: boolean;
   backend: boolean;
   frontend: boolean;
+  mobile: boolean;
   tests: boolean;
   docker: boolean;
   kubernetes: boolean;
@@ -254,6 +255,7 @@ export function analyzeChangeImpact(options: {
     documentation: false,
     backend: false,
     frontend: false,
+    mobile: false,
     tests: false,
     docker: false,
     kubernetes: false,
@@ -389,6 +391,7 @@ export function formatImpactMarkdown(
     { domain: 'Documentation', affected: triggers.documentation, pipeline: 'ci.yaml (docs-gate)' },
     { domain: 'Backend Core', affected: triggers.backend, pipeline: 'ci.yaml (code-quality)' },
     { domain: 'Frontend MPA', affected: triggers.frontend, pipeline: 'ci.yaml & web.yaml' },
+    { domain: 'Mobile Flutter', affected: triggers.mobile, pipeline: 'mobile.yaml (Android & iOS)' },
     { domain: 'Unit & Integration Tests', affected: triggers.tests, pipeline: 'ci.yaml (sonarcloud) & fuzzing' },
     { domain: 'Docker Images', affected: triggers.docker, pipeline: 'build-docker & Cosign' },
     { domain: 'Kubernetes & GitOps', affected: triggers.kubernetes, pipeline: 'infra.yaml & Kind' },
@@ -480,6 +483,7 @@ export function runCLI(): void {
       `docs=${result.triggers.documentation}`,
       `backend=${result.triggers.backend}`,
       `frontend=${result.triggers.frontend}`,
+      `mobile=${result.triggers.mobile}`,
       `tests=${result.triggers.tests}`,
       `security=${result.triggers.security}`,
       `security_secrets=${result.triggers.security_secrets}`,

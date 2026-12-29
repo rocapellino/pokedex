@@ -76,6 +76,7 @@ biome.json
 renovate.json
 apps/backend/drizzle.config.ts
 apps/frontend/nginx.conf
+apps/mobile/
 taskfiles/
 docker-compose*.yaml
 scratch/

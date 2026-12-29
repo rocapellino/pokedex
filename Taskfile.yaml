@@ -41,6 +41,9 @@ includes:
   mcp:
     taskfile: ./taskfiles/mcp.yaml
     flatten: true
+  mobile:
+    taskfile: ./taskfiles/mobile.yaml
+    flatten: true
 
 
 tasks:

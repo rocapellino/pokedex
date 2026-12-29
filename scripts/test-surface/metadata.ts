@@ -83,6 +83,13 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
     targetArtifacts: ['apps/backend/src/types.ts', 'apps/frontend/src/types.ts'],
     description: 'Valida compatibilidad estructural estricta entre las interfaces de tipos de backend y frontend.',
   },
+  'tests/contracts/app/openapi_contract.test.ts': {
+    type: 'Contract / API',
+    targetDomain: 'Contrato OpenAPI 3.1 para Clientes Móviles',
+    targetArtifacts: ['docs/api/openapi.yaml', 'packages/contracts/src/pokemon.ts'],
+    description:
+      'Verifica la coherencia estructural entre el contrato público OpenAPI 3.1 y los tipos de @pokedex/contracts consumidos por apps/mobile (ADR-032).',
+  },
   'tests/contracts/governance/test_surface_contract.test.ts': {
     type: 'Contract / Governance',
     targetDomain: 'Superficie de Pruebas (test-surface)',

@@ -475,3 +475,22 @@ test('🎯 AUD-CI-IMPACT-003: taskfiles se desagregan por dominio y unknown acti
   assert.equal(unknownRes.isUnknown, true);
   assert.equal(unknownRes.triggers.linting, true, 'unknown.triggers debe activar linting en modo fail-closed');
 });
+
+test('📱 Change Impact: Cliente móvil Flutter (apps/mobile/** y taskfiles/mobile.yaml) acota el impacto al dominio mobile', () => {
+  for (const file of ['apps/mobile/lib/main.dart', 'taskfiles/mobile.yaml']) {
+    const result = analyzeChangeImpact({ files: [file], configPath: CONFIG_PATH });
+
+    assert.equal(result.hasChanges, true);
+    assert.equal(result.isUnknown, false, `${file} no debe disparar fail-closed`);
+    assert.equal(result.isGlobal, false, `${file} no es una ruta global`);
+    assert.equal(result.triggers.mobile, true, `${file} debe activar mobile`);
+    assert.equal(result.triggers.tests, true, `${file} debe activar tests`);
+    assert.equal(result.triggers.linting, true, `${file} debe activar linting`);
+    assert.equal(result.triggers.security_secrets, true, `${file} debe activar security_secrets`);
+    assert.equal(result.triggers.security_sast, true, `${file} debe activar security_sast`);
+
+    for (const untouched of ['backend', 'frontend', 'docker', 'kubernetes', 'helm', 'opentofu', 'ansible'] as const) {
+      assert.equal(result.triggers[untouched], false, `${file} no debe activar '${untouched}'`);
+    }
+  }
+});

@@ -1,0 +1,420 @@
+openapi: "3.1.0"
+info:
+  title: Pokédex Public API
+  version: "1.122.0"
+  description: >
+    Contrato OpenAPI 3.1 de los endpoints públicos consumidos por el cliente
+    móvil multiplataforma Flutter (Android e iOS en apps/mobile), alineado con
+    @pokedex/contracts (packages/contracts/src/pokemon.ts y api.ts) y gobernado
+    por ADR-032. El backoffice administrativo y las mutaciones o endpoints de IA
+    quedan excluidos de este contrato público.
+servers:
+  - url: http://10.0.2.2:3000
+    description: Emulador Android contra servidor local Express (debug)
+  - url: http://localhost:3000
+    description: Desarrollo local directo o simulador iOS (API)
+  - url: http://localhost:8080
+    description: Desarrollo local vía Nginx proxy
+paths:
+  /pokemons:
+    get:
+      summary: Listar y filtrar el catálogo público de Pokémon
+      operationId: listPokemons
+      parameters:
+        - name: tipo
+          in: query
+          required: false
+          description: Filtra por tipo elemental en español (p. ej. Fuego, Agua, Eléctrico).
+          schema:
+            type: string
+            maxLength: 50
+        - name: nombre
+          in: query
+          required: false
+          description: Búsqueda parcial insensible a mayúsculas/minúsculas.
+          schema:
+            type: string
+            maxLength: 100
+        - name: limit
+          in: query
+          required: false
+          description: Tamaño de página (1 a 100; defecto 50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          description: Desplazamiento para paginación (0 a 10000; defecto 0).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag previo para validación condicional HTTP.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista paginada de Pokémon
+          headers:
+            ETag:
+              description: Hash determinista del payload para caché condicional
+              schema:
+                type: string
+            X-Total-Count:
+              description: Cantidad total de registros coincidentes antes de paginar
+              schema:
+                type: integer
+            Cache-Control:
+              description: Política de caché pública
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pokemon"
+        "304":
+          description: Sin cambios respecto al ETag enviado en If-None-Match
+  /pokemons/{id}:
+    get:
+      summary: Obtener el detalle completo de un Pokémon por ID
+      operationId: getPokemonById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Número de Pokédex Nacional (entero positivo)
+          schema:
+            type: integer
+            minimum: 1
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ficha completa del Pokémon
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pokemon"
+        "304":
+          description: Sin cambios respecto al ETag enviado en If-None-Match
+        "400":
+          description: ID inválido (no entero)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pokémon no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /healthz:
+    get:
+      summary: Sonda de liveness del servicio
+      operationId: getHealthz
+      responses:
+        "200":
+          description: Servicio activo
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "healthy\n"
+  /readyz:
+    get:
+      summary: Sonda de readiness del servicio y sus almacenes
+      operationId: getReadyz
+      responses:
+        "200":
+          description: Servicio listo para recibir tráfico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+        "503":
+          description: Base de datos no disponible o servicio terminándose
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessResponse"
+  /api/v1/version:
+    get:
+      summary: Metadatos de versión y estado resumido de persistencia
+      operationId: getServiceVersion
+      responses:
+        "200":
+          description: Información de release y runtime
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceVersionResponse"
+components:
+  schemas:
+    PokemonClassification:
+      type: string
+      enum:
+        - legendario
+        - mitico
+    PokemonStats:
+      type: object
+      required:
+        - hp
+        - attack
+        - defense
+        - sp_attack
+        - sp_defense
+        - speed
+      properties:
+        hp:
+          type: integer
+        attack:
+          type: integer
+        defense:
+          type: integer
+        sp_attack:
+          type: integer
+        sp_defense:
+          type: integer
+        speed:
+          type: integer
+    PokemonCharacteristics:
+      type: object
+      required:
+        - peso
+        - altura
+        - fuerza
+      properties:
+        peso:
+          type: number
+        altura:
+          type: number
+        fuerza:
+          type: number
+        edad:
+          type: integer
+        categoria:
+          type: string
+        descripcion:
+          type: string
+        habitat:
+          type: string
+    EvolutionNode:
+      type: object
+      required:
+        - id
+        - nombre
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        etapa:
+          type: string
+        metodo:
+          type:
+            - string
+            - "null"
+        imagen:
+          type:
+            - string
+            - "null"
+        evolves_to:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvolutionNode"
+        evoluciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvolutionNode"
+    MegaEvolution:
+      type: object
+      required:
+        - clave
+        - nombre
+        - imagen
+        - tipos
+        - habilidades
+        - stats
+        - peso
+        - altura
+      properties:
+        clave:
+          type: string
+        nombre:
+          type: string
+        imagen:
+          type: string
+          format: uri
+        tipos:
+          type: array
+          items:
+            type: string
+        habilidades:
+          type: array
+          items:
+            type: string
+        stats:
+          $ref: "#/components/schemas/PokemonStats"
+        peso:
+          type: number
+        altura:
+          type: number
+    Pokemon:
+      type: object
+      required:
+        - id
+        - nombre
+        - imagen
+        - tipo
+        - caracteristicas
+        - habilidades
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        imagen:
+          type: string
+          format: uri
+        tipo:
+          type: string
+        tipos:
+          type: array
+          items:
+            type: string
+        habitat:
+          type: string
+        caracteristicas:
+          $ref: "#/components/schemas/PokemonCharacteristics"
+        habilidades:
+          type: array
+          items:
+            type: string
+        stats:
+          $ref: "#/components/schemas/PokemonStats"
+        fuerza:
+          type: number
+        peso:
+          type: number
+        altura:
+          type: number
+        edad:
+          type: integer
+        evoluciones:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/EvolutionNode"
+            - type: object
+              properties:
+                arbol:
+                  $ref: "#/components/schemas/EvolutionNode"
+                es_ramificada:
+                  type: boolean
+        megaevoluciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/MegaEvolution"
+        clasificacion:
+          $ref: "#/components/schemas/PokemonClassification"
+    ReadinessResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - unready
+            - shutting_down
+        database:
+          type: string
+        postgres_connected:
+          type: boolean
+        redis_connected:
+          type: boolean
+        postgres_total_records:
+          type: integer
+        memory_total_records:
+          type: integer
+        pokemons_count:
+          type: integer
+        detail:
+          type: string
+    ServiceVersionResponse:
+      type: object
+      required:
+        - app
+        - version
+        - git_sha
+        - node_version
+        - uptime_seconds
+        - environment
+        - database
+      properties:
+        app:
+          type: string
+        version:
+          type: string
+        git_sha:
+          type: string
+        node_version:
+          type: string
+        uptime_seconds:
+          type: number
+        environment:
+          type: string
+        database:
+          type: object
+          required:
+            - engine
+            - postgres_connected
+            - postgres_version
+            - redis_connected
+            - mode
+          properties:
+            engine:
+              type: string
+            postgres_connected:
+              type: boolean
+            postgres_version:
+              type: string
+            redis_connected:
+              type: boolean
+            mode:
+              type: string
+              enum:
+                - normal
+                - degraded
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string

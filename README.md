@@ -226,6 +226,7 @@ Explora el portal central en [docs/README.md](docs/README.md). La documentación
 - [ADR-027: Resiliencia Fail-Open vs Fail-Closed](docs/decisions/ADR-027-resilience-fail-open-vs-fail-closed-contracts.md)
 - [ADR-030: Modelo de Entornos (Dev Local, Pre-Prod Proxmox y Prod Cloud)](docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)
 - [ADR-031: Adopción de Valkey 8 y Actualización a PostgreSQL 17](docs/decisions/ADR-031-adopcion-valkey-y-actualizacion-postgresql-17.md)
+- [ADR-032: Cliente Móvil Unificado con Flutter y Contrato OpenAPI](docs/decisions/ADR-032-flutter-mobile-strategy-and-openapi-contract.md)
 - [Índice Canónico y Registro Histórico de ADRs](docs/decisions/README.md)
 - [TASKFILE_CLI_REFERENCE.md](docs/operations/TASKFILE_CLI_REFERENCE.md)
 

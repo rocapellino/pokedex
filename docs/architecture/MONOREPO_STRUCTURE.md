@@ -20,6 +20,7 @@ El monorepo está organizado siguiendo una separación estricta de responsabilid
 
 - **`apps/backend/`**: Servidor API RESTful Node.js + Express en TypeScript (`@pokedex/backend`), lógica de dominio, persistencia ACID PostgreSQL + Redis con scripts Lua, autenticación timing-safe HMAC SHA-256, middlewares de seguridad, métricas Prometheus e integración con Gemini 2.5 Flash.
 - **`apps/frontend/`**: Aplicación web cliente MPA (`@pokedex/frontend`) compuesta por catálogo público (`index.html`) y consola de administración backoffice (`backoffice.html`), servida mediante un contenedor Nginx Alpine no-root hardened con CSP, compresión gzip y reverse proxy inverso.
+- **`apps/mobile/`**: Cliente móvil multiplataforma (Android e iOS) en **Flutter / Dart** (`pokedex_mobile`) con arquitectura en capas MVVM que consume exclusivamente los endpoints públicos descritos en [`docs/api/openapi.yaml`](../api/openapi.yaml) ([ADR-032](../decisions/ADR-032-flutter-mobile-strategy-and-openapi-contract.md)).
 - **`infra/`**: Infraestructura como Código (IaC), Chart oficial de **`helm/pokedex`**, políticas de control de admisión Kyverno (`k8s/`), aprovisionamiento con OpenTofu (`opentofu/`) y playbooks de Ansible (`ansible/`).
 - **`gitops/`**: Manifiestos declarativos de sincronización continua con ArgoCD (`apps/`) y sobrescrituras de configuración por entorno (`environments/`).
 - **`docs/`**: Centraliza toda la documentación técnica, diseños de arquitectura, seguridad, contratos de API y runbooks.
@@ -85,6 +86,13 @@ pokedex/
 │       └── public/               # Assets estáticos servidos al navegador (CSS, favicon)
 │           ├── css/              # Estilos visuales con variables CSS y glassmorphism
 │           └── favicon.*         # Iconografía y branding
+│   └── mobile/                   # Cliente móvil multiplataforma (Flutter / Dart) — Android e iOS
+│       ├── pubspec.yaml          # Dependencias y metadatos de pokedex_mobile
+│       ├── analysis_options.yaml # Reglas estáticas de flutter_lints
+│       ├── lib/                  # Capas config/, domain/, data/ y ui/ (MVVM + Repository)
+│       ├── test/                 # Pruebas unitarias y de widgets (flutter test)
+│       ├── android/              # Contenedor nativo Android (usesCleartextTraffic="false")
+│       └── ios/                  # Contenedor nativo iOS (ATS estricto)
 ├── packages/                     # Workspaces de Paquetes Compartidos
 │   └── contracts/                # Contratos y tipos compartidos (@pokedex/contracts)
 │       ├── package.json          # Manifiesto del paquete de contratos TypeScript puro
