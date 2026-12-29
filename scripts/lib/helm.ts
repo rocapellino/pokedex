@@ -63,6 +63,85 @@ function localHelmMatchesRepoVersion(): boolean {
 }
 
 let cachedRuntime: HelmRuntime | undefined;
+let prunedObsoleteHelm = false;
+
+function normalizeHelmRepo(repo: string): string {
+  const lower = repo.trim().toLowerCase();
+  return lower.startsWith('docker.io/') ? lower.slice('docker.io/'.length) : lower;
+}
+
+function inspectImageCreatedMs(imageId: string): number | undefined {
+  try {
+    const raw = execFileSync('docker', ['image', 'inspect', '--format', '{{.Created}}', imageId], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    const parsed = Date.parse(raw);
+    return Number.isNaN(parsed) ? undefined : parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Paso 2.b best-effort: depura imágenes `alpine/helm` locales anteriores a `HELM_IMAGE` sin `-f`. */
+function pruneObsoleteHelmImages(targetImage: string): void {
+  if (prunedObsoleteHelm || process.env.CI === 'true') return;
+  prunedObsoleteHelm = true;
+  try {
+    const atIdx = targetImage.indexOf('@');
+    const targetDigest = atIdx === -1 ? undefined : targetImage.slice(atIdx + 1);
+    const targetTag = targetImage.match(/:([a-zA-Z0-9._-]+)(?:@|$)/)?.[1];
+    const targetSemver = targetTag ? parseSemver(targetTag) : null;
+    if (!targetSemver) return;
+
+    const listOut = execFileSync(
+      'docker',
+      ['images', '--digests', '--no-trunc', '--format', '{{.Repository}}|{{.Tag}}|{{.Digest}}|{{.ID}}'],
+      { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+
+    const rows = listOut
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => line.split('|'))
+      .filter((parts) => parts.length >= 4 && normalizeHelmRepo(parts[0]) === 'alpine/helm');
+
+    const targetRow = rows.find(([, tag, digest]) =>
+      targetDigest ? digest === targetDigest : Boolean(targetTag && tag === targetTag),
+    );
+    const targetCreatedMs = targetRow ? inspectImageCreatedMs(targetRow[3]) : undefined;
+
+    for (const [repo, tag, digest, id] of rows) {
+      if ((targetDigest && digest === targetDigest) || (!targetDigest && targetTag && tag === targetTag)) continue;
+
+      if (tag !== '<none>' && tag !== '') {
+        const localSemver = parseSemver(tag);
+        if (localSemver && !isVersionAtLeast(tag, targetTag ?? '')) {
+          try {
+            execFileSync('docker', ['rmi', `${repo}:${tag}`], { stdio: 'ignore' });
+          } catch {
+            // Imagen en uso o protegida: ignorar sin fallar.
+          }
+        }
+        continue;
+      }
+
+      if (targetCreatedMs !== undefined) {
+        const localCreatedMs = inspectImageCreatedMs(id);
+        if (localCreatedMs !== undefined && localCreatedMs < targetCreatedMs) {
+          try {
+            execFileSync('docker', ['rmi', id], { stdio: 'ignore' });
+          } catch {
+            // Imagen en uso o protegida: ignorar sin fallar.
+          }
+        }
+      }
+    }
+  } catch {
+    // Best-effort: nunca interrumpir la ejecución de Helm.
+  }
+}
 
 /** Runtime disponible: Helm local (si cumple versión del repo), Docker con la imagen fijada, o ninguno. */
 export function helmRuntime(): HelmRuntime {
@@ -98,7 +177,8 @@ export function runHelm(args: string[]): string {
   const needsNetwork = mapped.some(
     (arg) => arg === '--repo' || arg.startsWith('--repo=') || arg === 'repo' || arg === 'pull',
   );
-  return execFileSync(
+  const image = helmImage();
+  const output = execFileSync(
     'docker',
     [
       'run',
@@ -113,7 +193,7 @@ export function runHelm(args: string[]): string {
       `${ROOT_DIR}:/repo:ro`,
       '-w',
       '/repo',
-      helmImage(),
+      image,
       ...mapped,
     ],
     {
@@ -122,4 +202,6 @@ export function runHelm(args: string[]): string {
       env: { ...process.env, MSYS_NO_PATHCONV: '1' },
     },
   );
+  pruneObsoleteHelmImages(image);
+  return output;
 }

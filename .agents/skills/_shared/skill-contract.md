@@ -27,14 +27,14 @@ Motivo: el análisis del 2026-10-03 encontró en las skills un UID, una ruta (`i
 
 ## Dependencias Ausentes: Ejecución Reproducible con `repo-tool-exec`
 
-Si una skill necesita una herramienta que no existe en el entorno local o cuya versión instalada no satisface los requisitos mínimos (por ejemplo `actionlint`, `zizmor`, `shellcheck`, `gitleaks`, `trivy`, `checkov` o CLIs de infraestructura), **no omite la verificación ni la delega a CI sin intentarlo antes**: delega su resolución en la skill canónica [`repo-tool-exec`](../repo-tool-exec/SKILL.md).
+Si una skill necesita una herramienta que no existe en el entorno local o cuya versión instalada no satisface los requisitos mínimos (por ejemplo `actionlint`, `zizmor`, `shellcheck`, `gitleaks`, `trivy`, `checkov` o CLIs de infraestructura), **no omite la verificación ni la delega a CI sin intentarlo antes**: delega su resolución en la skill canónica [`repo-tool-exec`](../repo-tool-exec/SKILL.md) siguiendo los 3 niveles: **local (`>=` versión del repo) → contenedor (con depuración 2.b de imágenes inferiores) → GitHub Actions (`CI_REQUIRED`)**.
 
 1. **Catálogo Declarativo:** Consultar la definición autorizada en [`tool-catalog.yaml`](../repo-tool-exec/references/tool-catalog.yaml). Prohibido usar etiquetas mutables como `latest`; se emplean tags inmutables y digests SHA256.
 2. **Cero Instalaciones Globales:** No instalar paquetes globales (`apt`, `brew`, `npm -g`, `pip`, `go install`) ni modificar el host; la ejecución recurre a un contenedor efímero con `--rm`.
-3. **Detección Dinámica de Runtimes:** Soporte agnóstico para `docker`, `podman` o `nerdctl` verificado dinámicamente.
+3. **Detección Dinámica de Runtimes y Depuración 2.b:** Soporte agnóstico para `docker`, `podman` o `nerdctl` verificado dinámicamente. Tras ejecutar en contenedor (fuera de CI) o mediante `prune`, se depuran sin `-f/--force` únicamente imágenes locales del mismo repositorio estrictamente menores a la versión objetivo (o digests `<none>` anteriores), preservando versiones `>=`.
 4. **Seguridad y Menor Privilegio:** Montaje del repositorio en solo lectura (`:ro`) por defecto, sin `--privileged`, sin socket de Docker y con aislamiento en Windows (`MSYS_NO_PATHCONV=1`).
 5. **Artefactos Temporales:** Todo archivo temporal, log o reporte intermedio generado por cualquier agente o mecanismo de ejecución debe dirigirse exclusivamente a `tmp/` anclado a la raíz del repositorio, siguiendo el protocolo obligatorio de verificación final ([repository-hygiene.md](../../rules/repository-hygiene.md)).
-6. **Evidencia Estructurada:** El resultado reporta `PASS`, `FAIL`, `UNAVAILABLE`, `NOT_CONFIGURED` o `NOT_APPLICABLE` junto al modo (`local` o `container`), comando e imagen utilizada. `UNAVAILABLE` nunca equivale a `PASS`.
+6. **Evidencia Estructurada:** El resultado reporta `PASS`, `FAIL`, `CI_REQUIRED`, `UNAVAILABLE`, `NOT_CONFIGURED` o `NOT_APPLICABLE` junto al modo (`local`, `container` o `ci`), comando, imagen utilizada y `pruned_images` si corresponde. `CI_REQUIRED` y `UNAVAILABLE` nunca equivalen a `PASS`.
 
 ## Gestión de Entornos de Trabajo: Gobernanza de Git Worktrees
 
