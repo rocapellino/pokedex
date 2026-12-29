@@ -1,6 +1,6 @@
 {
   "name": "pokedex",
-  "version": "1.123.3",
+  "version": "1.123.4",
   "private": true,
   "type": "module",
   "packageManager": "npm@12.2.3",
