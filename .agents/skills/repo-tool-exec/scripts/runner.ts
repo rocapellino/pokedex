@@ -1,9 +1,19 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { findRepoRoot, loadCatalog, resolveDefaultVersionReq } from './catalog.ts';
-import { buildContainerCommand, detectContainerRuntime as detectContainerRuntimeWithDeps } from './container.ts';
+import {
+  buildContainerCommand,
+  detectContainerRuntime as detectContainerRuntimeWithDeps,
+  pruneObsoleteImages,
+} from './container.ts';
 import { parseSemver, satisfiesVersion } from './semver.ts';
-import type { ExecutionOptions, SystemDependencies, ToolCatalogEntry, ToolExecutionResult } from './types.ts';
+import type {
+  ExecutionOptions,
+  ImagePruneResult,
+  SystemDependencies,
+  ToolCatalogEntry,
+  ToolExecutionResult,
+} from './types.ts';
 
 /**
  * Dependencias de sistema por defecto para llamadas de proceso
@@ -288,6 +298,16 @@ export function executeTool(
     const imageVersionMatch = entry.container.image.match(/:([a-zA-Z0-9._-]+)(?:@|$)/);
     const resolvedVersion = imageVersionMatch ? imageVersionMatch[1] : undefined;
 
+    let prunedImages: string[] | undefined;
+    if (options.pruneObsoleteImages !== false && process.env.CI !== 'true') {
+      try {
+        const pruneRes = pruneObsoleteImages(detectedRuntime.binary, entry.container.image, deps);
+        if (pruneRes.removed.length > 0) prunedImages = pruneRes.removed;
+      } catch {
+        // La depuración 2.b es best-effort y nunca altera el resultado de la herramienta.
+      }
+    }
+
     return {
       tool: toolKey,
       command: fullCmd,
@@ -299,6 +319,7 @@ export function executeTool(
         mode: 'container',
         runtime: detectedRuntime.runtime,
         image: entry.container.image,
+        ...(prunedImages ? { pruned_images: prunedImages } : {}),
       },
       version: {
         requested: effectiveVersionReq,
@@ -322,4 +343,36 @@ export function executeTool(
       message: `Error al construir o ejecutar el contenedor: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
+}
+
+/**
+ * Paso 2.b bajo demanda: recorre una herramienta o todo el catálogo y depura
+ * imágenes locales estrictamente anteriores a la versión fijada en el repo.
+ */
+export function pruneCatalogImages(
+  options: { toolKey?: string; repoRoot?: string; dryRun?: boolean } = {},
+  deps: SystemDependencies = defaultSystemDeps,
+): { runtime: string | null; results: ImagePruneResult[] } {
+  const repoRoot = options.repoRoot || findRepoRoot();
+  const catalog = loadCatalog(repoRoot, deps.fsReadFn);
+  const detectedRuntime = detectContainerRuntime(deps);
+  if (!detectedRuntime) {
+    return { runtime: null, results: [] };
+  }
+
+  const entries = options.toolKey
+    ? catalog.tools[options.toolKey]
+      ? [[options.toolKey, catalog.tools[options.toolKey]] as const]
+      : []
+    : Object.entries(catalog.tools);
+
+  const results: ImagePruneResult[] = [];
+  for (const [, entry] of entries) {
+    if (!entry.container?.image) continue;
+    results.push(
+      pruneObsoleteImages(detectedRuntime.binary, entry.container.image, deps, { dryRun: options.dryRun }),
+    );
+  }
+
+  return { runtime: detectedRuntime.runtime, results };
 }

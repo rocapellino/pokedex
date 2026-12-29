@@ -20,6 +20,7 @@ Toda herramienta ejecutada mediante contenedor debe operar con los mínimos priv
 8. **Sin Red por Defecto:** Todo contenedor corre con `--network none`. Solo las herramientas que descargan datos (`trivy`, `opentofu`, `pre-commit`) declaran `network: "bridge"` en el catálogo.
 9. **Endurecimiento del Runtime:** Siempre `--security-opt no-new-privileges`; con montaje `ro` además `--cap-drop ALL`. Los filtros sobre `--privileged` y `docker.sock` en los argumentos son una defensa adicional y no sustituyen estas restricciones.
 10. **Raíz del Repositorio Verificada:** Si no se encuentra `.git` ni `package.json`, la ejecución falla en lugar de montar el directorio actual.
+11. **Depuración de Imágenes Obsoletas (Paso 2.b):** Tras ejecutar en contenedor (fuera de CI) o bajo demanda mediante `prune`, solo se inspeccionan y depuran imágenes del **mismo repositorio** declarado en el catálogo. Se comparan tags semver o, para `<none>` sin tag, el label `org.opencontainers.image.version` y la fecha `Created`; se preservan siempre la imagen objetivo y cualquier versión `>=` a la requerida. Queda prohibido usar `-f/--force` en `rmi` (las imágenes en uso por contenedores activos quedan protegidas) y jamás se altera el código de salida de la herramienta principal.
 
 ---
 

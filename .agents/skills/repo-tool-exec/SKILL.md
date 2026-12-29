@@ -55,6 +55,9 @@ detect executable locally
  execute container (--rm, :ro, --network none, least privilege)
      │
      ▼
+ 2.b prune obsolete cached images (< catalog version, same repo, no -f)
+     │
+     ▼
  propagate exit code & return structured evidence
 ```
 
@@ -65,6 +68,7 @@ detect executable locally
 - **Detección Dinámica de Ejecutables Locales:** Inspección del PATH del host (`where.exe` en Windows, `which` en Linux/macOS).
 - **Validación Semver de Versiones por Defecto:** Si no se especifica `--version-req`, `repo-tool-exec` deriva automáticamente el piso mínimo (`>= <versión>`) desde `.tool-versions` (`tool_versions_key || toolKey`) o desde el tag semver de `container.image` en [`tool-catalog.yaml`](references/tool-catalog.yaml). Un binario local con versión inferior activa automáticamente el fallback a contenedor.
 - **Fallback de 3 Niveles (`local → container → GitHub Actions`):** Las herramientas no contenedorizables (ej. `ios-build` en `macos-latest`) o sin runtime de contenedor operativo declaran `ci_fallback` (`workflow`, `job`, `runner`, `reason`) y devuelven `CI_REQUIRED` con `exit_code: 2`.
+- **Depuración Automática de Imágenes Obsoletas (Paso 2.b):** Tras ejecutar en contenedor (fuera de CI) o bajo demanda con `prune`, inspecciona las imágenes locales **del mismo repositorio** y elimina sin `-f/--force` únicamente versiones estrictamente menores a la requerida (o digests `<none>` anteriores según label `org.opencontainers.image.version` o fecha `Created`), preservando la imagen objetivo, versiones posteriores (`>`) y cualquier otro repositorio.
 - **Detección Agnóstica de Runtime de Contenedores:** Detección en orden de prioridad: `docker`, `podman`, `nerdctl`. Si el comando existe, se verifica que el daemon esté activo y responda (`info` o `version`).
 - **Catálogo Declarativo Versionado:** Las definiciones de imágenes, argumentos por defecto, variables de entorno y modos de montaje residen en [`references/tool-catalog.yaml`](references/tool-catalog.yaml). Prohibido el uso de la etiqueta `latest`. Se privilegian digests SHA256 inmutables.
 - **Seguridad y Minimización de Privilegios:**
@@ -108,6 +112,8 @@ execution:
   mode: container
   runtime: docker
   image: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  pruned_images:
+    - rhysd/actionlint:1.7.11
 version:
   requested: ">=1.7.12"
   resolved: "1.7.12"
@@ -126,8 +132,9 @@ version:
 
 ## Comandos
 
-- `/repo-tool-exec run <tool> [args...]`: Ejecuta la herramienta resolviendo automáticamente entorno local o contenedor.
+- `/repo-tool-exec run <tool> [args...]`: Ejecuta la herramienta resolviendo automáticamente entorno local, contenedor (con depuración 2.b) o `CI_REQUIRED`.
 - `/repo-tool-exec check <tool> [--version-req <v>]`: Comprueba la disponibilidad de la herramienta (local o fallback) sin ejecutarla.
+- `/repo-tool-exec prune [tool] [--dry-run] [--json]`: Audita y depura imágenes locales obsoletas del catálogo (`<` versión del repositorio).
 - `/repo-tool-exec catalog`: Lista las herramientas autorizadas registradas en el catálogo.
 
 ---

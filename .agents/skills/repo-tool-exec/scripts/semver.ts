@@ -7,6 +7,12 @@ export function parseSemver(vStr: string): [number, number, number] | null {
   return [parseInt(m[1], 10), parseInt(m[2], 10), m[3] ? parseInt(m[3], 10) : 0];
 }
 
+export function compareSemver(a: [number, number, number], b: [number, number, number]): number {
+  if (a[0] !== b[0]) return a[0] - b[0];
+  if (a[1] !== b[1]) return a[1] - b[1];
+  return a[2] - b[2];
+}
+
 export function satisfiesVersion(actual: string, requirement?: string): boolean {
   if (!requirement || requirement.trim() === '*' || requirement.trim() === '') return true;
 
@@ -26,13 +32,7 @@ export function satisfiesVersion(actual: string, requirement?: string): boolean 
 
   const [rMaj, rMin, rPat] = reqParts;
 
-  const compare = (a: [number, number, number], b: [number, number, number]): number => {
-    if (a[0] !== b[0]) return a[0] - b[0];
-    if (a[1] !== b[1]) return a[1] - b[1];
-    return a[2] - b[2];
-  };
-
-  const diff = compare([aMaj, aMin, aPat], [rMaj, rMin, rPat]);
+  const diff = compareSemver([aMaj, aMin, aPat], [rMaj, rMin, rPat]);
 
   switch (op) {
     case '>=':
