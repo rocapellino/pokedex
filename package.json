@@ -1,6 +1,6 @@
 {
   "name": "pokedex",
-  "version": "1.122.0",
+  "version": "1.122.1",
   "private": true,
   "type": "module",
   "packageManager": "npm@12.2.3",
@@ -135,6 +135,6 @@
     "jsdom": "^31.0.0",
     "markdownlint-cli": "^0.50.1",
     "tsx": "^4.19.3",
-    "typescript": "~7.0.2"
+    "typescript": "~7.1.0"
   }
 }
