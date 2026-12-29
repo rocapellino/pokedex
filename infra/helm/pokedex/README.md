@@ -10,11 +10,11 @@ Helm 4 Chart canónico y oficial para el empaquetado, templating y orquestación
 | :--- | :--- | :--- |
 | **`values.yaml`** | 🟢 **ACTIVE** | Base de configuración canónica por defecto (*Secure by Default*). Define recursos mínimos, probes, seguridad estricta y configuraciones compartidas. |
 | **`values.dev.yaml`** | 🔵 **SUPPORTED** | Overrides para desarrollo local y clústeres efímeros de prueba (KinD), con persistencia liviana y réplicas reducidas. |
-| **`values.prod.yaml`** | 🟡 **REFERENCE** | Perfil estático de referencia endurecido para validación offline, linting sintáctico y auditoría de seguridad IaC en CI (`INFRA-011`). |
+| **`values.prod.yaml`** | 🟡 **REFERENCE** | Base endurecida del blueprint prod cloud inactivo (`app-cloud.yaml`, `INFRA-011`, ADR-030), validada en CI mediante linting sintáctico y auditoría IaC. |
 
 > [!IMPORTANT]
 > **SSOT de Runtime Operativo (GitOps):**
-> La configuración de despliegue viva y los valores específicos aplicados por entorno en clústeres productivos residen en el directorio raíz [`gitops/environments/`](../../../gitops/environments/). ArgoCD consume este chart parametrizándolo mediante los values dedicados de cada entorno (`gitops/environments/proxmox-preprod/values.yaml` y el blueprint `gitops/environments/cloud/values.yaml`).
+> Los valores específicos aplicados por entorno residen en el directorio raíz [`gitops/environments/`](../../../gitops/environments/): el único entorno activo es `gitops/environments/proxmox-preprod/values.yaml`, mientras que `gitops/environments/cloud/values.yaml` (superpuesto sobre `values.prod.yaml`) es un blueprint inactivo ([ADR-030](../../../docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)).
 
 ---
 
@@ -30,20 +30,33 @@ infra/helm/pokedex/
 ├── values.prod.yaml         # [REFERENCE] Perfil estático de validación endurecido (INFRA-011)
 └── templates/               # Manifiestos parametrizados de Kubernetes
     ├── _helpers.tpl         # Helpers canónicos (nomenclatura, etiquetas y resolución de secretos)
+    ├── configmap.yaml       # Configuración no sensible (Nginx envsubst y parámetros de runtime)
+    ├── secret.yaml          # Secreto nativo fallback cuando ESO está deshabilitado
+    ├── secretstore.yaml     # SecretStore local/opcional del chart
     ├── api-deployment.yaml  # Deployment de la API backend (Node.js/Express TypeScript)
     ├── api-hpa.yaml         # HorizontalPodAutoscaler v2 para escalado dinámico de la API
     ├── web-deployment.yaml  # Deployment del frontend web (Nginx)
+    ├── web-service.yaml     # Service del frontend web
     ├── web-hpa.yaml         # HorizontalPodAutoscaler v2 para frontend
-    ├── postgres-statefulset.yaml # Base de datos PostgreSQL con volumen persistente (PVC)
-    ├── redis-deployment.yaml    # Capa de caché y rate-limiting en memoria
+    ├── postgres-statefulset.yaml # Base de datos PostgreSQL 17 con volumen persistente (PVC)
+    ├── postgres-service.yaml # Service de PostgreSQL 17
+    ├── redis-deployment.yaml # Capa de caché y rate-limiting en memoria (Valkey 8 / Redis RESP, ADR-031)
     ├── pgbouncer-deployment.yaml # Pooler de conexiones para PostgreSQL
+    ├── migrate-job.yaml     # Job de migración de esquema Drizzle previo al arranque de la API
+    ├── seed-job.yaml        # Job de siembra inicial/enriquecimiento del catálogo Pokémon
     ├── externalsecret.yaml  # Recurso ExternalSecret para inyección vía ESO
+    ├── ingress-tls-externalsecret.yaml # ExternalSecret para certificado TLS de Ingress/Gateway
     ├── network-policies.yaml # Reglas de aislamiento de red Kubernetes Zero-Trust
     ├── cilium-network-policies.yaml # Políticas eBPF L7 de inspección y control de egreso
     ├── backup-cronjob.yaml  # Tareas programadas de respaldo de datos
     ├── backup-gdrive-cronjob.yaml # Sincronización programada off-site a Google Drive
     ├── backup-restore-verify-cronjob.yaml # Prueba automatizada de restauración y paridad
     ├── pdb.yaml             # PodDisruptionBudget para garantizar alta disponibilidad
+    ├── resourcequota.yaml   # Cuotas de recursos a nivel de namespace
+    ├── limitrange.yaml      # Límites y requests por defecto de contenedores
+    ├── servicemonitor.yaml  # ServiceMonitor para scraping de métricas Prometheus
+    ├── gateway.yaml         # Gateway API perimetral (ADR-016)
+    ├── httproute.yaml       # HTTPRoute para enrutamiento L7 vía Gateway API
     └── ingress.yaml         # Enrutamiento perimetral Ingress HTTP/HTTPS
 ```
 
@@ -68,4 +81,8 @@ task helm:template
 
 # Renderizar y validar perfil estático de producción (INFRA-011)
 task helm:template:prod
+
+# Renderizar overrides GitOps de pre-prod (Proxmox) y blueprint cloud
+task helm:template:proxmox
+task helm:template:cloud
 ```

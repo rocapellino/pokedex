@@ -46,7 +46,7 @@ pokedex-root  (root-application.yaml)
 | Pre-producción | `pokedex-preprod` | 🟢 **ACTIVE** | Activo | in-cluster (`https://kubernetes.default.svc`, LXC 800) |
 | Prod cloud (agnóstico) | `pokedex-cloud` | ⚪ **REFERENCE** | Inactivo (Blueprint) | marcador `.invalid`, sin clúster registrado |
 
-La exclusión de `app-cloud.yaml` está declarada en `root-application.yaml:38-40` con el motivo
+La exclusión de `app-cloud.yaml` está declarada en `root-application.yaml` (`spec.source.directory.exclude`) con el motivo
 escrito dentro del propio manifiesto: sin ella, ArgoCD descubriría el blueprint y lo
 sincronizaría contra un endpoint inexistente. Además, `app-cloud.yaml` porta las anotaciones
 normativas `architecture.pokedex.io/tier: "reference-template"` y `architecture.pokedex.io/status: "inactive"`,

@@ -8,7 +8,7 @@ Plataforma full-stack y referencia de arquitectura Cloud-Native que implementa u
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Docker](https://img.shields.io/badge/Docker-24+-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-1.30+-326CE5?style=flat&logo=kubernetes&logoColor=white)](https://kubernetes.io/)
-[![Helm](https://img.shields.io/badge/Helm-3.22-0F1689?style=flat&logo=helm&logoColor=white)](https://helm.sh/)
+[![Helm](https://img.shields.io/badge/Helm-4.x-0F1689?style=flat&logo=helm&logoColor=white)](https://helm.sh/)
 [![Security: Gitleaks](https://img.shields.io/badge/Security-Gitleaks_Protected-green?style=flat&logo=shield)](https://github.com/gitleaks/gitleaks)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -16,7 +16,6 @@ Plataforma full-stack y referencia de arquitectura Cloud-Native que implementa u
 
 ## 📑 Tabla de Contenidos
 
-- [📑 Tabla de Contenidos](#-tabla-de-contenidos)
 - [1. Propósito y Visión General](#1-propósito-y-visión-general)
 - [2. Características Principales](#2-características-principales)
 - [3. Arquitectura del Sistema](#3-arquitectura-del-sistema)
@@ -39,16 +38,16 @@ Plataforma full-stack y referencia de arquitectura Cloud-Native que implementa u
 
 ## 1. Propósito y Visión General
 
-**Pokédex** es un proyecto de ingeniería de software y operaciones que demuestra la implementación de un sistema moderno, escalable y observable. Proporciona una interfaz web interactiva y una API REST robusta para explorar más de 1.025 especímenes de Pokémon, integrando capacidades de inteligencia artificial generativa y un pipeline de entrega continua declarativo.
+**Pokédex** es un proyecto de ingeniería de software y operaciones que demuestra la implementación de un sistema moderno, escalable y observable. Proporciona una interfaz web interactiva y una API REST robusta para explorar los 1.025 especímenes oficiales de Pokémon, integrando capacidades de inteligencia artificial generativa y un pipeline de entrega continua declarativo.
 
 ---
 
 ## 2. Características Principales
 
-- **Catálogo Completo y Reactivo:** Exploración, filtrado multigenacional (Gen I a IX) y búsqueda en tiempo real de los 1.025 Pokémon oficiales.
-- **Backend Unificado y Tipado:** Servidor en Node.js 24 LTS y Express con validación de esquemas y tipado de extremo a extremo en TypeScript.
+- **Catálogo Completo y Reactivo:** Exploración, filtrado multigeneracional (Gen I a IX) y búsqueda en tiempo real de los 1.025 Pokémon oficiales.
+- **Backend Unificado y Tipado:** Servidor en Node.js 24 LTS y Express 5 con validación de esquemas mediante Zod y contratos compartidos en `@pokedex/contracts` en TypeScript.
 - **Persistencia Híbrida y Caché:** Almacenamiento relacional duradero en PostgreSQL 17 con Drizzle ORM (modelo relacional + `JSONB` indexado con GIN), pooling nativo con `pg.Pool` (con soporte opcional de PgBouncer) y aceleración en memoria con Valkey 8 / Redis RESP.
-- **Inteligencia Artificial Contextual:** Integración con Google Gemini 2.5 Flash (`@google/genai`) para la generación de diagramas y asistencia técnica con circuit breaker y fallback local.
+- **Inteligencia Artificial Contextual:** Integración con Google Gemini 2.5 Flash (`@google/genai`) para la generación de diagramas, mockups e imágenes con validación de contratos, circuit breaker y fallback local.
 - **Backoffice Administrativo:** Consola web para la gestión de especímenes, monitoreo de métricas en vivo y operaciones seguras.
 
 ---
@@ -60,8 +59,8 @@ La solución implementa una arquitectura desacoplada y orientada a contenedores 
 ```mermaid
 flowchart TD
     Client(["👤 Usuario / Cliente"]) -->|HTTP 8080| Web["🌐 Frontend MPA (Vite + Nginx)"]
-    Web -->|API Proxy /pokemons| API["⚙️ API REST (Node.js 24 + Express)"]
-    API -->|SQL :5432| DB[("🗄️ PostgreSQL 17\npokedex_entries")]
+    Web -->|API Proxy /api & /pokemons| API["⚙️ API REST (Node.js 24 + Express)"]
+    API -->|SQL :5432 / PgBouncer :6432| DB[("🗄️ PostgreSQL 17\npokedex_entries")]
     API -->|RESP :6379| Cache[("⚡ Valkey 8 / Redis\nCaché & Rate Limit")]
     API -->|HTTPS| AI["🤖 Google Gemini 2.5 Flash\nServicios Generativos"]
 
@@ -80,17 +79,17 @@ Para una especificación exhaustiva de diseño y flujos de datos, consulta [docs
 
 | Capa | Tecnología | Rol Técnico |
 | :--- | :--- | :--- |
-| **Runtime & Lenguaje** | Node.js 24 LTS / TypeScript 7.x | Servidor de API, lógica de negocio y tipado estático |
+| **Runtime & Lenguaje** | Node.js 24 LTS / TypeScript 7.x / Express 5 | Servidor de API, validación con Zod y contratos `@pokedex/contracts` |
 | **Frontend** | HTML5, CSS Moderno, TypeScript, Vite | Interfaz reactiva, Bento Grid y Backoffice administrativo |
 | **Base de Datos** | PostgreSQL 17 (Drizzle ORM) + Valkey 8 | Persistencia ACID relacional + JSONB, pooling y caché distribuida |
-| **Tooling & Build** | esbuild, Taskfile, npm workspaces | Compilación ultrarrápida y orquestación de tareas |
+| **Tooling & Build** | esbuild, Biome, Taskfile, npm workspaces | Compilación rápida, linting unificado y orquestación de tareas |
 | **Orquestación & CI/CD** | Kubernetes, Helm 4, ArgoCD, GitHub Actions | Empaquetado declarativo y sincronización GitOps |
 
 ---
 
 ## 5. Requisitos Previos
 
-- [Node.js](https://nodejs.org/) 24 LTS y npm 12.2.x
+- [Node.js](https://nodejs.org/) 24 LTS y npm 12+ (versiones exactas en [`.tool-versions`](.tool-versions) y [`package.json`](package.json))
 - [Docker](https://www.docker.com/) 24+ y Docker Compose v2
 - [Task](https://taskfile.dev/) (opcional, para ejecución simplificada de comandos)
 
@@ -106,6 +105,8 @@ cd pokedex
 cp .env.example .env
 ```
 
+Antes de levantar Compose, completa en `.env` las variables obligatorias requeridas por [`docker-compose.yaml`](docker-compose.yaml): `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `ADMIN_API_KEY`, `ADMIN_SESSION_SECRET` y `METRICS_BEARER_TOKEN` (`GEMINI_API_KEY` es opcional gracias al modo fallback local).
+
 ### 2. Instalar dependencias
 
 ```bash
@@ -118,12 +119,14 @@ npm install
 docker compose up -d
 ```
 
+El servicio `migrate` ejecuta automáticamente las migraciones Drizzle antes de iniciar la API. Para desarrollo interactivo con puertos de depuración y recarga, usa `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d`, `npm run dev` o consulta `task --list`.
+
 Una vez iniciados los servicios, accede a:
 
 - **Catálogo Web:** `http://localhost:8080`
-- **Backoffice Administrativo:** `http://localhost:8080/backoffice.html`
-- **Healthcheck de la API:** `http://localhost:8080/healthz` (o `:3001` con `docker-compose.dev.yaml`)
-- **Métricas Prometheus:** `http://localhost:8080/metrics` (o `:3001` con `docker-compose.dev.yaml`)
+- **Backoffice Administrativo:** `http://localhost:8080/backoffice.html` (restringido por allowlist de IP en Nginx; habilitado para la red local de Compose)
+- **Healthcheck Web / Readiness API:** `http://localhost:8080/healthz` (y `/readyz` en `:3001` con `docker-compose.dev.yaml`)
+- **Métricas Prometheus:** `http://localhost:8080/metrics` (protegido por allowlist CIDR y `Authorization: Bearer <METRICS_BEARER_TOKEN>`)
 
 ---
 
@@ -139,8 +142,12 @@ npm test
 npm run lint
 npm run typecheck
 
-# Validar Markdown
+# Validar Markdown y gobernanza documental
 npm run lint:md
+npm run docs:validate
+
+# Batería completa previa a PR (lint, tipos, evals, build, tests y fuzzing)
+npm run validate
 ```
 
 ---
@@ -150,7 +157,7 @@ npm run lint:md
 La infraestructura está modelada de forma declarativa e interoperable:
 
 - **Desarrollo y Pruebas:** Localmente con Docker Compose o en clústeres efímeros con Kind ([infra/k8s/kind-cluster.yaml](infra/k8s/kind-cluster.yaml)).
-- **Preproducción On-Premise:** Despliegue mediante Helm Chart oficial ([infra/helm/pokedex/](infra/helm/pokedex/)) y sincronización GitOps gestionada por ArgoCD in-cluster ([gitops/apps/app-proxmox-preprod.yaml](gitops/apps/app-proxmox-preprod.yaml)), operando sobre K3s en Proxmox VE (LXC 800).
+- **Preproducción On-Premise:** Despliegue mediante Helm Chart oficial ([infra/helm/pokedex/](infra/helm/pokedex/)) y sincronización GitOps gestionada por ArgoCD in-cluster ([gitops/apps/app-proxmox-preprod.yaml](gitops/apps/app-proxmox-preprod.yaml)), operando sobre K3s en Proxmox VE.
 - **Blueprint Prod Cloud:** Producción en la nube sin proveedor fijado ([gitops/apps/app-cloud.yaml](gitops/apps/app-cloud.yaml)), declarada e inactiva ([ADR-030](docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)).
 
 ### Matriz de Estado y Nivel de Soporte de Componentes
@@ -168,31 +175,34 @@ La infraestructura está modelada de forma declarativa e interoperable:
 
 La seguridad se aplica por diseño en todo el ciclo de vida:
 
-- **Análisis de Vulnerabilidades (SAST & SCA):** Escaneos con Semgrep, CodeQL, Dependency Review y Trivy en CI.
+- **Análisis de Vulnerabilidades y Secretos:** Escaneos con Semgrep, CodeQL, Dependency Review, Trivy y Gitleaks en CI.
 - **Supply Chain Security:** Firma criptográfica de imágenes con Cosign, atestación de SBOM CycloneDX y validación con Kyverno.
-- **Gestión de Secretos:** Integración desacoplada mediante External Secrets Operator (ESO) con HashiCorp Vault CE.
+- **Aislamiento y Secretos:** Microsegmentación Zero-Trust con Cilium L7 y gestión desacoplada mediante External Secrets Operator (ESO) con HashiCorp Vault CE.
 
-Para reportar vulnerabilidades de forma responsable, consulta [SECURITY.md](SECURITY.md).
+Para reportar vulnerabilidades de forma responsable, consulta [SECURITY.md](SECURITY.md) y la documentación técnica en [docs/security/](docs/security/).
 
 ---
 
 ## 10. Observabilidad y SRE
 
-- **Métricas Prometheus:** Expuestas en `/metrics` con contadores de peticiones HTTP, histogramas de latencia y saturación.
+- **Métricas Prometheus:** Expuestas en `/metrics` con contadores de peticiones HTTP, histogramas de latencia y saturación (protegidas con token Bearer vía `METRICS_BEARER_TOKEN` en producción).
 - **Healthchecks Estandarizados:** Sondas `/healthz` y `/readyz` para Kubernetes.
-- **Trazabilidad Distribuida:** Encabezados W3C Trace Context y propagación de `X-Request-Id`.
+- **Trazabilidad Distribuida:** Encabezados W3C Trace Context, propagación de `X-Request-Id` y telemetría con OpenTelemetry / Grafana Alloy.
 - **Alertas y Decisiones:** Consulta [docs/operations/observability-alerts.md](docs/operations/observability-alerts.md) y [docs/decisions/ADR-007-observability-and-metrics.md](docs/decisions/ADR-007-observability-and-metrics.md).
 
 ---
 
 ## 11. Índice de Documentación
 
-La documentación técnica detallada se organiza en:
+Explora el portal central en [docs/README.md](docs/README.md). La documentación técnica detallada se organiza en:
 
+- [docs/api/API_SPECIFICATION.md](docs/api/API_SPECIFICATION.md): Contratos de API REST, autenticación y rate limiting.
 - [docs/architecture/](docs/architecture/): Análisis de base de datos, escalabilidad, decisiones y aislamiento de red.
 - [docs/devops/](docs/devops/): Pipeline de CI/CD, supply chain security y automatización.
 - [docs/operations/](docs/operations/): Guías de aprovisionamiento, despliegue en Proxmox y respaldos off-site.
 - [docs/runbooks/](docs/runbooks/): Procedimientos de contingencia y [Plan de Recuperación ante Desastres](docs/runbooks/DISASTER_RECOVERY_PLAN.md).
+- [docs/security/](docs/security/): Políticas de hardening, runbook de incidentes y registro DevSecOps.
+- [docs/testing/test-surface.md](docs/testing/test-surface.md): Superficie de pruebas, pirámide y comandos de ejecución.
 - [docs/decisions/](docs/decisions/): Registro inmutable de Architectural Decision Records (ADR).
 - [docs/audits/](docs/audits/): Política de retención y baselines consolidados de auditoría.
 

@@ -30,7 +30,7 @@ infra/
 │       └── values.prod.yaml # [REFERENCE] Perfil estático de referencia endurecido (INFRA-011)
 ├── opentofu/                # Aprovisionamiento declarativo híbrido con OpenTofu
 │   ├── README.md            # Guía de arquitectura IaC, comandos canónicos y backends
-│   ├── environments/        # Entornos por plataforma (proxmox, lab, aws, cloud-template)
+│   ├── environments/        # Entornos por plataforma (proxmox, lab, cloud-template)
 │   └── modules/             # Módulos reutilizables (compute, naming, security_baseline, tagging)
 ├── ansible/                 # Playbooks de automatización y hardening del sistema operativo
 │   ├── README.md            # Guía operativa y catálogo de playbooks y roles
@@ -64,9 +64,9 @@ infra/
 
 La orquestación en clúster está 100% estandarizada en **Helm 4**:
 
-- **Servicios:** API backend (`pokedex-api`), Frontend proxy (`pokedex-web`), PostgreSQL StatefulSet con persistencia PVC y Redis caché.
+- **Servicios:** API backend (`pokedex-api`), Frontend proxy (`pokedex-web`), PostgreSQL 17 StatefulSet con persistencia PVC y Valkey 8 / Redis caché.
 - **Resiliencia & Escalamiento:** Horizontal Pod Autoscaler (**HPA v2**) para web y API, Pod Disruption Budgets (**PDB**) y NetworkPolicies Zero-Trust.
-- **Gestión de Entornos:** `values.yaml` como base segura (*Secure by Default*), `values.dev.yaml` para desarrollo local, `values.prod.yaml` como perfil de referencia estático (INFRA-011) y [`gitops/environments/`](../gitops/environments/) como la SSOT de runtime de producción y pre-producción.
+- **Gestión de Entornos:** `values.yaml` como base segura (*Secure by Default*), `values.dev.yaml` para desarrollo local, `values.prod.yaml` como perfil de referencia estático (INFRA-011) y [`gitops/environments/`](../gitops/environments/) como la SSOT de runtime de pre-producción y del blueprint prod cloud.
 - **GitOps:** Integración nativa con ArgoCD vía [`gitops/apps/`](../gitops/apps/).
 
 ### 2. Infraestructura como Código con OpenTofu (`infra/opentofu/`)
@@ -100,5 +100,4 @@ task infra:validate
 
 # Planificar aprovisionamiento en Proxmox VE (comando canónico)
 task infra:plan:proxmox
-
 ```
