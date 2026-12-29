@@ -27,6 +27,11 @@ tools:
       env:
         SHELLCHECK_OPTS: "--severity=warning"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/config-linters.yaml"
+      job: "config-linters"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   shellcheck:
     description: "Linter estático para scripts de Shell / Bash (*.sh)"
@@ -39,6 +44,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/config-linters.yaml"
+      job: "config-linters"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   zizmor:
     description: "Auditoría de seguridad estática de workflows de GitHub Actions"
@@ -51,6 +61,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/config-linters.yaml"
+      job: "config-linters"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   gitleaks:
     description: "Detección estricta de secretos, claves y credenciales en git"
@@ -63,6 +78,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/security-gitleaks.yaml"
+      job: "gitleaks"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   trivy:
     description: "Escaneo de vulnerabilidades, dependencias y configuraciones erróneas"
@@ -76,6 +96,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/security-trivy.yaml"
+      job: "repository-scan"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   checkov:
     description: "Auditoría de seguridad y cumplimiento para infraestructura como código (IaC)"
@@ -88,9 +113,15 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-checkov"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   opentofu:
     description: "Infraestructura como Código OpenTofu (CLI canónico tofu)"
+    tool_versions_key: "opentofu"
     local:
       executable: "tofu"
       version_args: ["version"]
@@ -101,9 +132,15 @@ tools:
       mount_mode: "rw"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-opentofu"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   helm:
     description: "Gestor de paquetes de Kubernetes para despliegue de Charts"
+    tool_versions_key: "helm"
     local:
       executable: "helm"
       version_args: ["version", "--short"]
@@ -113,6 +150,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-helm"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   kubeconform:
     description: "Validador estricto de esquemas OpenAPI para Kubernetes"
@@ -125,6 +167,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-helm"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   kube-linter:
     description: "Linter de buenas prácticas y seguridad en manifiestos y Helm de Kubernetes"
@@ -137,6 +184,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-helm"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   kyverno:
     description: "CLI de validación y test de políticas de admisión Kyverno"
@@ -149,6 +201,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-helm"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   renovate-config-validator:
     description: "Validador estricto del archivo de configuración renovate.json"
@@ -162,6 +219,11 @@ tools:
       mount_mode: "ro"
       workdir: "/repo"
       default_args: ["--strict"]
+    ci_fallback:
+      workflow: ".github/workflows/config-linters.yaml"
+      job: "config-linters"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en GitHub Actions cuando no hay binario local compatible ni runtime de contenedor."
 
   pre-commit:
     description: "Gestor de hooks de calidad y pre-commit"
@@ -176,3 +238,28 @@ tools:
       mount_mode: "rw"
       workdir: "/repo"
       default_args: []
+
+  ios-build:
+    description: "Compilación del cliente móvil Flutter para iOS (no contenedorizable en Linux)"
+    local:
+      executable: "xcodebuild"
+      version_args: ["-version"]
+      version_regex: 'Xcode\s+(\d+\.\d+(?:\.\d+)?)'
+    ci_fallback:
+      workflow: ".github/workflows/mobile.yaml"
+      job: "build-ios"
+      runner: "macos-latest"
+      reason: "La compilación de iOS requiere macOS/Xcode y no puede ejecutarse en contenedor Linux."
+
+  ansible-playbook:
+    description: "Validación sintáctica y ejecución de playbooks de Ansible"
+    tool_versions_key: "ansible-core"
+    local:
+      executable: "ansible-playbook"
+      version_args: ["--version"]
+      version_regex: 'core\s+(\d+\.\d+\.\d+)'
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-ansible"
+      runner: "ubuntu-latest"
+      reason: "Ansible requiere colecciones verificadas por SHA-256 en el job validate-ansible de GitHub Actions."

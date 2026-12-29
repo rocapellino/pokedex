@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   findRepoRoot,
   parseCatalogYaml,
+  resolveDefaultVersionReq,
   satisfiesVersion,
   detectLocalTool,
   detectContainerRuntime,
@@ -375,4 +376,145 @@ test('🚫 repo-tool-exec: devuelve NOT_CONFIGURED cuando la herramienta no exis
   assert.equal(result.status, 'NOT_CONFIGURED');
   assert.notEqual(result.exit_code, 0);
   assert.equal(result.execution.mode, 'none');
+});
+
+const extendedCatalogYaml = `
+version: "1.0.0"
+tools:
+  helm:
+    description: "Helm CLI"
+    tool_versions_key: "helm"
+    local:
+      executable: "helm"
+      version_args: ["version", "--short"]
+      version_regex: 'v(\\d+\\.\\d+\\.\\d+)'
+    container:
+      image: "alpine/helm:4.3.3@sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+      mount_mode: "ro"
+      workdir: "/repo"
+    ci_fallback:
+      workflow: ".github/workflows/infra.yaml"
+      job: "validate-helm"
+      runner: "ubuntu-latest"
+      reason: "Ejecutado en CI cuando faltan binario local y contenedor."
+
+  ios-build:
+    description: "Compilación iOS"
+    local:
+      executable: "xcodebuild"
+      version_args: ["-version"]
+      version_regex: 'Xcode\\s+(\\d+\\.\\d+(?:\\.\\d+)?)'
+    ci_fallback:
+      workflow: ".github/workflows/mobile.yaml"
+      job: "build-ios"
+      runner: "macos-latest"
+      reason: "Requiere macOS/Xcode y no puede correr en contenedor Linux."
+
+  sha-tool:
+    description: "Herramienta fijada por SHA"
+    local:
+      executable: "sha-tool"
+    container:
+      image: "ghcr.io/example/sha-tool:sha-40d56b6@sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+      mount_mode: "ro"
+      workdir: "/repo"
+`;
+
+test('📦 repo-tool-exec: parseCatalogYaml parsea tool_versions_key y ci_fallback', () => {
+  const catalog = parseCatalogYaml(extendedCatalogYaml);
+  assert.equal(catalog.tools.helm.tool_versions_key, 'helm');
+  assert.deepEqual(catalog.tools.helm.ci_fallback, {
+    workflow: '.github/workflows/infra.yaml',
+    job: 'validate-helm',
+    runner: 'ubuntu-latest',
+    reason: 'Ejecutado en CI cuando faltan binario local y contenedor.',
+  });
+  assert.equal(catalog.tools['ios-build'].container, undefined);
+  assert.equal(catalog.tools['ios-build'].ci_fallback?.runner, 'macos-latest');
+});
+
+test('🔢 repo-tool-exec: resolveDefaultVersionReq prioriza .tool-versions, luego tag semver y omite SHA', () => {
+  const catalog = parseCatalogYaml(extendedCatalogYaml);
+  const readWithToolVersions = (p: string) =>
+    p.endsWith('.tool-versions') ? '# comentario\nhelm 4.4.0\nopentofu 1.13.12\n' : extendedCatalogYaml;
+
+  assert.equal(resolveDefaultVersionReq('helm', catalog.tools.helm, '/repo', readWithToolVersions), '>=4.4.0');
+  assert.equal(
+    resolveDefaultVersionReq('helm', catalog.tools.helm, '/repo', () => ''),
+    '>=4.3.3',
+  );
+  assert.equal(
+    resolveDefaultVersionReq('sha-tool', catalog.tools['sha-tool'], '/repo', () => ''),
+    undefined,
+  );
+});
+
+test('🔒 repo-tool-exec: sin --version-req rechaza binario local antiguo y cae a contenedor', () => {
+  const deps: SystemDependencies = {
+    lookPathFn: (cmd) => (cmd === 'helm' ? '/usr/bin/helm' : cmd === 'docker' ? '/usr/bin/docker' : null),
+    execSyncFn: (cmd, args) => {
+      if (cmd === '/usr/bin/helm' && args[0] === 'version') {
+        return { status: 0, stdout: 'v3.17.0+g0000\n', stderr: '' };
+      }
+      if (cmd === '/usr/bin/docker' && args[0] === 'info') {
+        return { status: 0, stdout: 'ok', stderr: '' };
+      }
+      if (cmd === '/usr/bin/docker' && args[0] === 'run') {
+        return { status: 0, stdout: 'HELM_CONTAINER_OK', stderr: '' };
+      }
+      return { status: 1, stdout: '', stderr: '' };
+    },
+    fsReadFn: (p) => (p.endsWith('.tool-versions') ? 'helm 4.3.3\n' : extendedCatalogYaml),
+  };
+
+  const result = executeTool('helm', ['version'], {}, deps);
+  assert.equal(result.status, 'PASS');
+  assert.equal(result.execution.mode, 'container');
+  assert.equal(result.version.requested, '>=4.3.3');
+  assert.equal(result.version.resolved, '4.3.3');
+});
+
+test('🚀 repo-tool-exec: sin --version-req acepta binario local con versión igual o superior', () => {
+  const deps: SystemDependencies = {
+    lookPathFn: (cmd) => (cmd === 'helm' ? '/usr/bin/helm' : null),
+    execSyncFn: (cmd, args) => {
+      if (cmd === '/usr/bin/helm' && args[0] === 'version') {
+        return { status: 0, stdout: 'v4.5.1+g1234\n', stderr: '' };
+      }
+      if (cmd === '/usr/bin/helm') {
+        return { status: 0, stdout: 'HELM_LOCAL_OK', stderr: '' };
+      }
+      return { status: 1, stdout: '', stderr: '' };
+    },
+    fsReadFn: (p) => (p.endsWith('.tool-versions') ? 'helm 4.3.3\n' : extendedCatalogYaml),
+  };
+
+  const result = executeTool('helm', ['lint'], {}, deps);
+  assert.equal(result.status, 'PASS');
+  assert.equal(result.execution.mode, 'local');
+  assert.equal(result.version.requested, '>=4.3.3');
+  assert.equal(result.version.resolved, '4.5.1');
+});
+
+test('☁️ repo-tool-exec: devuelve CI_REQUIRED (exit 2) cuando no hay contenedor o no hay runtime operativo', () => {
+  const noContainerDeps: SystemDependencies = {
+    lookPathFn: () => null,
+    execSyncFn: () => ({ status: 1, stdout: '', stderr: '' }),
+    fsReadFn: () => extendedCatalogYaml,
+  };
+
+  const iosRes = executeTool('ios-build', [], {}, noContainerDeps);
+  assert.equal(iosRes.status, 'CI_REQUIRED');
+  assert.equal(iosRes.exit_code, 2);
+  assert.equal(iosRes.execution.mode, 'ci');
+  assert.equal(iosRes.execution.workflow, '.github/workflows/mobile.yaml');
+  assert.equal(iosRes.execution.job, 'build-ios');
+  assert.equal(iosRes.execution.runner, 'macos-latest');
+
+  const noRuntimeRes = executeTool('helm', ['lint'], {}, noContainerDeps);
+  assert.equal(noRuntimeRes.status, 'CI_REQUIRED');
+  assert.equal(noRuntimeRes.exit_code, 2);
+  assert.equal(noRuntimeRes.execution.mode, 'ci');
+  assert.equal(noRuntimeRes.execution.workflow, '.github/workflows/infra.yaml');
+  assert.equal(noRuntimeRes.execution.job, 'validate-helm');
 });

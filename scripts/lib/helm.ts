@@ -32,12 +32,42 @@ export function helmImage(): string {
   return match[1];
 }
 
+function parseSemver(value: string): [number, number, number] | null {
+  const match = value.match(/(\d+)\.(\d+)(?:\.(\d+))?/);
+  if (!match) return null;
+  return [Number.parseInt(match[1], 10), Number.parseInt(match[2], 10), match[3] ? Number.parseInt(match[3], 10) : 0];
+}
+
+function isVersionAtLeast(actual: string, minimum: string): boolean {
+  const a = parseSemver(actual);
+  const m = parseSemver(minimum);
+  if (!a || !m) return false;
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== m[i]) return a[i] > m[i];
+  }
+  return true;
+}
+
+function localHelmMatchesRepoVersion(): boolean {
+  try {
+    const localOut = execFileSync('helm', ['version', '--short'], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const expectedTag = helmImage().match(/:([a-zA-Z0-9._-]+)(?:@|$)/)?.[1];
+    if (!expectedTag) return false;
+    return isVersionAtLeast(localOut, expectedTag);
+  } catch {
+    return false;
+  }
+}
+
 let cachedRuntime: HelmRuntime | undefined;
 
-/** Runtime disponible: Helm local, Docker con la imagen fijada, o ninguno. */
+/** Runtime disponible: Helm local (si cumple versión del repo), Docker con la imagen fijada, o ninguno. */
 export function helmRuntime(): HelmRuntime {
   if (cachedRuntime) return cachedRuntime;
-  if (probe('helm', ['version', '--short'])) cachedRuntime = 'local';
+  if (localHelmMatchesRepoVersion()) cachedRuntime = 'local';
   else if (process.env.CI !== 'true' && probe('docker', ['info'])) cachedRuntime = 'docker';
   else cachedRuntime = 'none';
   return cachedRuntime;
@@ -64,8 +94,32 @@ export function runHelm(args: string[]): string {
   const mapped = args.map((arg) =>
     arg.includes(ROOT_DIR) || arg.includes(ROOT_DIR.split('\\').join('/')) ? toContainerPath(arg) : arg,
   );
-  return execFileSync('docker', ['run', '--rm', '-v', `${ROOT_DIR}:/repo:ro`, '-w', '/repo', helmImage(), ...mapped], {
-    encoding: 'utf-8',
-    maxBuffer: MAX_BUFFER,
-  });
+  // Solo habilitar red cuando el comando solicita explícitamente un repositorio remoto (`--repo`).
+  const needsNetwork = mapped.some(
+    (arg) => arg === '--repo' || arg.startsWith('--repo=') || arg === 'repo' || arg === 'pull',
+  );
+  return execFileSync(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '--network',
+      needsNetwork ? 'bridge' : 'none',
+      '--security-opt',
+      'no-new-privileges',
+      '--cap-drop',
+      'ALL',
+      '-v',
+      `${ROOT_DIR}:/repo:ro`,
+      '-w',
+      '/repo',
+      helmImage(),
+      ...mapped,
+    ],
+    {
+      encoding: 'utf-8',
+      maxBuffer: MAX_BUFFER,
+      env: { ...process.env, MSYS_NO_PATHCONV: '1' },
+    },
+  );
 }

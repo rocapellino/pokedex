@@ -521,3 +521,44 @@ test('🛡️ RENOVATE-008: los entornos OpenTofu separan required_providers (ve
     );
   }
 });
+
+test('🛡️ RENOVATE-009: toda imagen con tag semver en tool-catalog.yaml coincide con al menos un customManager de Renovate', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'renovate.json'), 'utf-8')) as {
+    customManagers: Array<{ managerFilePatterns: string[]; matchStrings: string[]; datasourceTemplate?: string }>;
+  };
+  const catalogManagers = config.customManagers.filter(
+    (manager) =>
+      manager.datasourceTemplate === 'docker' &&
+      manager.managerFilePatterns.some((pattern) => pattern.includes('tool-catalog')),
+  );
+  assert.ok(catalogManagers.length >= 2, 'Deben existir customManagers de Docker que cubran tool-catalog.yaml');
+
+  const catalogContent = fs.readFileSync(
+    path.join(ROOT_DIR, '.agents/skills/repo-tool-exec/references/tool-catalog.yaml'),
+    'utf-8',
+  );
+  const semverImages = [
+    ...catalogContent.matchAll(/^\s+image:\s*"([^\s:@]+):(v?\d+\.\d+\.\d+@sha256:[a-f0-9]{64})"/gm),
+  ].map((m) => `${m[1]}:${m[2]}`);
+  assert.ok(
+    semverImages.length >= 12,
+    `Se esperaban al menos 12 imágenes semver en tool-catalog.yaml; encontradas: ${semverImages.length}`,
+  );
+
+  const matched = new Set<string>();
+  for (const manager of catalogManagers) {
+    for (const pattern of manager.matchStrings) {
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+      for (const m of catalogContent.matchAll(new RegExp(pattern, 'g'))) {
+        matched.add(`${m.groups?.depName}:${m.groups?.currentValue}@${m.groups?.currentDigest}`);
+      }
+    }
+  }
+
+  const uncovered = semverImages.filter((img) => !matched.has(img));
+  assert.deepEqual(
+    uncovered,
+    [],
+    `RENOVATE-009: las siguientes imágenes semver de tool-catalog.yaml no están cubiertas por ningún customManager de Renovate:\n${uncovered.join('\n')}`,
+  );
+});

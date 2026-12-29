@@ -314,7 +314,14 @@ INSERT INTO pokedex_entries (id, nombre, tipo, data) VALUES
   if (dockerAvailable) {
     log('🐘 Restaurando en contenedor PostgreSQL 17 Alpine efímero...');
     const containerName = `pokedex_dr_drill_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    const postgresImage = 'postgres:17-alpine';
+    let postgresImage = 'postgres:17-alpine';
+    try {
+      const composeContent = fs.readFileSync(path.join(ROOT_DIR, 'docker-compose.yaml'), 'utf8');
+      const match = composeContent.match(/postgres:17-alpine@sha256:[a-f0-9]{64}/);
+      if (match) postgresImage = match[0];
+    } catch {
+      // Fallback seguro si docker-compose.yaml no está accesible en el entorno de ejecución.
+    }
 
     const tRestoreStart = performance.now();
     try {
