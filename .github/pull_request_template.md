@@ -93,7 +93,7 @@ npm run ci:detect-impact -- --base origin/main --format markdown
 - [ ] **Tests Unitarios, Cobertura y Fuzzing:** `npm test` / `npm run test:coverage` (`task test`); fuzzing con `npm run test:fuzz`
 - [ ] **Batería Integral de Validación:** `npm run validate` (`task validate` — incluye `lint:ignore`, `lint:yaml`, `test:surface:check`, `evals`, `build`, `test` y `test:fuzz`)
 - [ ] **Documentación y Markdown Quality Gate:** `npm run lint:md` (0 errores `MDxxx`) y `npm run docs:validate`
-- [ ] **Gobernanza de Agentes, Evals y MCP:** `npm run evals`, `npm run aas:verify` y `npm run mcp:validate` / `npm run mcp:test`
+- [ ] **Gobernanza de Agentes, Evals y MCP:** `npm run evals` y `npm run mcp:validate` / `npm run mcp:test`
 - [ ] **Migraciones de Base de Datos (Drizzle):** `npm run db:lint-migrations` (`task db:lint-migrations`, Expand-Contract / `CONCURRENTLY`)
 - [ ] **Pruebas E2E y Accesibilidad WCAG 2.1 (Playwright + Axe-core):** `npm run test:e2e` / `npm run test:a11y` (`task test:e2e` / `task test:a11y`)
 - [ ] **Auditoría Core Web Vitals (Lighthouse):** `npm run perf:lighthouse` (`task perf:lighthouse`)

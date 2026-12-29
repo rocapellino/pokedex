@@ -48,6 +48,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 export const RULESET_FILE = path.join('.github', 'rulesets', 'main-protection.json');
@@ -272,6 +273,6 @@ function main(): number {
 }
 
 // Solo se ejecuta cuando el archivo se invoca como CLI, no al importarse.
-if (process.argv[1] && import.meta.url === `file:///${path.resolve(process.argv[1]).replace(/\\/g, '/')}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exit(main());
 }

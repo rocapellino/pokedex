@@ -298,7 +298,9 @@ test('🐳 AUD-CFG-DOCKERIGN-002: .dockerignore preserva migraciones SQL y exclu
     'docker-compose*.yaml',
     '.claude/',
     '.cursor/',
-    'scratch/',
+    '/.mcp.json',
+    '.sonarlint/',
+    'apps/*/Dockerfile',
     '**/playwright.config.ts',
     '**/lighthouserc.json',
     '**/*.md',
@@ -307,6 +309,8 @@ test('🐳 AUD-CFG-DOCKERIGN-002: .dockerignore preserva migraciones SQL y exclu
     assert.ok(lines.includes(required), `.dockerignore debe declarar explícitamente '${required}'`);
   }
   assert.ok(!lines.includes('.pytest_cache/'), '.dockerignore no debe conservar .pytest_cache/ obsoleto');
+  assert.ok(!lines.includes('.nyc_output/'), '.dockerignore no debe conservar .nyc_output/ obsoleto');
+  assert.ok(!lines.includes('yarn-debug.log*'), '.dockerignore no debe conservar logs de Yarn obsoletos');
 
   const mdIgnore = fs
     .readFileSync(path.join(ROOT_DIR, '.markdownlintignore'), 'utf-8')

@@ -15,9 +15,6 @@ build/
 .npm/
 *.tsbuildinfo
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
 # ==============================================================================
 # Secretos y variables de entorno (Nunca incluir en imágenes de contenedor)
@@ -58,6 +55,8 @@ tests/
 scripts/
 .agents/
 .mcp/
+/.mcp.json
+.sonarlint/
 .tools/
 Taskfile.yaml
 .task/
@@ -77,15 +76,14 @@ renovate.json
 apps/backend/drizzle.config.ts
 apps/frontend/nginx.conf
 apps/mobile/
+apps/*/Dockerfile
 taskfiles/
 docker-compose*.yaml
-scratch/
 
 # ==============================================================================
 # Artefactos de pruebas, cobertura y reportes
 # ==============================================================================
 coverage/
-.nyc_output/
 reports/
 *.lcov
 test-results/

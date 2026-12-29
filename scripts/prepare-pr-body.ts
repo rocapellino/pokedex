@@ -190,6 +190,7 @@ export function preparePrBody(options: PreparePrOptions = {}): {
   const componentChecks: { id: string; pattern: RegExp }[] = [
     { id: 'apps/backend', pattern: /^apps\/backend\// },
     { id: 'apps/frontend', pattern: /^apps\/frontend\// },
+    { id: 'apps/mobile', pattern: /^apps\/mobile\// },
     { id: 'packages/contracts', pattern: /^packages\/contracts\// },
     { id: 'infra` / `gitops', pattern: /^(infra|gitops)\// },
     { id: 'scripts', pattern: /^scripts\// },

@@ -27,6 +27,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import picomatch from 'picomatch';
 import { lint as markdownlintPromise, readConfig } from 'markdownlint/promise';
 import { applyFixes } from 'markdownlint';
 
@@ -87,10 +88,19 @@ export function findMarkdownFiles(dir: string, baseDir: string = dir, ignorePatt
       continue;
     }
 
-    // Verificar contra patrones de ignore
+    // Verificar contra patrones de ignore (soporta globs ** y prefijos de directorio)
     const isIgnored = ignorePatterns.some((pattern) => {
-      const cleanPattern = pattern.replace(/\/$/, '');
-      return relPath === cleanPattern || relPath.startsWith(`${cleanPattern}/`) || entry.name === cleanPattern;
+      const cleanPattern = pattern.replace(/^\//, '').replace(/\/$/, '');
+      if (relPath === cleanPattern || relPath.startsWith(`${cleanPattern}/`) || entry.name === cleanPattern) {
+        return true;
+      }
+      if (pattern.includes('*') || pattern.includes('?') || pattern.includes('[')) {
+        const normalizedGlob = pattern.replace(/^\//, '').replace(/\/$/, '');
+        const matchExact = picomatch(normalizedGlob, { dot: true });
+        const matchTree = picomatch(`${normalizedGlob}/**`, { dot: true });
+        return matchExact(relPath) || matchExact(`${relPath}/`) || matchTree(relPath);
+      }
+      return false;
     });
 
     if (isIgnored) {
