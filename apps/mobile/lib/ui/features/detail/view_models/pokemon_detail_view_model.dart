@@ -18,16 +18,23 @@ class PokemonDetailViewModel extends ChangeNotifier {
   Pokemon? _pokemon;
   bool _isLoading = false;
   String? _errorMessage;
+  bool _disposed = false;
 
   Pokemon? get pokemon => _pokemon;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// Carga el detalle completo del Pokémon desde el repositorio.
   Future<void> load({bool forceRefresh = false}) async {
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
 
     try {
       _pokemon = await _repository.fetchPokemonById(
@@ -41,7 +48,7 @@ class PokemonDetailViewModel extends ChangeNotifier {
       _errorMessage = 'No se pudo cargar la ficha del Pokémon.';
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 }

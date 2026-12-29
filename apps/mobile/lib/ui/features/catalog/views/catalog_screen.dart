@@ -53,6 +53,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             initialPokemon: pokemon,
           ),
           repository: widget.repository,
+          ownsViewModel: true,
         ),
       ),
     );
