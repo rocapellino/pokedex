@@ -13,10 +13,12 @@ class PokemonDetailScreen extends StatefulWidget {
     super.key,
     required this.viewModel,
     required this.repository,
+    this.ownsViewModel = false,
   });
 
   final PokemonDetailViewModel viewModel;
   final PokemonRepository repository;
+  final bool ownsViewModel;
 
   @override
   State<PokemonDetailScreen> createState() => _PokemonDetailScreenState();
@@ -29,6 +31,14 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
     unawaited(widget.viewModel.load());
   }
 
+  @override
+  void dispose() {
+    if (widget.ownsViewModel) {
+      widget.viewModel.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _openEvolution(EvolutionNode node) async {
     if (node.id == widget.viewModel.pokemonId) return;
     await Navigator.of(context).push<void>(
@@ -39,6 +49,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
             pokemonId: node.id,
           ),
           repository: widget.repository,
+          ownsViewModel: true,
         ),
       ),
     );

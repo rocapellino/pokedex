@@ -83,4 +83,4 @@ spec:
   # GITOPS-001: sin `syncWindows` de produccion. Declarar una ventana de freeze
   # de 62h en un manifiesto que no se despliega es contradictorio: si el freeze
   # se aplicara, el estado de la Application quedaria bloqueado sin despliegue
-  # que proteger. Las Applications ACTIVAS (app-proxmox) si declaran syncWindows.
+  # que proteger. Las Applications ACTIVAS (app-proxmox-preprod) si declaran syncWindows.

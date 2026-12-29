@@ -26,43 +26,72 @@ export async function connectRedis(): Promise<boolean> {
   if (!redisUrl) return false;
   try {
     if (!redisClient) {
-      redisClient = new Redis(redisUrl, {
+      const client = new Redis(redisUrl, {
         maxRetriesPerRequest: 1,
         lazyConnect: true,
         connectTimeout: 2000,
         retryStrategy: () => null,
       });
+      redisClient = client;
 
-      redisClient.on('connect', () => {
+      client.on('connect', () => {
+        if (redisClient !== client) return;
         isRedisConnected = true;
         logger.info('[Cache: Redis] Conexión activa a Redis');
       });
 
-      redisClient.on('error', () => {
+      client.on('error', () => {
+        if (redisClient !== client) return;
         isRedisConnected = false;
       });
 
-      redisClient.on('close', () => {
+      client.on('close', () => {
+        if (redisClient !== client) return;
         isRedisConnected = false;
+        redisClient = null;
       });
 
-      await redisClient.connect();
+      await client.connect();
+      if (redisClient !== client) {
+        try {
+          client.disconnect();
+        } catch (disconnectErr) {
+          logger.debug(`[Cache: Redis] Error ignorado al desconectar cliente obsoleto: ${errorMessage(disconnectErr)}`);
+        }
+        return false;
+      }
+
+      await client.ping();
+      if (redisClient !== client) {
+        try {
+          client.disconnect();
+        } catch (disconnectErr) {
+          logger.debug(`[Cache: Redis] Error ignorado al desconectar cliente obsoleto: ${errorMessage(disconnectErr)}`);
+        }
+        return false;
+      }
+
+      isRedisConnected = true;
+      return true;
     }
 
-    await redisClient.ping();
+    const activeClient = redisClient;
+    await activeClient.ping();
+    if (redisClient !== activeClient) return false;
     isRedisConnected = true;
     return true;
   } catch (err) {
     logger.warn(`[Cache: Redis] No disponible (${errorMessage(err)}). Caching en memoria desactivado`);
-    if (redisClient) {
+    const failedClient = redisClient;
+    if (failedClient) {
+      redisClient = null;
       try {
-        redisClient.disconnect();
+        failedClient.disconnect();
       } catch (disconnectErr) {
         logger.debug(
           `[Cache: Redis] Error ignorado al desconectar cliente no disponible: ${errorMessage(disconnectErr)}`,
         );
       }
-      redisClient = null;
     }
     isRedisConnected = false;
     return false;
@@ -70,19 +99,19 @@ export async function connectRedis(): Promise<boolean> {
 }
 
 export async function closeRedis(): Promise<void> {
-  if (redisClient) {
+  const client = redisClient;
+  if (client) {
+    redisClient = null;
+    isRedisConnected = false;
     try {
-      await redisClient.quit();
+      await client.quit();
       logger.info('[Cache: Redis] Conexión cerrada limpiamente');
     } catch {
       try {
-        redisClient.disconnect();
+        client.disconnect();
       } catch {
         // Ignorar si ya estaba desconectado
       }
-    } finally {
-      redisClient = null;
-      isRedisConnected = false;
     }
   }
 }

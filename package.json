@@ -105,13 +105,9 @@
     "db:studio": "npm run db:studio --workspace=@pokedex/backend"
   },
   "overrides": {
-    "zod": "^4.6.7",
     "qs": "^6.17.1",
     "cookie": "^2.0.1",
-    "esbuild": "^0.28.2",
-    "@puppeteer/browsers": "^3.0.0",
-    "proxy-agent": "^8.0.2",
-    "basic-ftp": "^6.2.4",
+    "esbuild": "$esbuild",
     "re2js": "^2.8.7",
     "js-yaml": "$js-yaml",
     "markdownlint-cli": {
