@@ -10,15 +10,17 @@ playwright-report/
 lighthouse-results/
 .scannerwork/
 # Directorio efímero y archivos temporales de agentes/ejecución (AGENTS.md)
-tmp/
+/tmp/
+apps/mobile/.dart_tool/
+apps/mobile/build/
 
 # SEC-002: analisis de la exclusion de `infra/`.
 #
 # Conclusion: la exclusion se MANTIENE. No es una perdida de cobertura.
 #
-# Motivo: `infra/` no contiene codigo de aplicacion. Sus 113 archivos se
+# Motivo: `infra/` no contiene codigo de aplicacion. Sus 123 archivos se
 # distribuyen en 70 YAML (playbooks e inventario de Ansible, manifiestos
-# Kubernetes y Chart de Helm) y 26 TF (OpenTofu), mas documentacion. No hay
+# Kubernetes y Chart de Helm) y 25 TF (OpenTofu), mas documentacion. No hay
 # ningun archivo .ts, .js, .py, .go ni similar, que es el lenguaje sobre el que
 # Semgrep aplica analisis SAST con reglas de aplicacion explicitas.
 #

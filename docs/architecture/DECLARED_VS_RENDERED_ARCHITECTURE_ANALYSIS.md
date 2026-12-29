@@ -92,7 +92,7 @@ Recursos comunes a ambos entornos:
 ├── Deployment (pokemon-api, pokedex-web, redis) y StatefulSet (postgres)
 ├── Job (db-migrate)
 ├── CronJob (db-backup, gdrive-sync, dr-restore-verify)
-└── Ingress
+└── Borde HTTP/HTTPS (Gateway API en Cloud / Ingress en Pre-prod)
 
 Divergencias por entorno:
 ┌──────────────────────────────────────┬──────────────────────────────────────┐
@@ -101,12 +101,12 @@ Divergencias por entorno:
 │ • HPA (api-hpa, web-hpa)             │ • Sin HPA (1 réplica fija)           │
 │ • PgBouncer + allow-pgbouncer-ingress│ • Pool nativo, sin PgBouncer         │
 │ • CiliumNetworkPolicy L7             │ • Flannel L3/L4 (sin CRD Cilium)     │
-│ • Ingress class: nginx (*)           │ • Ingress class: traefik             │
+│ • Gateway API: cilium (*)            │ • Ingress class: traefik             │
 │ • ESO: cloud-secret-store            │ • ESO: vault-backend-preprod + TLS   │
 │ • Reloader habilitado                │ • Reloader deshabilitado             │
 │ • ServiceMonitor                     │ • Seed Job (PostSync)                │
 └──────────────────────────────────────┴──────────────────────────────────────┘
-(*) Punto de variación del proveedor (ADR-030).
+(*) Punto de variación del proveedor (ADR-030; Gateway API según ADR-016).
 ```
 
 ---

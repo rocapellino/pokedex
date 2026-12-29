@@ -14,11 +14,12 @@ Esta guía explica en detalle **qué son, para qué sirven y cómo funcionan** l
    - [3.3. 🌐 `web.yaml` (Reusable Frontend CI)](#33--webyaml-reusable-frontend-ci)
    - [3.4. ⚙️ `infra.yaml` (Reusable Infrastructure & IaC CI)](#34-️-infrayaml-reusable-infrastructure--iac-ci)
    - [3.5. 🧹 `config-linters.yaml` (Reusable Config Linters CI)](#35--config-lintersyaml-reusable-config-linters-ci)
-   - [3.6. 🔬 `security-code-scanning.yaml` (Reusable SAST / CodeQL CI)](#36--security-code-scanningyaml-reusable-sast--codeql-ci)
+   - [3.6. 🔬 `security-code-scanning.yaml` (Reusable SAST: njsscan, Hadolint & Trivy IaC)](#36--security-code-scanningyaml-reusable-sast-njsscan-hadolint--trivy-iac)
    - [3.7. 🔐 `security-gitleaks.yaml` (Required Secret Scanning Independiente)](#37--security-gitleaksyaml-required-secret-scanning-independiente)
    - [3.8. 🛡️ `security-trivy.yaml` (Escaneo Programado de Vulnerabilidades)](#38-️-security-trivyyaml-escaneo-programado-de-vulnerabilidades)
    - [3.9. 🏷️ `release-tag.yaml` (Versionado Semántico Automático y Promoción GitOps)](#39-️-release-tagyaml-versionado-semántico-automático-y-promoción-gitops)
    - [3.10. ⚡ `performance-k6.yaml` (Pruebas de Carga y Rendimiento)](#310--performance-k6yaml-pruebas-de-carga-y-rendimiento)
+   - 📱 `mobile.yaml` (Reusable Mobile Flutter CI — Android e iOS, ADR-032) y `governance-ruleset-parity.yaml` (paridad programada del ruleset de `main`).
 4. [Hardening de la Cadena de Suministro (Supply Chain Hardening)](#4-hardening-de-la-cadena-de-suministro-supply-chain-hardening)
    - [4.1. SHA Pinning en GitHub Actions](#41-sha-pinning-en-github-actions)
    - [4.2. Dependency Review Gate](#42-dependency-review-gate)
@@ -37,7 +38,9 @@ Como este proyecto aloja backend (`apps/backend/`), frontend (`apps/frontend/`),
 - **Reusable Frontend CI ([`web.yaml`](../../.github/workflows/web.yaml)):** Invocado condicionalmente cuando cambian `apps/frontend/**` o pruebas E2E.
 - **Reusable Infraestructura CI ([`infra.yaml`](../../.github/workflows/infra.yaml)):** Invocado condicionalmente cuando cambian `infra/**`, `gitops/**` o el `Taskfile.yaml`.
 - **Reusable Config Linters ([`config-linters.yaml`](../../.github/workflows/config-linters.yaml)):** Ejecuta Actionlint, Zizmor, el validador de Renovate y ShellCheck sobre workflows, `renovate.json` y scripts en cambios globales o de linting.
-- **Reusable Security Scanning ([`security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml)):** Ejecuta análisis avanzado CodeQL y Semgrep en cambios relevantes o programados.
+- **Reusable Security Scanning ([`security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml)):** Ejecuta `njsscan`, `Hadolint` y `Trivy IaC` subiendo reportes SARIF con `github/codeql-action/upload-sarif` (sin `codeql-action/analyze`); Semgrep corre en `ci.yaml`.
+- **Reusable Mobile Flutter CI ([`mobile.yaml`](../../.github/workflows/mobile.yaml)):** Valida el cliente Flutter/Dart (`apps/mobile/`, ADR-032) con análisis/tests Android en Ubuntu y compilación iOS `--no-codesign` en macOS.
+- **Paridad de Ruleset ([`governance-ruleset-parity.yaml`](../../.github/workflows/governance-ruleset-parity.yaml)):** Ejecución diaria de `npm run lint:ruleset -- --required` para detectar drift entre `.github/rulesets/main-protection.json` y GitHub.
 - **Secret Scanning Incondicional ([`security-gitleaks.yaml`](../../.github/workflows/security-gitleaks.yaml)):** Se ejecuta de forma independiente y paralela en **cada commit y PR** como Required Check no negociable del ruleset de GitHub, sin depender de la clasificación de impacto.
 - **Quality Gate Unificado:** El job final `quality-gate` en `change-impact.yaml` agrega el estado de todos los workflows invocados (`success` o `skipped` justificado), operando como único required status check orquestado y evitando bloqueos artificiales por jobs condicionales.
 
@@ -62,7 +65,8 @@ flowchart TD
         ROUTER -->|infra / gitops / taskfile| WF_INFRA["⚙️ infra.yaml (Reusable Infra)\n• Helm, Kubeconform & Kyverno\n• OpenTofu, Ansible & Checkov\n• Test KinD"]
         ROUTER -->|apps/frontend/**| WF_WEB["🌐 web.yaml (Reusable Web)\n• Vite Build & Lint\n• Playwright E2E & Axe-core\n• Lighthouse CI"]
         ROUTER -->|global / linting| WF_MEGA["🧹 config-linters.yaml (Reusable)\n• Actionlint, Zizmor, Renovate y ShellCheck"]
-        ROUTER -->|security / global| WF_SCAN["🔬 security-code-scanning.yaml\n• CodeQL SAST"]
+        ROUTER -->|security / global| WF_SCAN["🔬 security-code-scanning.yaml\n• njsscan, Hadolint & Trivy IaC (SARIF)"]
+        ROUTER -->|apps/mobile/**| WF_MOB["📱 mobile.yaml\n• Flutter Android & iOS"]
         ROUTER -->|always: todo PR humano| JOB_PRGOV["📝 pr-governance (job)\n• npm run pr:validate --remote"]
 
         WF_CI & WF_INFRA & WF_WEB & WF_MEGA & WF_SCAN & JOB_PRGOV --> QG["🚦 Quality Gate (Agregador)"]
@@ -145,7 +149,7 @@ flowchart TD
 - **Triggers:** Invocado por `change-impact.yaml` (`workflow_call`) y `workflow_dispatch`.
 - **Pasos:** Actionlint (imagen fijada por digest, con ShellCheck embebido sobre los bloques `run:`), Zizmor (imagen fijada por digest, modo `--offline`, severidad mínima `medium`; las excepciones justificadas viven en [`zizmor.yaml`](../../.github/zizmor.yaml)) `renovate-config-validator --strict` sobre [`renovate.json`](../../renovate.json) (imagen de Renovate fijada por digest; una opción inválida detiene a Renovate hospedado sin que ningún otro gate lo note) y ShellCheck sobre los `*.sh` versionados. Actionlint y ShellCheck usan severidad mínima `warning`. Sin `continue-on-error`: un fallo bloquea a través del Quality Gate.
 
-### 3.6. 🔬 `security-code-scanning.yaml` (Reusable SAST / CodeQL CI)
+### 3.6. 🔬 `security-code-scanning.yaml` (Reusable SAST: njsscan, Hadolint & Trivy IaC)
 
 - **Archivo:** [`security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml)
 - **Triggers:** Invocado por `change-impact.yaml` (`workflow_call`), `schedule` semanal y `workflow_dispatch`.

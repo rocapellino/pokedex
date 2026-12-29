@@ -16,7 +16,36 @@ export const httpDurationCount = new Map<string, number>();
 export const DURATION_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
 export const httpDurationBuckets = new Map<string, number>();
 
+const KNOWN_STATIC_ENDPOINTS = new Set([
+  '/',
+  '/healthz',
+  '/readyz',
+  '/version',
+  '/metrics',
+  '/pokemons',
+  '/api/v1/version',
+  '/api/v1/auth/session',
+  '/api/v1/auth/logout',
+]);
+
+export function escapePrometheusLabel(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '');
+}
+
 export function normalizeEndpoint(req: Request): string {
+  const routePath = req.route && typeof req.route.path === 'string' ? `${req.baseUrl || ''}${req.route.path}` : null;
+  if (routePath) {
+    if (routePath.startsWith('/api/v1/ai/')) {
+      return '/api/v1/ai/:service';
+    }
+    if (routePath === '/pokemons/:id') {
+      return '/pokemons/:id';
+    }
+    if (KNOWN_STATIC_ENDPOINTS.has(routePath)) {
+      return routePath;
+    }
+  }
+
   const p = req.path || '/';
   if (/^\/pokemons\/\d+$/.test(p)) {
     return '/pokemons/:id';
@@ -24,7 +53,10 @@ export function normalizeEndpoint(req: Request): string {
   if (p.startsWith('/api/v1/ai/')) {
     return '/api/v1/ai/:service';
   }
-  return p;
+  if (KNOWN_STATIC_ENDPOINTS.has(p)) {
+    return p;
+  }
+  return '/unmatched';
 }
 
 export const metricsCollector = (req: Request, res: Response, next: NextFunction) => {
@@ -100,7 +132,10 @@ export function generatePrometheusMetrics(): string {
   } else {
     for (const [key, count] of httpRequestsTotal.entries()) {
       const [endpoint, status, method] = key.split('|');
-      lines.push(`pokedex_http_requests_total{endpoint="${endpoint}",status="${status}",method="${method}"} ${count}`);
+      const eEp = escapePrometheusLabel(endpoint || '/unmatched');
+      const eSt = escapePrometheusLabel(status || '0');
+      const eMt = escapePrometheusLabel(method || 'UNKNOWN');
+      lines.push(`pokedex_http_requests_total{endpoint="${eEp}",status="${eSt}",method="${eMt}"} ${count}`);
     }
   }
 
@@ -114,7 +149,10 @@ export function generatePrometheusMetrics(): string {
   } else {
     for (const [key, count] of httpRequestsTotal.entries()) {
       const [endpoint, status, method] = key.split('|');
-      lines.push(`http_requests_total{endpoint="${endpoint}",status="${status}",method="${method}"} ${count}`);
+      const eEp = escapePrometheusLabel(endpoint || '/unmatched');
+      const eSt = escapePrometheusLabel(status || '0');
+      const eMt = escapePrometheusLabel(method || 'UNKNOWN');
+      lines.push(`http_requests_total{endpoint="${eEp}",status="${eSt}",method="${eMt}"} ${count}`);
     }
   }
 
@@ -125,14 +163,15 @@ export function generatePrometheusMetrics(): string {
   lines.push('# TYPE http_request_duration_seconds histogram');
   const endpoints = Array.from(new Set([...httpDurationCount.keys(), '/']));
   for (const ep of endpoints) {
+    const eEp = escapePrometheusLabel(ep);
     for (const b of DURATION_BUCKETS) {
       const bCount = httpDurationBuckets.get(`${ep}|${b}`) || 0;
-      lines.push(`http_request_duration_seconds_bucket{endpoint="${ep}",le="${b}"} ${bCount}`);
+      lines.push(`http_request_duration_seconds_bucket{endpoint="${eEp}",le="${b}"} ${bCount}`);
     }
     const infCount = httpDurationCount.get(ep) || 0;
-    lines.push(`http_request_duration_seconds_bucket{endpoint="${ep}",le="+Inf"} ${infCount}`);
-    lines.push(`http_request_duration_seconds_sum{endpoint="${ep}"} ${(httpDurationSum.get(ep) || 0).toFixed(6)}`);
-    lines.push(`http_request_duration_seconds_count{endpoint="${ep}"} ${infCount}`);
+    lines.push(`http_request_duration_seconds_bucket{endpoint="${eEp}",le="+Inf"} ${infCount}`);
+    lines.push(`http_request_duration_seconds_sum{endpoint="${eEp}"} ${(httpDurationSum.get(ep) || 0).toFixed(6)}`);
+    lines.push(`http_request_duration_seconds_count{endpoint="${eEp}"} ${infCount}`);
   }
 
   lines.push('');
@@ -144,7 +183,9 @@ export function generatePrometheusMetrics(): string {
     lines.push(`pokedex_http_request_duration_seconds_sum{endpoint="/"} 0`);
   } else {
     for (const [endpoint, sum] of httpDurationSum.entries()) {
-      lines.push(`pokedex_http_request_duration_seconds_sum{endpoint="${endpoint}"} ${sum.toFixed(6)}`);
+      lines.push(
+        `pokedex_http_request_duration_seconds_sum{endpoint="${escapePrometheusLabel(endpoint)}"} ${sum.toFixed(6)}`,
+      );
     }
   }
 
@@ -155,7 +196,7 @@ export function generatePrometheusMetrics(): string {
     lines.push(`pokedex_http_request_duration_seconds_count{endpoint="/"} 0`);
   } else {
     for (const [endpoint, count] of httpDurationCount.entries()) {
-      lines.push(`pokedex_http_request_duration_seconds_count{endpoint="${endpoint}"} ${count}`);
+      lines.push(`pokedex_http_request_duration_seconds_count{endpoint="${escapePrometheusLabel(endpoint)}"} ${count}`);
     }
   }
 

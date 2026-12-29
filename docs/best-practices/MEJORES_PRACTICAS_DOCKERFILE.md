@@ -73,7 +73,7 @@ Thumbs.db
 
 ### 4.1. Usuario sin Privilegios
 
-- **Backend**: Utiliza el usuario sin privilegios por UID:GID numérico (`USER 1000:1000`, correspondiente a `node` en Alpine; en Kubernetes se refuerza con `runAsUser: 10001`).
+- **Backend**: Utiliza el usuario sin privilegios por UID:GID numérico (`USER 10001:10001`, alineado con `runAsUser: 10001` en Kubernetes).
 - **Frontend**: Utiliza el usuario sin privilegios por UID:GID numérico (`USER 101:101`, correspondiente a `nginx` en Alpine) escuchando directamente en el puerto no privilegiado `8080` sin requerir permisos de `root` ni `libcap`.
 
 ### 4.2. Principio de Mínimo Privilegio en Kubernetes / Docker
@@ -111,9 +111,11 @@ Permiten a Docker y Kubernetes orquestar reinicios automáticos y evitar enviar 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 WORKDIR /app
 COPY package*.json ./
+COPY packages/contracts/package*.json ./packages/contracts/
 COPY apps/backend/package*.json ./apps/backend/
 COPY apps/backend/tsconfig.json ./apps/backend/
 RUN npm ci --workspace=@pokedex/backend --ignore-scripts
+COPY packages/contracts/ ./packages/contracts/
 COPY apps/backend/server.ts ./apps/backend/
 COPY apps/backend/src/ ./apps/backend/src/
 RUN npm run lint --workspace=@pokedex/backend && npm run build --workspace=@pokedex/backend
@@ -136,7 +138,7 @@ RUN npm ci --workspace=@pokedex/backend --omit=dev --ignore-scripts \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
               /root/.npm /opt/yarn* /usr/local/lib/node_modules/corepack
 COPY --from=builder /app/apps/backend/dist ./dist
-USER 1000:1000
+USER 10001:10001
 HEALTHCHECK --interval=20s --timeout=3s --start-period=5s --retries=3 \
   CMD ["/bin/sh", "-c", "wget --no-verbose --tries=1 --spider http://localhost:${PORT:-3000}/healthz || exit 1"]
 EXPOSE 3000
@@ -152,8 +154,10 @@ CMD ["node", "dist/server.js"]
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 WORKDIR /app
 COPY package*.json ./
+COPY packages/contracts/package*.json ./packages/contracts/
 COPY apps/frontend/package*.json ./apps/frontend/
 RUN npm ci --workspace=@pokedex/frontend --ignore-scripts
+COPY packages/contracts ./packages/contracts
 COPY apps/frontend ./apps/frontend
 RUN npm run build --workspace=@pokedex/frontend
 
@@ -165,13 +169,14 @@ RUN apk upgrade --no-cache && \
     rm -rf /etc/nginx/conf.d/* /usr/share/nginx/html/*
 ENV BACKOFFICE_ALLOWED_IP_1=10.42.0.1/32 \
     BACKOFFICE_ALLOWED_IP_2=192.168.1.50/32 \
-    METRICS_ALLOWED_CIDR=10.42.0.0/24
+    METRICS_ALLOWED_CIDR=10.42.0.0/24 \
+    NGINX_REAL_IP_TRUSTED_CIDR=10.42.0.0/16
 COPY apps/frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/apps/frontend/dist/ /usr/share/nginx/html/
-RUN envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR}' \
+RUN envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR} ${NGINX_REAL_IP_TRUSTED_CIDR}' \
         < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && \
     chown -R nginx:nginx /usr/share/nginx/html && \
-    chmod -R 755 /usr/share/nginx/html && \
+    chmod -R a+rX,go-w /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /etc/nginx/templates && \
     touch /var/run/nginx.pid && \
     chown -R nginx:nginx /var/run/nginx.pid
@@ -181,7 +186,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 EXPOSE 8080
 CMD ["/bin/sh", "-c", \
     "if [ -w /etc/nginx/conf.d ]; then \
-      envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR}' \
+      envsubst '${BACKOFFICE_ALLOWED_IP_1} ${BACKOFFICE_ALLOWED_IP_2} ${METRICS_ALLOWED_CIDR} ${NGINX_REAL_IP_TRUSTED_CIDR}' \
       < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf; \
     fi && nginx -g 'daemon off;'"]
 ```

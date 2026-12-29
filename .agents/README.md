@@ -167,6 +167,7 @@ PR/repository
 | :--- | :--- |
 | **Backend** (`apps/backend/`) | `repo-context` ➔ `repo-impact` ➔ `repo-quality` ➔ `repo-testing` ➔ `repo-security` |
 | **Frontend** (`apps/frontend/`) | `repo-context` ➔ `repo-impact` ➔ `repo-quality` ➔ `repo-testing` |
+| **Mobile Flutter** (`apps/mobile/`, `docs/api/openapi.yaml`) | `repo-context` ➔ `repo-impact` ➔ `repo-quality` ➔ `repo-testing` ➔ `repo-security` |
 | **Helm / K8s** (`infra/helm/`, `gitops/`) | `repo-context` ➔ `repo-impact` ➔ `repo-architecture` ➔ `repo-security` |
 | **OpenTofu / Ansible** (`infra/`) | `repo-context` ➔ `repo-impact` ➔ `repo-architecture` |
 | **CI/CD** (`.github/workflows/`) | `repo-context` ➔ `repo-impact` ➔ `repo-ci` ➔ `repo-security` |

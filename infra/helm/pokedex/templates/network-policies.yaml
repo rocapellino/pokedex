@@ -24,8 +24,17 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Permitir tráfico HTTP al frontend web (Ingress Controller, LoadBalancer o servicios perimetrales)
-    - ports:
+    # Permitir tráfico HTTP al frontend web únicamente desde el Ingress Controller / Gateway API configurado (AUD-INF-WEB-001)
+    - {{- if and (or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled)) .Values.networkPolicies.ingressController }}
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicies.ingressController.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicies.ingressController.podLabels | nindent 14 }}
+      {{- end }}
+      ports:
         - protocol: TCP
           port: {{ .Values.web.port }}
   egress:
@@ -267,6 +276,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: api
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: db-seeder
       ports:
         - protocol: TCP
           port: 6379

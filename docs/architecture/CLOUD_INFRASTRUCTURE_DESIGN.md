@@ -90,7 +90,7 @@ flowchart TD
         GHCR --> ARGO
 
         ARGO -->|app-proxmox-preprod.yaml\nvalues.yaml + proxmox-preprod| ENV_PREPROD["🖥️ Pre-Prod (Proxmox LXC)\n• Traefik + TLS CA interna\n• StatefulSet Postgres + Redis\n• Catálogo completo (seed job)"]
-        ARGO -.->|app-cloud.yaml (inactiva)\nvalues.yaml + values.prod.yaml + cloud| ENV_CLOUD["☁️ Prod Cloud (blueprint)\n• Ingress + cert-manager\n• HA: HPA, PDB, PgBouncer\n• Kyverno Cosign Enforcer"]
+        ARGO -.->|app-cloud.yaml (inactiva)\nvalues.yaml + values.prod.yaml + cloud| ENV_CLOUD["☁️ Prod Cloud (blueprint)\n• Gateway API (Cilium) + cert-manager\n• HA: HPA, PDB, PgBouncer\n• Kyverno Cosign Enforcer"]
     end
 
     classDef git fill:#3b82f6,stroke:#1d4ed8,color:#fff;
@@ -116,11 +116,11 @@ El blueprint prod se compone de tres capas de values ([`app-cloud.yaml`](../../g
 
 | Punto de variación | Parámetro | Valor actual del blueprint |
 | :--- | :--- | :--- |
-| Controlador de ingress | `ingress.className` | `nginx` (portable; se reemplaza por el del proveedor) |
-| Emisor TLS | `ingress.annotations["cert-manager.io/cluster-issuer"]` | `letsencrypt-prod` |
+| Borde L7 (Gateway API) | `gatewayApi.enabled`, `gatewayApi.gatewayClassName` (`ingress.enabled: false`) | `true`, `cilium` (ADR-016 Enmienda 2026-12-16) |
+| Emisor TLS | `gatewayApi.gatewayAnnotations["cert-manager.io/cluster-issuer"]` | `letsencrypt-prod` |
 | Backend de secretos | `externalSecrets.secretStoreRef.name` | `cloud-secret-store` sobre la ruta reservada `pokedex/prod` |
 | Almacenamiento | `postgresql`, `redis` y `backup` `.persistence.storageClass` | `""` (StorageClass por defecto del clúster) |
-| Exposición pública | `ingress.hosts`, `ingress.tls`, `api.env.corsOrigins` | `pokedex.cloud.rodrigo.dev` |
+| Exposición pública | `gatewayApi.hostnames`, `gatewayApi.tls`, `api.env.corsOrigins` | `pokedex.cloud.rodrigo.dev` |
 | Clúster destino | `app-cloud.yaml` `destination.server` | Marcador `.invalid` hasta registrar el clúster |
 
 Activar prod cloud requiere un ADR que fije el proveedor, completar estos parámetros, aprovisionar el clúster, declarar el `ClusterSecretStore` y quitar `app-cloud.yaml` del `exclude` de [`root-application.yaml`](../../gitops/apps/root-application.yaml).

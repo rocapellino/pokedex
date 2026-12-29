@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   BACKUP_MAC_LABEL,
   computeBackupHmac,
@@ -80,7 +80,14 @@ test('🔏 BACKUP-HMAC-001: el sidecar .hmac se escribe y se lee con el formato 
  * Los CronJobs y `dr_verify_restore.sh` calculan el HMAC con el CLI de openssl y Node con crypto: si divergen,
  * los backups que genera uno no los verifica el otro. Este test los ejecuta con la misma clave y compara.
  */
-test('🔏 BACKUP-HMAC-001: el HMAC de Node coincide con el que calcula el CLI de openssl (interoperabilidad)', () => {
+const HAS_OPENSSL = spawnSync('openssl', ['version'], { stdio: 'ignore' }).status === 0;
+const SHOULD_SKIP_OPENSSL_ON_LOCAL_WINDOWS = !HAS_OPENSSL && process.platform === 'win32' && !process.env.CI;
+
+test('🔏 BACKUP-HMAC-001: el HMAC de Node coincide con el que calcula el CLI de openssl (interoperabilidad)', (t) => {
+  if (SHOULD_SKIP_OPENSSL_ON_LOCAL_WINDOWS) {
+    t.skip('openssl CLI no disponible en PATH de Windows local; verificado en CI Linux');
+    return;
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-hmac-'));
   try {
     const encFile = path.join(dir, 'pokedex_20261007_020000.sql.gz.enc');
@@ -103,7 +110,11 @@ test('🔏 BACKUP-HMAC-001: el HMAC de Node coincide con el que calcula el CLI d
   }
 });
 
-test('🔏 BACKUP-HMAC-001: el .enc sigue siendo descifrable con `openssl enc -d` sin conocer el HMAC (compatibilidad)', () => {
+test('🔏 BACKUP-HMAC-001: el .enc sigue siendo descifrable con `openssl enc -d` sin conocer el HMAC (compatibilidad)', (t) => {
+  if (SHOULD_SKIP_OPENSSL_ON_LOCAL_WINDOWS) {
+    t.skip('openssl CLI no disponible en PATH de Windows local; verificado en CI Linux');
+    return;
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-hmac-'));
   try {
     const encFile = path.join(dir, 'x.enc');

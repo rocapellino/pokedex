@@ -81,6 +81,7 @@ Para una especificación exhaustiva de diseño y flujos de datos, consulta [docs
 | :--- | :--- | :--- |
 | **Runtime & Lenguaje** | Node.js 24 LTS / TypeScript 7.x / Express 5 | Servidor de API, validación con Zod y contratos `@pokedex/contracts` |
 | **Frontend** | HTML5, CSS Moderno, TypeScript, Vite | Interfaz reactiva, Bento Grid y Backoffice administrativo |
+| **Cliente Móvil** | Flutter / Dart (`apps/mobile`) | App multiplataforma Android/iOS de solo lectura (OpenAPI 3.1, ADR-032) |
 | **Base de Datos** | PostgreSQL 17 (Drizzle ORM) + Valkey 8 | Persistencia ACID relacional + JSONB, pooling y caché distribuida |
 | **Tooling & Build** | esbuild, Biome, Taskfile, npm workspaces | Compilación rápida, linting unificado y orquestación de tareas |
 | **Orquestación & CI/CD** | Kubernetes, Helm 4, ArgoCD, GitHub Actions | Empaquetado declarativo y sincronización GitOps |
@@ -175,7 +176,7 @@ La infraestructura está modelada de forma declarativa e interoperable:
 
 La seguridad se aplica por diseño en todo el ciclo de vida:
 
-- **Análisis de Vulnerabilidades y Secretos:** Escaneos con Semgrep, CodeQL, Dependency Review, Trivy y Gitleaks en CI.
+- **Análisis de Vulnerabilidades y Secretos:** Escaneos con Semgrep, njsscan, Hadolint, Dependency Review, Trivy y Gitleaks en CI.
 - **Supply Chain Security:** Firma criptográfica de imágenes con Cosign, atestación de SBOM CycloneDX y validación con Kyverno.
 - **Aislamiento y Secretos:** Microsegmentación Zero-Trust con Cilium L7 y gestión desacoplada mediante External Secrets Operator (ESO) con HashiCorp Vault CE.
 

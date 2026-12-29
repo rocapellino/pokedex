@@ -31,7 +31,7 @@ services:
   # 5. Agente de Telemetría Grafana Alloy (Envío de Métricas a Grafana Cloud)
   # ============================================================================
   alloy:
-    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74 # alloy v1.22.0
+    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74 # alloy v1.23.0
     container_name: pokemon-alloy
     restart: unless-stopped
     command:
@@ -53,6 +53,7 @@ services:
       POSTGRES_DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-pokedex_app}:${POSTGRES_PASSWORD:?Error: Variable POSTGRES_PASSWORD requerida en .env}@postgres:5432/${POSTGRES_DB:-pokedex_db}?sslmode=disable"
       REDIS_ADDR: "redis:6379"
       REDIS_PASSWORD: "${REDIS_PASSWORD:?Error: Variable REDIS_PASSWORD requerida en .env}"
+      METRICS_BEARER_TOKEN: "${METRICS_BEARER_TOKEN:?Error: Variable METRICS_BEARER_TOKEN requerida en .env}"
     depends_on:
       api:
         condition: service_healthy
@@ -87,7 +88,7 @@ services:
   # Perfil bajo demanda: docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile backup run --rm backup-gdrive
   # ============================================================================
   backup-gdrive:
-    image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 # rclone 1.76.0
+    image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 # rclone 1.76.1
     container_name: pokemon-backup-gdrive
     profiles:
       - backup

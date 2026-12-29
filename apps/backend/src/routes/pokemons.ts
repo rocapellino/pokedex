@@ -13,6 +13,14 @@ export { calculateETag, sanitizeLogString, buildPokemonFromPayload, applyPokemon
 
 export const pokemonsRouter = express.Router();
 
+export function parsePositivePokemonId(raw: unknown): number | null {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
+    return null;
+  }
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 // ---------------------------------------------------------------------------
 // Pokémon REST API Routes (PostgreSQL + Redis Caching con Fallback Resiliente)
 // ---------------------------------------------------------------------------
@@ -46,9 +54,9 @@ pokemonsRouter.get('/pokemons', async (req: Request, res: Response) => {
 
 // Búsqueda instantánea vía PostgreSQL / Redis con ETag
 pokemonsRouter.get('/pokemons/:id', async (req: Request, res: Response) => {
-  const id = Number.parseInt(String(req.params.id), 10);
-  if (Number.isNaN(id)) {
-    return res.status(400).json({ detail: 'ID de Pokémon debe ser un número entero' });
+  const id = parsePositivePokemonId(req.params.id);
+  if (id === null) {
+    return res.status(400).json({ detail: 'ID de Pokémon debe ser un número entero positivo' });
   }
 
   const found = await getPokemonById(id);
@@ -100,8 +108,8 @@ pokemonsRouter.put(
   verifyAdmin,
   requireWritableStorage,
   async (req: Request, res: Response) => {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (Number.isNaN(id)) {
+    const id = parsePositivePokemonId(req.params.id);
+    if (id === null) {
       return res.status(400).json({ detail: 'ID inválido' });
     }
 
@@ -134,8 +142,8 @@ pokemonsRouter.delete(
   verifyAdmin,
   requireWritableStorage,
   async (req: Request, res: Response) => {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (Number.isNaN(id)) {
+    const id = parsePositivePokemonId(req.params.id);
+    if (id === null) {
       return res.status(400).json({ detail: 'ID inválido' });
     }
 

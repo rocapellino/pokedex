@@ -103,7 +103,7 @@ export function renderDetailModalContent(pokemon: Pokemon, catalog: Pokemon[] = 
     <div class="pokedex-entry-grid">
       <div class="pokedex-left-col">
         <div class="pokedex-artwork-box">
-          <img src="${pokemon.imagen || ''}" alt="${pokemon.nombre}" class="pokedex-artwork-img" width="240" height="240" decoding="async">
+          <img src="${pokemon.imagen || ''}" alt="${pokemon.nombre}" class="pokedex-artwork-img" width="240" height="240" decoding="async" crossorigin="anonymous">
         </div>
 
         <div class="pokedex-stats-panel">

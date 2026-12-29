@@ -288,7 +288,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
+            <img src="https://img.example.com/pikachu.png" alt="Pikachu" class="table-avatar" width="38" height="38" loading="lazy" decoding="async" crossorigin="anonymous">
           </div>
         </td>
         <td>
@@ -336,7 +336,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://img.example.com/charizard.png" alt="Charizard" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
+            <img src="https://img.example.com/charizard.png" alt="Charizard" class="table-avatar" width="38" height="38" loading="lazy" decoding="async" crossorigin="anonymous">
           </div>
         </td>
         <td>
@@ -384,7 +384,7 @@ exports[`🧪 Paridad de render: rows-admin produce la misma salida que la versi
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Nidoran&lt;&amp;&quot;&#039;&gt;" class="table-avatar" width="38" height="38" loading="lazy" decoding="async" crossorigin="anonymous">
           </div>
         </td>
         <td>

@@ -37,3 +37,21 @@ results:
     resources:
       - pss-pod-invalid-privileged
     result: fail
+  - policy: pod-security-standards
+    rule: require-run-as-non-root
+    kind: Pod
+    resources:
+      - pss-pod-valid
+    result: pass
+  - policy: pod-security-standards
+    rule: require-run-as-non-root
+    kind: Pod
+    resources:
+      - pss-pod-missing-run-as-non-root
+    result: fail
+  - policy: pod-security-standards
+    rule: disallow-privilege-escalation
+    kind: Pod
+    resources:
+      - pss-pod-invalid-init-container
+    result: fail

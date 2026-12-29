@@ -272,4 +272,16 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
     targetArtifacts: ['.agents/skills/'],
     description: 'Comprueba que cada SKILL.md de .agents/skills/ tenga frontmatter YAML válido con name y description.',
   },
+  'tests/security/audit_infra_contracts.test.ts': {
+    type: 'Security / Infrastructure',
+    targetDomain: 'Kubernetes / PgBouncer, LimitRange y NetworkPolicies',
+    targetArtifacts: [
+      'infra/helm/pokedex/templates/pgbouncer-deployment.yaml',
+      'infra/helm/pokedex/templates/pdb.yaml',
+      'infra/helm/pokedex/templates/network-policies.yaml',
+      'infra/k8s/jobs/egress-anti-ssrf-probe-job.yaml',
+    ],
+    description:
+      'Valida cumplimiento de LimitRange, sync-wave, Reloader y PDB en PgBouncer, acceso de db-seeder a Redis, restricción from en allow-web-ingress y ausencia de NetworkPolicy permisiva en la sonda anti-SSRF.',
+  },
 };

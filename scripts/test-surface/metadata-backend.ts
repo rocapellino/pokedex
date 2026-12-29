@@ -239,4 +239,18 @@ export const BACKEND_FILE_METADATA: Record<string, FileMetadata> = {
     description:
       'Valida la arquitectura fail-closed de almacenamiento y rate limiting: reconocimiento de POSTGRES_* y REDIS_HOST, denegación 503 ante caída de BD en producción, prevención de envenenamiento de caché y validación TLS estricta por defecto.',
   },
+  'tests/security/app/metrics_cardinality.test.ts': {
+    type: 'Security / Application',
+    targetDomain: 'API / Cardinalidad y Escape de Etiquetas en /metrics',
+    targetArtifacts: [`${BE}/middleware/metrics.ts`],
+    description:
+      'Verifica que normalizeEndpoint colapse rutas desconocidas a /unmatched y que generatePrometheusMetrics escape comillas, barras y saltos de línea (AUD-SEC-MET-001).',
+  },
+  'tests/security/app/pokemon_id_validation.test.ts': {
+    type: 'Security / Application',
+    targetDomain: 'API / Validación Estricta de IDs',
+    targetArtifacts: [`${BE}/routes/pokemons.ts`],
+    description:
+      'Verifica que parsePositivePokemonId acepte únicamente enteros positivos seguros sin sufijos ni signos (AUD-APP-ID-001).',
+  },
 };

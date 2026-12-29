@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { lintMarkdown, parseIgnorePatterns, findMarkdownFiles } from '../../../scripts/lint-markdown.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
@@ -81,4 +83,23 @@ test('📚 Markdown Gate: .markdownlintignore excluye explícitamente .semgrepig
     patterns.includes('LICENSE'),
     '.markdownlintignore debe incluir LICENSE para evitar que markdownlint lo trate como markdown',
   );
+});
+
+test('📚 AUD-CFG-MDIGN-001: findMarkdownFiles respeta globs **/.tofu/** y exclusiones de apps/mobile/', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-glob-test-'));
+  try {
+    const tofuMd = path.join(tmpDir, 'infra', 'opentofu', '.tofu', 'providers', 'README.md');
+    const dartMd = path.join(tmpDir, 'apps', 'mobile', '.dart_tool', 'pkg', 'README.md');
+    const validMd = path.join(tmpDir, 'apps', 'mobile', 'README.md');
+    for (const f of [tofuMd, dartMd, validMd]) {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, '# Test\n');
+    }
+    const found = findMarkdownFiles(tmpDir, tmpDir, ['**/.tofu/**', 'apps/mobile/.dart_tool/']).map((f) =>
+      path.relative(tmpDir, f).replace(/\\/g, '/'),
+    );
+    assert.deepEqual(found, ['apps/mobile/README.md']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

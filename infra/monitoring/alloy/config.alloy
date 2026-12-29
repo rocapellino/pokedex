@@ -13,6 +13,10 @@ prometheus.scrape "pokedex_api" {
 			"environment"      = "development",
 		},
 	]
+	authorization {
+		type        = "Bearer"
+		credentials = sys.env("METRICS_BEARER_TOKEN")
+	}
 	forward_to      = [prometheus.remote_write.metrics_hosted_prometheus.receiver]
 	scrape_interval = "5s"
 	scrape_timeout  = "4s"

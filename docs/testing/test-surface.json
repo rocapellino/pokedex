@@ -1699,6 +1699,29 @@
       "description": "Datos hostiles y aserción assertNeutralized reutilizados por las pruebas de inyección del render HTML."
     },
     {
+      "path": "tests/frontend/html_coep_lcp.test.ts",
+      "suite": "frontend",
+      "type": "Frontend / Unit",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Seguridad COEP y Optimización LCP en Frontend",
+      "targetArtifacts": [
+        "apps/frontend/src/components/modal-detail.ts",
+        "apps/frontend/src/components/admin-table.ts",
+        "apps/frontend/src/components/pokemon-card.ts"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica crossorigin=\"anonymous\" en modal de detalle y tabla backoffice bajo COEP: require-corp y que fetchpriority=\"high\" se emita sin escapar (AUD-APP-COEP-001, AUD-APP-LCP-001)."
+    },
+    {
       "path": "tests/frontend/html_fixtures.ts",
       "suite": "frontend",
       "type": "Helper",
@@ -3109,6 +3132,28 @@
       "description": "Verifica que /metrics exija el token Bearer (401 sin credenciales o con token incorrecto), lo acepte si es correcto y no afecte a /healthz ni /readyz (AUD-SEC-OBS-001)."
     },
     {
+      "path": "tests/security/app/metrics_cardinality.test.ts",
+      "suite": "security",
+      "type": "Security / Application",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "API / Cardinalidad y Escape de Etiquetas en /metrics",
+      "targetArtifacts": [
+        "apps/backend/src/middleware/metrics.ts"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:security"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que normalizeEndpoint colapse rutas desconocidas a /unmatched y que generatePrometheusMetrics escape comillas, barras y saltos de línea (AUD-SEC-MET-001)."
+    },
+    {
       "path": "tests/security/app/nginx_effective_headers.test.ts",
       "suite": "security",
       "type": "Security / Application",
@@ -3156,6 +3201,28 @@
       "description": "Reproduce escenarios de ataque: falsificación y replay de sesiones, fail-closed ante caída de Redis, rate limiting, prototype pollution, mass assignment, XSS, SSRF y DoS por entrada."
     },
     {
+      "path": "tests/security/app/pokemon_id_validation.test.ts",
+      "suite": "security",
+      "type": "Security / Application",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "API / Validación Estricta de IDs",
+      "targetArtifacts": [
+        "apps/backend/src/routes/pokemons.ts"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:security"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que parsePositivePokemonId acepte únicamente enteros positivos seguros sin sufijos ni signos (AUD-APP-ID-001)."
+    },
+    {
       "path": "tests/security/app/security.test.ts",
       "suite": "security",
       "type": "Security / Application",
@@ -3176,6 +3243,31 @@
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
       "description": "Verifica que validatePokemonPayload y validateImageUrl rechacen XSS, pseudo-protocolos, IPs privadas (anti-SSRF), campos desconocidos y valores fuera de rango."
+    },
+    {
+      "path": "tests/security/audit_infra_contracts.test.ts",
+      "suite": "security",
+      "type": "Security / Infrastructure",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Kubernetes / PgBouncer, LimitRange y NetworkPolicies",
+      "targetArtifacts": [
+        "infra/helm/pokedex/templates/pgbouncer-deployment.yaml",
+        "infra/helm/pokedex/templates/pdb.yaml",
+        "infra/helm/pokedex/templates/network-policies.yaml",
+        "infra/k8s/jobs/egress-anti-ssrf-probe-job.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:security"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Valida cumplimiento de LimitRange, sync-wave, Reloader y PDB en PgBouncer, acceso de db-seeder a Redis, restricción from en allow-web-ingress y ausencia de NetworkPolicy permisiva en la sonda anti-SSRF."
     },
     {
       "path": "tests/security/cilium_dns_namespace_contract.test.ts",

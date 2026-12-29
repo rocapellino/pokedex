@@ -57,3 +57,51 @@ spec:
         capabilities:
           drop:
             - ALL
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pss-pod-missing-run-as-non-root
+  namespace: pokemon-app
+spec:
+  containers:
+    - name: api
+      image: ghcr.io/rocapellino/pokedex-api:1.0.0
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pss-pod-invalid-init-container
+  namespace: pokemon-app
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: init
+      image: ghcr.io/rocapellino/pokedex-api:1.0.0
+      securityContext:
+        runAsNonRoot: true
+        privileged: false
+        allowPrivilegeEscalation: true
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: api
+      image: ghcr.io/rocapellino/pokedex-api:1.0.0
+      securityContext:
+        runAsNonRoot: true
+        privileged: false
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
