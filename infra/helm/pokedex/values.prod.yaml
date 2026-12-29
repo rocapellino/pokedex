@@ -21,7 +21,7 @@ api:
   replicaCount: 2
   image:
     repository: ghcr.io/rocapellino/pokedex-api
-    digest: "sha256:1b4a6e6feab886cf819ad46c6e866bc07ed0e82b15c1d5fe777dccddb0c4d783" # Pinning OCI SHA-256 inmutable (SSOT alineado con Cosign)
+    digest: "sha256:8cb9d163d873e539ce58b3d68b7f7558fe8fbeb70858a7eea0f9d2116235985b" # Pinning OCI SHA-256 inmutable (SSOT alineado con Cosign)
     pullPolicy: IfNotPresent
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
@@ -52,7 +52,7 @@ web:
   replicaCount: 2
   image:
     repository: ghcr.io/rocapellino/pokedex-web
-    digest: "sha256:b0b4cf1a1751711332d0bcec889d35f52614635e8df8ff2ec44caec09c16ecb1" # Pinning OCI SHA-256 inmutable (SSOT alineado con Cosign)
+    digest: "sha256:69b914237cb3c228995d475c79c6342ebb1e902027b97fb5f31c3662f7a32f38" # Pinning OCI SHA-256 inmutable (SSOT alineado con Cosign)
     pullPolicy: IfNotPresent
   deploymentAnnotations:
     reloader.stakater.com/auto: "true"
