@@ -9,7 +9,7 @@ Este documento describe formalmente todas las tecnologías, frameworks, utilidad
 1. [Diagrama de Flujo del Ecosistema de Herramientas](#1-diagrama-de-flujo-del-ecosistema-de-herramientas)
 2. [Matriz Exhaustiva de Herramientas del Proyecto](#2-matriz-exhaustiva-de-herramientas-del-proyecto)
    - [2.1. Core, Backend & Runtime](#21-core-backend--runtime)
-   - [2.2. Frontend Web](#22-frontend-web)
+   - [2.2. Frontend Web & Cliente Móvil](#22-frontend-web--cliente-móvil)
    - [2.3. Persistencia, Caché & Connection Pooling](#23-persistencia-caché--connection-pooling)
    - [2.4. Inteligencia Artificial Generativa](#24-inteligencia-artificial-generativa)
    - [2.5. Calidad de Código, Testing & Fuzzing](#25-calidad-de-código-testing--fuzzing)
@@ -39,7 +39,7 @@ flowchart LR
         TS["🟦 TypeScript 7.x\nNode.js 24 LTS"]
         ESBUILD["⚡ esbuild"]
         TASK["⚙️ Taskfile\n(go-task)"]
-        TESTS["🧪 Node Test Runner\n(300 Tests + 7 Fuzz Tests)"]
+        TESTS["🧪 Node Test Runner\n(Suite Multi-nivel + Fuzzing)"]
     end
 
     subgraph SECURE_BUILD["3. Build & Supply Chain"]
@@ -97,12 +97,13 @@ flowchart LR
 | **TypeScript** | `7.x` | Lenguaje de tipado estático estricto y modelos de dominio | [`tsconfig.json`](../../tsconfig.json), [`apps/backend/src/types.ts`](../../apps/backend/src/types.ts) |
 | **esbuild** | `0.28+` | Empaquetador ultrarrápido a formato ESM (`--format=esm`) para producción | [`apps/backend/package.json`](../../apps/backend/package.json) |
 
-### 2.2. Frontend Web
+### 2.2. Frontend Web & Cliente Móvil
 
 | Herramienta | Versión | Rol Arquitectónico | Archivo / Configuración |
 | :--- | :--- | :--- | :--- |
 | **TypeScript + Vite / HTML5 / CSS3** | `Vite 8 / TS 7` | Interfaz web MPA con TypeScript, sanitización DOMPurify y filtros | [`apps/frontend/`](../../apps/frontend) |
 | **Nginx** | `1.31 Alpine` | Servidor web proxy inverso con gzip, cabeceras CSP y digest pinned | [`apps/frontend/nginx.conf`](../../apps/frontend/nginx.conf), [`apps/frontend/Dockerfile`](../../apps/frontend/Dockerfile) |
+| **Flutter / Dart** | `Flutter 3.47.x / Dart 3.13+` | Cliente móvil multiplataforma Android e iOS sobre OpenAPI 3.1 (ADR-032) | [`apps/mobile/pubspec.yaml`](../../apps/mobile/pubspec.yaml) |
 
 ### 2.3. Persistencia, Caché & Connection Pooling
 
@@ -126,8 +127,7 @@ flowchart LR
 | **Fuzz Testing Suite** | Script custom | 7 pruebas dinámicas de resistencia con payloads malformados (`test:fuzz`) | [`tests/fuzz/fuzzing.test.ts`](../../tests/fuzz/fuzzing.test.ts) |
 | **Playwright & Axe-core** | `1.64+` | Pruebas E2E multi-navegador y auditoría automatizada de accesibilidad WCAG | [`playwright.config.ts`](../../apps/frontend/playwright.config.ts), [`tests/e2e/`](../../tests/e2e) |
 | **k6 (Grafana k6)** | Latest | Pruebas de estrés y benchmarking declarativo de endpoints | [`tests/performance/k6_stress_test.js`](../../tests/performance/k6_stress_test.js) |
-| **Biome (`@biomejs/biome`) & `tsc`** | `2.6.10 / TS 7.x` | Linter estático, formateador y verificación estricta de tipos (`npm run lint`) | [`biome.json`](../../biome.json), [`package.json`](../../package.json) |
-| **Flutter / Dart** | `Flutter 3.47.x / Dart 3.13+` | Cliente móvil multiplataforma Android e iOS sobre OpenAPI 3.1 (ADR-032) | [`apps/mobile/pubspec.yaml`](../../apps/mobile/pubspec.yaml) |
+| **Biome (`@biomejs/biome`) & `tsc`** | `2.6.x / TS 7.x` | Linter estático, formateador y verificación estricta de tipos (`npm run lint`) | [`biome.json`](../../biome.json), [`package.json`](../../package.json) |
 
 ### 2.6. Seguridad & Supply Chain
 
@@ -160,7 +160,7 @@ flowchart LR
 | **OpenTofu** | `1.13+` | Aprovisionamiento declarativo de infraestructura híbrida (Proxmox VE & Cloud Template) | [`infra/opentofu/`](../../infra/opentofu) |
 | **Checkov** | Latest | Análisis estático de seguridad para IaC, Helm y OpenTofu | [`.github/workflows/infra.yaml`](../../.github/workflows/infra.yaml) |
 | **Proxmox VE** | `8.x` | Virtualización on-premise de pre-prod en LXC (ADR-030) gestionada por OpenTofu | [`infra/opentofu/environments/proxmox/`](../../infra/opentofu/environments/proxmox) |
-| **Ansible** | `2.17+` | Automatización de configuración de OS/nodos, dependencias de runtime y hardening de firewall UFW | [`infra/ansible/`](../../infra/ansible) |
+| **Ansible** | `2.21+` | Automatización de configuración de OS/nodos, dependencias de runtime y hardening de firewall UFW | [`infra/ansible/`](../../infra/ansible) |
 
 ### 2.9. Observabilidad & Monitoreo
 
@@ -193,7 +193,7 @@ Para evitar duplicidad y clarificar el origen de cada señal hacia Grafana Cloud
 | **Taskfile (go-task)** | `3.x` | Automatizador de comandos multiplataforma (`task dev`, `task audit`) | [`Taskfile.yaml`](../../Taskfile.yaml) |
 | **Linear** | — | Gestión ágil de proyectos con convención estricta de ramas y linkbacks | [`.github/pull_request_template.md`](../../.github/pull_request_template.md) |
 | **Renovate Bot** | Latest | Gestión unificada de dependencias multi-gestor, cooldown de 7 días, ventanas semanales y auto-merge restringido a npm patch | [`renovate.json`](../../renovate.json) |
-| **Grafana Cloud** | SaaS | Telemetría Kubernetes cloud-native vía Grafana Alloy, Beyla eBPF, Node Exporter y Kube-State-Metrics | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
+| **Grafana Cloud** | SaaS | Telemetría Kubernetes cloud-native vía Grafana Alloy, Node Exporter y Kube-State-Metrics (Beyla deshabilitado, ADR-018) | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
 
 ---
 

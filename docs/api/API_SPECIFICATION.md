@@ -96,19 +96,19 @@ El backend implementa un esquema de autenticación **timing-safe** de doble capa
 
 ## 4. Endpoints de Autenticación y Sesiones
 
-### 4.1. Iniciar Sesión / Intercambiar Credencial por Token
+### 4.1. Iniciar Sesión / Emitir Cookie de Sesión
 
 - **Ruta:** `POST /api/v1/auth/session`
-- **Autenticación:** Requiere cabecera `X-API-Key: <ADMIN_API_KEY>` o `Authorization: Bearer <ADMIN_API_KEY>`.
-- **Rate Limit:** 5 solicitudes/minuto por IP (`authRateLimiter`).
+- **Autenticación:** Requiere `{ "apiKey": "<ADMIN_API_KEY>" }` en el cuerpo JSON (`req.body`).
+- **Entrega del Token:** El token HMAC se emite exclusivamente en una cookie `HttpOnly` (`Set-Cookie`) para mitigar XSS y no se expone en el cuerpo JSON.
+- **Rate Limit:** 5 solicitudes/minuto por IP (`authRateLimiterStandard` + `authRateLimiter`, *fail-closed* si Redis está configurado y fuera de línea).
 - **Respuesta Exitosa (`200 OK`):**
 
   ```json
   {
-    "status": "authenticated",
-    "token": "<base64url_payload>.<base64url_hmac_signature>",
+    "authenticated": true,
     "expires_in": 14400,
-    "role": "admin"
+    "expiresAt": 1725814400000
   }
   ```
 
@@ -116,28 +116,55 @@ El backend implementa un esquema de autenticación **timing-safe** de doble capa
 
   ```json
   {
-    "detail": "Credencial inválida o no proporcionada"
+    "detail": "Clave administrativa inválida."
+  }
+  ```
+
+- **Respuesta de Error (`503 Service Unavailable`):** Retornada si `ADMIN_API_KEY` no está configurada en el servidor (`{ "detail": "Servicio de autenticación no disponible: ADMIN_API_KEY no configurada en el servidor." }`).
+
+---
+
+### 4.2. Verificar Sesión Activa
+
+- **Ruta:** `GET /api/v1/auth/session`
+- **Autenticación:** Cookie `HttpOnly` de sesión (o credencial de sesión extraída por `extractSessionTokenFromRequest`).
+- **Rate Limit:** 60 solicitudes/minuto por IP (`sessionReadRateLimiterStandard` + `sessionReadRateLimiter`, con fallback a memoria local).
+- **Respuesta Exitosa (`200 OK` — sesión válida):**
+
+  ```json
+  {
+    "authenticated": true,
+    "expiresAt": 1725814400000
+  }
+  ```
+
+- **Respuesta Exitosa (`200 OK` — sin sesión o token inválido/expirado/revocado):**
+
+  ```json
+  {
+    "authenticated": false
   }
   ```
 
 ---
 
-### 4.2. Cerrar Sesión y Revocar Token
+### 4.3. Cerrar Sesión y Revocar Token
 
 - **Ruta:** `POST /api/v1/auth/logout`
-- **Autenticación:** Requiere cabecera `Authorization: Bearer <Token>` o `X-Session-Token: <Token>`.
-- **Rate Limit:** 5 solicitudes/minuto por IP (`authRateLimiter`).
+- **Autenticación:** Cookie `HttpOnly` de sesión (u origen de token aceptado por `extractSessionTokenFromRequest`).
+- **Protección CSRF:** Ejecuta `validateSessionCsrf` antes de revocar el token.
+- **Rate Limit:** 5 solicitudes/minuto por IP (`authRateLimiterStandard` + `authRateLimiter`).
 - **Comportamiento Fail-Closed:**
   1. Valida criptográficamente la firma HMAC del token con `ADMIN_SESSION_SECRET`.
-  2. Si la firma es falsa o corrupta: **`400 Bad Request`** (`Firma de token inválida`).
+  2. Si la firma es falsa o corrupta: **`400 Bad Request`** (`Token de sesión inválido o firma HMAC apócrifa.`).
   3. Si la firma es válida: almacena `revoked:<jti>` en Redis con TTL.
-  4. Si Redis está caído: **`503 Service Unavailable`** (`Almacenamiento de revocación no disponible (fail-closed)`).
+  4. Si Redis está caído: **`503 Service Unavailable`** (`No fue posible registrar la revocación de la sesión en el clúster distribuido (Redis no disponible).`).
+  5. Limpia la cookie de sesión mediante `Set-Cookie` (`buildLogoutCookie`).
 - **Respuesta Exitosa (`200 OK`):**
 
   ```json
   {
-    "status": "success",
-    "message": "Sesión cerrada correctamente"
+    "detail": "Sesión finalizada y token revocado correctamente."
   }
   ```
 
@@ -253,10 +280,11 @@ El backend implementa un esquema de autenticación **timing-safe** de doble capa
 
 Servicios de IA generativa integrados nativamente con **Google AI Studio (`@google/genai`)** utilizando el modelo **Gemini 2.5 Flash**:
 
-- **Autenticación:** Requiere `X-API-Key: <AI_API_KEY>` (o `ADMIN_API_KEY` / Bearer Token).
+- **Autenticación:** `verifyAIKey` exige que `AI_API_KEY` esté configurada en el servidor (si falta responde `503 Service Unavailable`) y acepta `X-API-Key` o `Authorization: Bearer` con `<AI_API_KEY>` o `<ADMIN_API_KEY>` (no tokens de sesión HMAC).
+- **Validación de Payload (Zod):** Los cuerpos de petición se validan con esquemas Zod estrictos; ante payload inválido responde **`400 Bad Request`** (`{ "error": "<mensaje>" }`).
 - **Control de Tasa y Cuotas:**
-  - Rate Limiter por minuto: **10 solicitudes/minuto** por IP (`aiRateLimiter`).
-  - Cuota diaria fail-closed: **200 solicitudes/día** por IP (`aiDailyQuotaLimiter`). Si Redis está caído, la cuota aplica política *fail-closed* (`503 Service Unavailable`) para prevenir consumo descontrolado de tokens.
+  - Rate Limiter por minuto: **10 solicitudes/minuto** por IP (`aiRateLimiterStandard` + `aiRateLimiter`).
+  - Cuota diaria fail-closed: **200 solicitudes/día** por IP (`aiDailyQuotaLimiter`). Si Redis está configurado y caído, aplica política *fail-closed* (`503 Service Unavailable`) para prevenir consumo descontrolado de tokens.
 - **Timeout y Resiliencia:** Todas las llamadas a la API de Gemini están protegidas por un timeout estricto de **12 segundos** (`withTimeout(12000)`). En caso de timeout o indisponibilidad de API Key, se activa de forma transparente un generador determinista local de respaldo.
 - **Tokens Máximos:** `maxOutputTokens: 1024` para garantizar tiempos de respuesta ágiles.
 
@@ -265,33 +293,28 @@ Servicios de IA generativa integrados nativamente con **Google AI Studio (`@goog
 ### 6.1. Generar Diagrama de Arquitectura
 
 - **Ruta:** `POST /api/v1/ai/diagram`
-- **Cuerpo de la Petición:**
+- **Cuerpo de la Petición:** `prompt` obligatorio (texto no vacío, truncado a máx. 1000 caracteres) y `diagram_type` opcional (máx. 64 caracteres).
 
   ```json
   {
-    "topic": "Flujo de lectura con caché Redis y fallback en PostgreSQL"
+    "prompt": "Flujo de lectura con caché Redis y fallback en PostgreSQL",
+    "diagram_type": "flowchart"
   }
   ```
 
-- **Respuesta Exitosa (`200 OK`):**
-
-  ```json
-  {
-    "topic": "Flujo de lectura con caché Redis y fallback en PostgreSQL",
-    "diagram": "graph TD;\n    A[Cliente] --> B[Express Server];\n    B --> C{Caché Redis?};\n    C -- Sí --> D[Retornar sub-3ms];\n    C -- No --> E[Consultar PostgreSQL 17];"
-  }
-  ```
+- **Respuesta Exitosa (`200 OK`):** Objeto JSON retornado por `generateDiagram` con el diagrama generado y sus metadatos.
 
 ---
 
 ### 6.2. Generar Especificación de Mockup de UI
 
 - **Ruta:** `POST /api/v1/ai/mock`
-- **Cuerpo de la Petición:**
+- **Cuerpo de la Petición:** `prompt` obligatorio (texto no vacío, truncado a máx. 1000 caracteres) y `framework` opcional (máx. 64 caracteres).
 
   ```json
   {
-    "component_name": "PokemonEvolutionChain"
+    "prompt": "Componente de cadena evolutiva de Pokémon",
+    "framework": "html-css"
   }
   ```
 
@@ -302,7 +325,7 @@ Servicios de IA generativa integrados nativamente con **Google AI Studio (`@goog
 ### 6.3. Generar Prompt de Asset de Imagen
 
 - **Ruta:** `POST /api/v1/ai/image`
-- **Aspect Ratios Soportados:** `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`.
+- **Aspect Ratios Soportados:** `"1:1"` (por defecto si se omite), `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`.
 - **Cuerpo de la Petición:**
 
   ```json
@@ -321,26 +344,18 @@ Servicios de IA generativa integrados nativamente con **Google AI Studio (`@goog
 | Endpoint | Método | Autenticación | SLA / Propósito | Respuesta Típica |
 | :--- | :---: | :--- | :--- | :--- |
 | **`/healthz`** | `GET` | Pública | **Liveness Probe**: Verifica que el proceso Express responda al event loop. | `healthy\n` (`200 OK`) |
-| **`/readyz`** | `GET` | Pública | **Readiness Probe**: Verifica conectividad contra PostgreSQL (*fail-closed*) y reporta el estado de Redis (*fail-open*, ADR-027). | `{"status":"ready","database":"connected","redis":"connected"}` (`200 OK` o `503 Service Unavailable`) |
-| **`/metrics`** | `GET` | Opcional (`Bearer <METRICS_BEARER_TOKEN>`) | **Prometheus Scrape Endpoint**: Expone contadores, histogramas de latencia y uptime en formato OpenMetrics. | Texto plano de métricas estándar |
+| **`/readyz`** | `GET` | Pública | **Readiness Probe**: Verifica conectividad contra PostgreSQL (*fail-closed*) y reporta el estado de Redis (*fail-open*, ADR-027). | `{"status":"ready","database":"postgres","postgres_connected":true,"redis_connected":true,"postgres_total_records":1025,"memory_total_records":0,"pokemons_count":1025}` (`200 OK` o `503 Service Unavailable`) |
+| **`/version`** (alias **`/api/v1/version`**) | `GET` | Pública | **Metadatos de Versión (VER-002)**: Expone versión semántica (`APP_VERSION`), commit (`GIT_SHA`/`COMMIT_SHA`) y estado de persistencia como campos independientes (`unknown` si faltan en runtime). | `ServiceVersionResponse` (`app`, `version`, `git_sha`, `node_version`, `uptime_seconds`, `environment`, `database`) |
+| **`/metrics`** | `GET` | **Fail-Closed en producción** (`Authorization: Bearer <METRICS_BEARER_TOKEN>`) | **Prometheus Scrape Endpoint**: Expone contadores, histogramas de latencia y uptime en formato OpenMetrics. En `NODE_ENV=production` responde `503` si falta `METRICS_BEARER_TOKEN` y `401` si el token es inválido; abierto en desarrollo/test. | Texto plano de métricas estándar |
 
 ---
 
 ## 8. Endpoints Administrativos y de Utilidad
 
-### 8.1. Exportación del Repositorio (`/download/repo`)
-
-- **Rutas alternativas:** `/download`, `/download-zip`, `/download/repo`
-- **Autenticación:** Requiere `ADMIN_API_KEY` o Bearer Token válido.
-- **Rate Limit:** 30 solicitudes/minuto.
-- **Propósito:** Genera y transmite dinámicamente un archivo `.zip` con el código fuente del repositorio para auditoría o respaldo local fuera de línea.
-
----
-
-### 8.2. Panel de Backoffice (`/backoffice.html`)
+### 8.1. Panel de Backoffice (`/backoffice.html`)
 
 - **Rutas alternativas:** `/admin`, `/backoffice`, `/backoffice.html`
-- **Control de Acceso:** Middleware `adminIpRestricted` que restringe el acceso al panel a la lista `ADMIN_ALLOWED_IPS` (IPs exactas o rangos CIDR IPv4/IPv6) más el loopback (`127.0.0.1`, `::1`). Las entradas inválidas se ignoran (fail-closed) y el prefijo IPv4-mapeado (`::ffff:a.b.c.d`) se normaliza.
+- **Control de Acceso:** Middleware `adminIpRestricted` que restringe el acceso al panel a la lista `ADMIN_ALLOWED_IPS` (IPs exactas o rangos CIDR IPv4/IPv6) más el loopback (`127.0.0.1`, `::1`). En `NODE_ENV=production` opera en modo **fail-closed**: si `ADMIN_ALLOWED_IPS` está vacía, solo permite acceso desde loopback y responde `403` al resto (`AUD-SEC-IP-001`). Las entradas inválidas se ignoran y el prefijo IPv4-mapeado (`::ffff:a.b.c.d`) se normaliza.
 
 ---
 
@@ -421,13 +436,15 @@ export interface Pokemon {
 
 > [!NOTE]
 > Estos valores deben mantenerse sincronizados con las definiciones en `apps/backend/src/middleware/rate-limiter.ts`.
-> Si se modifica un límite en el código, actualizar la tabla correspondiente en este documento.
+> El backend aplica **defensa en doble capa**: junto a cada limitador híbrido Redis/memoria corre su homólogo `*Standard` basado en `express-rate-limit` (`globalRateLimiterStandard`, `sessionReadRateLimiterStandard`, `authRateLimiterStandard`, `mutationRateLimiterStandard` y `aiRateLimiterStandard`). Si se modifica un límite en el código, actualizar la tabla correspondiente en este documento.
 
 | Middleware | Endpoint(s) | Límite | Ventana | Fail-Closed en Redis? |
 | :--- | :--- | :--- | :--- | :--- |
-| `authRateLimiter` | `POST /api/v1/auth/session`, `POST /api/v1/auth/logout` | **5 req** | 1 min | No (fallback a memoria) |
-| `mutationRateLimiter` | `POST /pokemons`, `PUT /pokemons/:id`, `DELETE /pokemons/:id`, `/download` | **30 req** | 1 min | No (fallback a memoria) |
-| `aiRateLimiter` | `POST /api/v1/ai/*` | **10 req** | 1 min | **Sí** (503 si Redis offline) |
-| `aiDailyQuotaLimiter` | `POST /api/v1/ai/*` | **200 req** | 24 h | **Sí** (503 si Redis offline) |
+| `globalRateLimiter` | Global (excepto `/healthz`, `/readyz`, `/metrics`) | **300 req** | 1 min | No (fallback a memoria) |
+| `sessionReadRateLimiter` | `GET /api/v1/auth/session` | **60 req** | 1 min | No (fallback a memoria) |
+| `authRateLimiter` | `POST /api/v1/auth/session`, `POST /api/v1/auth/logout` | **5 req** | 1 min | **Sí** (`503` si Redis configurado y offline) |
+| `mutationRateLimiter` | `POST /pokemons`, `PUT /pokemons/:id`, `DELETE /pokemons/:id` | **30 req** | 1 min | **Sí** (`503` si Redis configurado y offline) |
+| `aiRateLimiter` | `POST /api/v1/ai/*` | **10 req** | 1 min | **Sí** (`503` si Redis configurado y offline) |
+| `aiDailyQuotaLimiter` | `POST /api/v1/ai/*` | **200 req** | 24 h | **Sí** (`503` si Redis configurado y offline) |
 
 **Fuente de verdad:** [`apps/backend/src/middleware/rate-limiter.ts`](../../apps/backend/src/middleware/rate-limiter.ts)
