@@ -32,9 +32,9 @@ Se adopta una estrategia de seguridad de cadena de suministro estructurada en ci
    - Se atesta in-toto el archivo SBOM CycloneDX contra el digest inmutable de la imagen, vinculando permanentemente el commit SHA, el workflow de compilación y el repositorio de origen.
    - Verificación criptográfica obligatoria en el pipeline (`cosign verify` y `cosign verify-attestation`) antes de dar por completado el release.
 
-5. **Control de Admisión en Tiempo de Ejecución (Kyverno ClusterPolicy)**:
-   - Despliegue de la política declarativa `verify-image-signature` en el clúster Kubernetes.
-   - Kyverno intercepta las solicitudes de creación de Pods y valida criptográficamente que la firma provenga de la identidad OIDC autorizada del repositorio `rocapellino/pokedex`.
+5. **Control de Admisión en Tiempo de Ejecución (Kyverno `ImageValidatingPolicy`)**:
+   - Despliegue de las políticas declarativas `policies.kyverno.io/v1` (`verify-image-signature` en modo `Audit` y `check-pokedex-cosign-signature` en modo `Deny`) en el clúster Kubernetes (Kyverno `v1.20+`).
+   - Kyverno intercepta las solicitudes de creación de Pods y valida criptográficamente en CEL (`verifyImageSignatures`) que la firma provenga de la identidad OIDC autorizada del repositorio `rocapellino/pokedex`.
 
 ## Consecuencias
 

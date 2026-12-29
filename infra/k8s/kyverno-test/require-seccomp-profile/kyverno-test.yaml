@@ -8,13 +8,11 @@ resources:
   - resources.yaml
 results:
   - policy: require-seccomp-profile
-    rule: check-seccomp-profile
     kind: Pod
     resources:
       - seccomp-pod-valid
     result: pass
   - policy: require-seccomp-profile
-    rule: check-seccomp-profile
     kind: Pod
     resources:
       - seccomp-pod-invalid

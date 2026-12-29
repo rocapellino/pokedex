@@ -38,9 +38,11 @@ Se adopta una arquitectura de control de admisión en tres capas complementarias
    - PSA actúa como primera línea de defensa nativa de Kubernetes sin dependencia de un webhook
      externo, rechazando a nivel del API Server Pods que violen el perfil Restricted.
 
-2. **Capa 2 — ClusterPolicies de Kyverno en modo Enforce**:
-   Cuatro `ClusterPolicy` con `validationFailureAction: Enforce` imponen los controles críticos
-   en tiempo de admisión mediante webhooks de validación:
+2. **Capa 2 — Políticas CEL de Kyverno (`policies.kyverno.io/v1`, Kyverno `v1.20+`)**:
+   Con la migración a Kyverno `v1.20.0`, los recursos legacy `kyverno.io/v1` (`ClusterPolicy`) se
+   reemplazan por políticas CEL nativas (`ValidatingPolicy` e `ImageValidatingPolicy`). Cuatro
+   políticas en modo bloqueante (`validationActions: [Deny]`, equivalente a `Enforce`) y una en
+   modo `Audit` imponen los controles críticos en tiempo de admisión:
 
    - **`pod-security-standards`** (`infra/k8s/policies/pod-security-standards.yaml`):
      Cinco reglas: `require-run-as-non-root`, `disallow-privileged-containers`,
@@ -52,14 +54,15 @@ Se adopta una arquitectura de control de admisión en tres capas complementarias
      con el perfil de seccomp del runtime del contenedor, cerrando la superficie de ataque a nivel
      de kernel.
    - **`check-pokedex-cosign-signature`** (`infra/k8s/kyverno-cosign-policy.yaml`):
-     Política autoritativa en modo `Enforce` que valida la firma Cosign keyless (OIDC + Rekor)
-     estrictamente para los artefactos de la aplicación principal (`ghcr.io/rocapellino/pokedex:*`).
+     `ImageValidatingPolicy` autoritativa en modo `Deny` (`Enforce`) que valida la firma Cosign
+     keyless (OIDC + Rekor) estrictamente para los artefactos de la aplicación principal
+     (`ghcr.io/rocapellino/pokedex*`) mediante `verifyImageSignatures(...)`.
      Rechaza en tiempo de admisión cualquier imagen de la app no firmada por el workflow canónico de CI.
    - **`verify-image-signature`** (`infra/k8s/policies/verify-image-signature.yaml`):
-     Política complementaria de gobernanza amplia en modo `Audit` sobre todo el registro de la
-     organización (`ghcr.io/rocapellino/*`). Proporciona observabilidad de cumplimiento sin bloquear
-     cargas auxiliares o en transición, estableciendo una arquitectura clara de dos niveles (Enforce
-     para la app de negocio, Audit para el registro general).
+     `ImageValidatingPolicy` complementaria de gobernanza amplia en modo `Audit` sobre todo el
+     registro de la organización (`ghcr.io/rocapellino/*`). Proporciona observabilidad de
+     cumplimiento sin bloquear cargas auxiliares o en transición, estableciendo una arquitectura
+     clara de dos niveles (`Deny` para la app de negocio, `Audit` para el registro general).
 
 3. **Capa 3 — Verificación Automatizada en CI con `kyverno test`**:
    - El workflow `infra.yaml` ejecuta `kyverno test` contra las suites de prueba declarativas
