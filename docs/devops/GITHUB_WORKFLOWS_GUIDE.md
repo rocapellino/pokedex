@@ -19,7 +19,14 @@ Esta guía explica en detalle **qué son, para qué sirven y cómo funcionan** l
    - [3.8. 🛡️ `security-trivy.yaml` (Escaneo Programado de Vulnerabilidades)](#38-️-security-trivyyaml-escaneo-programado-de-vulnerabilidades)
    - [3.9. 🏷️ `release-tag.yaml` (Versionado Semántico Automático y Promoción GitOps)](#39-️-release-tagyaml-versionado-semántico-automático-y-promoción-gitops)
    - [3.10. ⚡ `performance-k6.yaml` (Pruebas de Carga y Rendimiento)](#310--performance-k6yaml-pruebas-de-carga-y-rendimiento)
-   - 📱 `mobile.yaml` (Reusable Mobile Flutter CI — Android e iOS, ADR-032) y `governance-ruleset-parity.yaml` (paridad programada del ruleset de `main`).
+   - [3.11. 📱 `mobile.yaml` (Reusable Mobile Flutter CI)](#311--mobileyaml-reusable-mobile-flutter-ci)
+   - [3.12. 🔒 `governance-ruleset-parity.yaml` (Paridad Diaria del Ruleset)](#312--governance-ruleset-parityyaml-paridad-diaria-del-ruleset)
+   - [3.13. 🔄 `dr-simulation.yaml` (Simulacro Semanal de Recuperación ante Desastres)](#313--dr-simulationyaml-simulacro-semanal-de-recuperación-ante-desastres)
+   - [3.14. 🕷️ `security-dast-zap.yaml` (OWASP ZAP Baseline Scan DAST)](#314-️-security-dast-zapyaml-owasp-zap-baseline-scan-dast)
+   - [3.15. 🧹 `ghcr-retention.yaml` (Retención de Imágenes en GHCR)](#315--ghcr-retentionyaml-retención-de-imágenes-en-ghcr)
+   - [3.16. 🧹 `tag-retention.yaml` (Retención Jerárquica de Tags Git)](#316--tag-retentionyaml-retención-jerárquica-de-tags-git)
+   - [3.17. 📌 `github-security-linear-sync.yaml` (Sincronización de Alertas de Seguridad con Linear)](#317--github-security-linear-syncyaml-sincronización-de-alertas-de-seguridad-con-linear)
+   - [3.18. 🎫 Workflows de Sincronización Complementarios (`renovate-linear-sync.yaml` y `sonar-linear-sync.yaml`)](#318--workflows-de-sincronización-complementarios-renovate-linear-syncyaml-y-sonar-linear-syncyaml)
 4. [Hardening de la Cadena de Suministro (Supply Chain Hardening)](#4-hardening-de-la-cadena-de-suministro-supply-chain-hardening)
    - [4.1. SHA Pinning en GitHub Actions](#41-sha-pinning-en-github-actions)
    - [4.2. Dependency Review Gate](#42-dependency-review-gate)
@@ -69,7 +76,7 @@ flowchart TD
         ROUTER -->|apps/mobile/**| WF_MOB["📱 mobile.yaml\n• Flutter Android & iOS"]
         ROUTER -->|always: todo PR humano| JOB_PRGOV["📝 pr-governance (job)\n• npm run pr:validate --remote"]
 
-        WF_CI & WF_INFRA & WF_WEB & WF_MEGA & WF_SCAN & JOB_PRGOV --> QG["🚦 Quality Gate (Agregador)"]
+        WF_CI & WF_INFRA & WF_WEB & WF_MOB & WF_MEGA & WF_SCAN & JOB_PRGOV --> QG["🚦 Quality Gate (Agregador)"]
     end
 
     QG --> QG_DECISION{"¿Quality Gate y Gitleaks OK?"}
@@ -99,7 +106,7 @@ flowchart TD
     classDef success fill:#10b981,stroke:#047857,color:#fff;
     classDef error fill:#ef4444,stroke:#b91c1c,color:#fff;
 
-    class WF_WEB,WF_INFRA,WF_LEAKS,WF_CI,WF_MEGA,WF_SCAN,JOB_PRGOV normal;
+    class WF_WEB,WF_INFRA,WF_LEAKS,WF_CI,WF_MEGA,WF_SCAN,WF_MOB,JOB_PRGOV normal;
     class DETECT,ROUTER,QG,QG_DECISION,KYVERNO gate;
     class MERGE_MAIN,PUSH_GHCR,DEPLOY_OK,CHK_LEAKS success;
     class BLOCK_PR,DEPLOY_FAIL error;
@@ -182,6 +189,57 @@ flowchart TD
 - **Archivo:** [`performance-k6.yaml`](../../.github/workflows/performance-k6.yaml)
 - **Triggers:** Ejecución manual o programada para validar métricas de latencia p95 y resistencia bajo carga con scripts k6.
 
+### 3.11. 📱 `mobile.yaml` (Reusable Mobile Flutter CI)
+
+- **Archivo:** [`mobile.yaml`](../../.github/workflows/mobile.yaml)
+- **Triggers:** Invocado por `change-impact.yaml` (`workflow_call`) y `workflow_dispatch`.
+- **Función:** Valida el cliente Flutter/Dart (`apps/mobile/`, ADR-032) con análisis estático, tests y build de APK Android en Ubuntu, y compilación iOS `--no-codesign` en macOS. Evita `subosito/flutter-action` para mantener SHA pinning estricto de Supply Chain, instalando el tag exacto de Flutter con verificación de commit SHA y `actions/cache` fijado por SHA completo.
+
+### 3.12. 🔒 `governance-ruleset-parity.yaml` (Paridad Diaria del Ruleset)
+
+- **Archivo:** [`governance-ruleset-parity.yaml`](../../.github/workflows/governance-ruleset-parity.yaml)
+- **Triggers:** `schedule` diario (`10 5 * * *` UTC) y `workflow_dispatch`.
+- **Función:** Ejecuta `npm run lint:ruleset -- --required` para detectar deriva entre `.github/rulesets/main-protection.json` y el ruleset activo en GitHub.
+
+### 3.13. 🔄 `dr-simulation.yaml` (Simulacro Semanal de Recuperación ante Desastres)
+
+- **Archivo:** [`dr-simulation.yaml`](../../.github/workflows/dr-simulation.yaml)
+- **Triggers:** `schedule` semanal (domingos `0 4 * * 0` UTC) y `workflow_dispatch`.
+- **Función:** Ejecuta el simulacro automatizado de Disaster Recovery (`DR Drill`) con validación real de respaldo y restauración sobre PostgreSQL.
+
+### 3.14. 🕷️ `security-dast-zap.yaml` (OWASP ZAP Baseline Scan DAST)
+
+- **Archivo:** [`security-dast-zap.yaml`](../../.github/workflows/security-dast-zap.yaml)
+- **Triggers:** `schedule` semanal (lunes `30 4 * * 1` UTC) y `workflow_dispatch` (con input opcional `target_url`).
+- **Función:** Ejecuta análisis dinámico de seguridad (DAST) mediante OWASP ZAP Baseline Scan contra la aplicación o el gateway Docker levantado en el runner.
+
+### 3.15. 🧹 `ghcr-retention.yaml` (Retención de Imágenes en GHCR)
+
+- **Archivo:** [`ghcr-retention.yaml`](../../.github/workflows/ghcr-retention.yaml)
+- **Triggers:** `schedule` semanal (domingos `30 4 * * 0` UTC), `workflow_dispatch` (`dry_run`, `keep_versions`) y `workflow_run` al completarse `🎯 Change Impact & Pipeline Orchestrator` en `main`.
+- **Función:** Aplica la política de retención en GHCR (`scripts/ghcr-retention.ts`), conservando las últimas 3 versiones activas (`N`, `N-1`, `N-2`) con `fetch-tags: true` para proteger los digests fijados.
+
+### 3.16. 🧹 `tag-retention.yaml` (Retención Jerárquica de Tags Git)
+
+- **Archivo:** [`tag-retention.yaml`](../../.github/workflows/tag-retention.yaml)
+- **Triggers:** `schedule` semanal (domingos `0 5 * * 0` UTC en dry-run), `workflow_dispatch` (`dry_run`, `major_count`, `minor_count`, `patch_count`) y `workflow_run` al completarse `🏷️ Automated Semantic Release & Tag` en `main`.
+- **Función:** Aplica la política jerárquica SemVer de retención de tags (por defecto 2 Majors, 3 Minors por Major y 1 Patch por Minor).
+
+### 3.17. 📌 `github-security-linear-sync.yaml` (Sincronización de Alertas de Seguridad con Linear)
+
+- **Archivo:** [`github-security-linear-sync.yaml`](../../.github/workflows/github-security-linear-sync.yaml)
+- **Triggers:** `workflow_run` (productores SARIF `security-code-scanning.yaml`, `security-gitleaks.yaml`, `CodeQL` y `change-impact.yaml` en `main`), `schedule` diario (`15 5 * * *` UTC), `workflow_dispatch` (`dry_run`, `team_key`) y `repository_dispatch` (`code_scanning_alert`, `dependabot_alert`, `secret_scanning_alert`).
+- **Función:** Sincroniza de forma idempotente las alertas de seguridad de GitHub hacia Linear.
+
+### 3.18. 🎫 Workflows de Sincronización Complementarios (`renovate-linear-sync.yaml` y `sonar-linear-sync.yaml`)
+
+Para completar los **19 workflows** activos en `.github/workflows/`:
+
+- [`renovate-linear-sync.yaml`](../../.github/workflows/renovate-linear-sync.yaml): reconcilia PRs de bots de dependencias (Renovate/Dependabot) con tickets de Linear vía `workflow_run` (`change-impact.yaml`), `schedule` diario (`20 6 * * *` UTC) y `workflow_dispatch`.
+- [`sonar-linear-sync.yaml`](../../.github/workflows/sonar-linear-sync.yaml): sincroniza Quality Gate e incidencias de SonarCloud hacia Linear vía `workflow_run` (`change-impact.yaml` en `main`), `schedule` diario (`30 5 * * *` UTC) y `workflow_dispatch`.
+
+El flujo de notificación hacia Slack se detalla en la [sección 5](#5-integración-con-linear--slack-issue-tracking--chatops).
+
 ---
 
 ## 4. Hardening de la Cadena de Suministro (Supply Chain Hardening)
@@ -201,7 +259,7 @@ El workflow [`ci.yaml`](../../.github/workflows/ci.yaml) incorpora el gate de re
 ### 4.3. Renovate Bot con Cooldown y Gobernanza Automatizada
 
 - **Renovate Bot ([`renovate.json`](../../renovate.json)):** Centraliza la gestión unificada y programada de dependencias en todos los ecosistemas del proyecto (`npm`, `dockerfile`, `docker-compose`, `github-actions`, `helm` y `terraform/opentofu`).
-- **Imágenes de `docker-compose`:** el gestor `docker-compose` mantiene los tags y digests de `docker-compose.yaml` y `docker-compose.dev.yaml`. Todas llevan tag y digest (incluida `rclone/rclone:1.75.2@sha256:…`), para que Renovate conozca la versión de la que parte; `rclone` también está en el chart de Helm (`backup.gdrive.image.tag` y `digest` en `infra/helm/pokedex/values.yaml`, campos separados por INFRA-005): Renovate agrupa ambos en un solo PR (`renovate/rclone`) y el gestor `custom.regex` cambia el `tag` y el `digest` del chart; `tests/security/dr_backup_security.test.ts` sigue fallando si el chart y el compose no coinciden.
+- **Imágenes de `docker-compose`:** el gestor `docker-compose` mantiene los tags y digests de `docker-compose.yaml` y `docker-compose.dev.yaml`. Todas llevan tag y digest (incluida `rclone/rclone:<tag>@sha256:…`, versión fijada en `docker-compose.yaml` e `infra/helm/pokedex/values.yaml`), para que Renovate conozca la versión de la que parte; `rclone` también está en el chart de Helm (`backup.gdrive.image.tag` y `digest` en `infra/helm/pokedex/values.yaml`, campos separados por INFRA-005): Renovate agrupa ambos en un solo PR (`renovate/rclone`) y el gestor `custom.regex` cambia el `tag` y el `digest` del chart; `tests/security/dr_backup_security.test.ts` sigue fallando si el chart y el compose no coinciden.
 - **Gitsign sin gestión de Renovate:** Gitsign se actualiza de forma manual y deliberada. No existe datasource de Renovate para binarios de Sigstore y ningún regex manager puede calcular el SHA-256 de un release asset (vive en el campo `digest` de la API de GitHub y en `checksums.txt`); un bump automático dejaría los digests obsoletos y el release fallaría en modo fail-closed. Procedimiento en [`release-tag.yaml`](../../.github/workflows/release-tag.yaml): cambiar `GITSIGN_VERSION`, ejecutar el workflow con el input `gitsign_refresh` y pegar el bloque `env:` impreso; la coherencia versión-digests se valida en runtime (SEC-001). Esta explicación no puede vivir en `renovate.json` como clave `//gitsign`: es una opción inválida y detenía a Renovate hospedado.
 - **Imágenes del chart con digest aparte:** `postgres`, `pgbouncer/pgbouncer`, `valkey/valkey` (sustituto BSD-3 de Redis), `redis` y `rclone/rclone` fijan el digest en `infra/helm/pokedex/values.yaml` en un campo separado del `tag` (INFRA-005) y el gestor `helm-values` solo ve el `tag`: un PR de Renovate cambiaría la etiqueta y dejaría el digest anterior, de modo que el despliegue seguiría con la imagen vieja. Por eso se excluyen de `helm-values` y las actualiza un gestor `custom.regex` de [`renovate.json`](../../renovate.json) que lee `tag` y `digest` de cada bloque (con los comentarios al final de línea de `rclone`) y cambia ambos en el mismo PR. Verificado con el motor de Renovate: extrae los cinco bloques del chart, propone `pgbouncer` 1.22.0 → 1.25.2 y `rclone` 1.68.2 → 1.75.1 con su digest nuevo, y el reemplazo sobre `values.yaml` deja el resto del archivo intacto. Compose y chart comparten rama de Renovate (`renovate/postgres-17-alpine`, `renovate/valkey-8-alpine`, `renovate/rclone`), así que sus digests viajan en un solo PR. El regex depende del formato de los bloques: `tests/contracts/delivery/renovate_config_contract.test.ts` (RENOVATE-004) falla si un bloque se reformatea, si se añade al chart una imagen con digest que el regex no cubre o si falta `custom.regex` en `enabledManagers` o en las reglas de `rclone`. RENOVATE-003 exige que esas imágenes queden excluidas de `helm-values`. `pokedex-api` y `pokedex-web` también se excluyen: son imágenes propias sin registro público y Renovate las reportaba como fallo de búsqueda.
 - **Bloqueo de major de PostgreSQL, Valkey y Redis:** `postgres`, `valkey/valkey` y `redis` se declaran en `docker-compose` y en el chart de Helm (`helm-values`, `infra/helm/pokedex/values.yaml`), y el bloqueo de sus major cubre todos los gestores que los ven (`docker-compose`, `helm-values`, `custom.regex` y `github-actions`): PostgreSQL 17 y Valkey 8 son contrato documentado y un major de PostgreSQL exige migrar el volumen de datos. Siguen permitidos los digests, parches y minor. `tests/contracts/delivery/renovate_config_contract.test.ts` (RENOVATE-001) impide que la regla se estreche.
@@ -216,8 +274,8 @@ El workflow [`ci.yaml`](../../.github/workflows/ci.yaml) incorpora el gate de re
 
 Conforme a las recomendaciones de OpenSSF y CIS Benchmarks para GitHub Actions:
 
-- **Top-Level Permissions:** Los 18 workflows declaran un bloque restrictivo inicial (`permissions: { contents: read }` o el mínimo estricto requerido).
-- **Job-Level Permissions:** Cada job individual dentro de los 18 workflows declara explícitamente sus propios permisos granulares, evitando que jobs de ejecución o compilación hereden permisos de escritura innecesarios.
+- **Top-Level Permissions:** Los 19 workflows declaran un bloque restrictivo inicial (`permissions: { contents: read }` o el mínimo estricto requerido).
+- **Job-Level Permissions:** Cada job individual dentro de los 19 workflows declara explícitamente sus propios permisos granulares, evitando que jobs de ejecución o compilación hereden permisos de escritura innecesarios.
 - **Auditoría de Sobre-Privilegios:** Se auditaron y eliminaron permisos no operativos (por ejemplo `issues: write` en escaneos DAST donde la emisión de issues está desactivada).
 - **Guardrail Automatizado de CI:** La suite de pruebas de gobernanza [`tests/contracts/governance/ci_workflow_governance.test.ts`](../../tests/contracts/governance/ci_workflow_governance.test.ts) valida automáticamente en cada PR que ningún workflow use `write-all` y que el 100% de los jobs declare sus permisos de forma explícita.
 
@@ -229,7 +287,7 @@ Conforme a las recomendaciones de OpenSSF y CIS Benchmarks para GitHub Actions:
 - **Vinculación Automática:** Al abrir el PR, el bot de Linear actualiza el estado a *In Review*. Al mergear a `main`, pasa a *Done*.
 - **Notificaciones ChatOps en Slack:**
   - La aplicación de Linear para Slack retransmite eventos de los tickets (`PEX-X`) directamente al canal de ingeniería del equipo.
-  - Los pipelines automatizados ([`renovate-linear-sync.yaml`](../../.github/workflows/renovate-linear-sync.yaml) vía reconciliación segura por `workflow_run` + `schedule`, y [`sonar-linear-sync.yaml`](../../.github/workflows/sonar-linear-sync.yaml)) reportan hallazgos creando tickets automáticos en Linear de forma idempotente, que a su vez generan alertas inmediatas en Slack.
+  - Los pipelines automatizados ([`renovate-linear-sync.yaml`](../../.github/workflows/renovate-linear-sync.yaml) vía reconciliación segura por `workflow_run` + `schedule`, [`sonar-linear-sync.yaml`](../../.github/workflows/sonar-linear-sync.yaml) y [`github-security-linear-sync.yaml`](../../.github/workflows/github-security-linear-sync.yaml)) reportan hallazgos creando tickets automáticos en Linear de forma idempotente, que a su vez generan alertas inmediatas en Slack.
   - Cuando los PRs son mergeados o cerrados, la sincronización bidireccional actualiza el ticket a `Done` o `Canceled` y publica el resultado en Slack sin requerir gestión manual.
 
 ---

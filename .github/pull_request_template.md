@@ -39,7 +39,7 @@
 - [ ] `infra` / `gitops` (Helm 4 / OpenTofu Proxmox Pre-prod LXC 800 / Cloud Blueprint Inactivo / K3s, Gateway API, Cilium L7, Kyverno / Vault CE & ESO / ArgoCD)
 - [ ] `scripts` (Automatización TypeScript: worktrees, CI impact, gobernanza PR/MCP, linters, retención, sync Linear/Sonar y DR)
 - [ ] `tests` (Suites unitarias, integración, contratos, seguridad, GitOps, E2E/a11y y rendimiento k6)
-- [ ] `.agents` (Skills, reglas transversales, hooks, evals y catálogo AAS)
+- [ ] `.agents` (Skills, reglas transversales, referencias, hooks y evals)
 - [ ] `.mcp` (Arquitectura, catálogo canónico, políticas y adaptadores MCP)
 - [ ] `docs` / `.github` / `Taskfile` (Documentación técnica, ADRs, Workflows CI/CD, Templates y orquestación `Taskfile.yaml`)
 

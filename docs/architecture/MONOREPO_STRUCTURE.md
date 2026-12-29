@@ -21,6 +21,8 @@ El monorepo está organizado siguiendo una separación estricta de responsabilid
 - **`apps/backend/`**: Servidor API RESTful Node.js + Express en TypeScript (`@pokedex/backend`), lógica de dominio, persistencia ACID PostgreSQL + Redis con scripts Lua, autenticación timing-safe HMAC SHA-256, middlewares de seguridad, métricas Prometheus e integración con Gemini 2.5 Flash.
 - **`apps/frontend/`**: Aplicación web cliente MPA (`@pokedex/frontend`) compuesta por catálogo público (`index.html`) y consola de administración backoffice (`backoffice.html`), servida mediante un contenedor Nginx Alpine no-root hardened con CSP, compresión gzip y reverse proxy inverso.
 - **`apps/mobile/`**: Cliente móvil multiplataforma (Android e iOS) en **Flutter / Dart** (`pokedex_mobile`) con arquitectura en capas MVVM que consume exclusivamente los endpoints públicos descritos en [`docs/api/openapi.yaml`](../api/openapi.yaml) ([ADR-032](../decisions/ADR-032-flutter-mobile-strategy-and-openapi-contract.md)).
+- **`packages/contracts/`**: Tipos y contratos compartidos (`@pokedex/contracts`) en TypeScript puro, sin dependencias de runtime ni Zod ([ADR-032](../decisions/ADR-032-flutter-mobile-strategy-and-openapi-contract.md)).
+- **`.agents/` y `.mcp/`**: Gobernanza operativa para agentes de IA (skills, reglas transversales, referencias y evals) y catálogo declarativo de servidores Model Context Protocol (MCP) bajo políticas Zero-Trust.
 - **`infra/`**: Infraestructura como Código (IaC), Chart oficial de **`helm/pokedex`**, políticas de control de admisión Kyverno (`k8s/`), aprovisionamiento con OpenTofu (`opentofu/`) y playbooks de Ansible (`ansible/`).
 - **`gitops/`**: Manifiestos declarativos de sincronización continua con ArgoCD (`apps/`) y sobrescrituras de configuración por entorno (`environments/`).
 - **`docs/`**: Centraliza toda la documentación técnica, diseños de arquitectura, seguridad, contratos de API y runbooks.
@@ -33,6 +35,8 @@ El monorepo está organizado siguiendo una separación estricta de responsabilid
 
 ```text
 pokedex/
+├── .agents/                      # Gobernanza de agentes de IA (skills, reglas, referencias, hooks y evals)
+├── .mcp/                         # Catálogo declarativo, políticas Zero-Trust y adaptadores MCP
 ├── .github/                      # Automatizaciones de CI/CD y gobernanza en GitHub
 │   ├── workflows/                # Pipelines de build, test, SAST, SBOM, Cosign y release
 │   ├── CODEOWNERS                # Propietario por defecto del repo (un único mantenedor)
@@ -44,6 +48,8 @@ pokedex/
 │   │   ├── Dockerfile            # Imagen de producción multi-stage no-root
 │   │   ├── server.ts             # Servidor Express, ensamblador de rutas y middlewares
 │   │   └── src/                  # Módulos de dominio y servicios backend TypeScript
+│   │       ├── config/           # Validación fail-closed de variables de entorno al arranque
+│   │       ├── db/               # Esquema y migraciones versionadas con Drizzle ORM
 │   │       ├── types.ts          # Interfaces nativas fuertemente tipadas
 │   │       ├── routes/           # Routers modulares de Express (ARCH-002)
 │   │       │   ├── pokemons.ts   # CRUD Pokémon con validación Zod y ETags
@@ -118,15 +124,25 @@ pokedex/
 │   └── environments/             # Sobrescrituras de valores por clúster (proxmox-preprod, cloud)
 ├── docs/                         # Portal de documentación técnica centralizada
 │   ├── README.md                 # Índice general de documentación
+│   ├── api/                      # Especificación formal REST (API_SPECIFICATION.md) y openapi.yaml
 │   ├── architecture/             # Diseños de arquitectura, seguridad, persistencia y escalabilidad
+│   ├── audits/                   # Evidencia histórica fechada (nunca SSOT actual)
 │   ├── best-practices/           # Guías de Dockerfiles seguros y estándares de ingeniería
-│   ├── api/                      # Especificación formal de contratos REST
+│   ├── decisions/                # Registros de Decisión Arquitectónica (ADRs)
+│   ├── devops/                   # Guías de workflows CI/CD, branching y stack tecnológico
+│   ├── operations/               # Procedimientos operativos, DR, retención y referencia Taskfile
+│   ├── runbooks/                 # Manuales operativos de Helm, Proxmox, DR, HPA y pruebas de estrés
 │   ├── security/                 # Runbooks de respuesta ante incidentes y auditoría DevSecOps
-│   └── runbooks/                 # Manuales operativos de Helm, Proxmox, DR, HPA y pruebas de estrés
+│   └── testing/                  # Inventario y superficie de pruebas (test-surface)
 ├── tests/                        # Suite de pruebas automatizadas
 │   ├── unit/                     # Pruebas unitarias de modelos y validaciones
+│   ├── integration/              # Pruebas de integración de API, base de datos y servicios
+│   ├── frontend/                 # Pruebas unitarias y de paridad HTML del frontend
 │   ├── security/                 # Pentests lógicos, evasión de auth y validación fail-closed
 │   ├── contracts/                # Contratos de repositorio: ADR, gobernanza documental, entrega y observabilidad
+│   ├── gitops/                   # Contratos de manifiestos y promoción GitOps
+│   ├── e2e/                      # Pruebas end-to-end y accesibilidad WCAG con Playwright + Axe-core
+│   ├── performance/              # Pruebas de carga y estrés con k6
 │   └── fuzz/                     # Fuzzing de endpoints con payloads malformados
 └── scripts/                      # Utilidades de DX, auditoría y pruebas de estrés concurrentes
 ```
@@ -200,7 +216,7 @@ El repositorio mantiene **0 archivos `.yml` heredados** (`LEGACY_YML_ALLOWLIST` 
 | 0 | Gobernanza (gate, tests, contrato de impacto) | Completada (PR #352) | Nulo |
 | 1 | `infra/ansible/**`, `infra/monitoring/alerts.yaml`, `docker-compose*.yaml` | Completada (PR #354) | Globs y flags `-f` explícitos en `Taskfile` |
 | 2 | `Taskfile.yaml` | Completada (PR #355) | Numerosas referencias documentales |
-| 3 | `.github/workflows/**` (16 workflows) | Completada | Rutas `uses:`, `subject` de Kyverno, required status checks y badge |
+| 3 | `.github/workflows/**` (16 workflows al momento de la migración) | Completada | Rutas `uses:`, `subject` de Kyverno, required status checks y badge |
 
 ### Excepción permanente restante
 
