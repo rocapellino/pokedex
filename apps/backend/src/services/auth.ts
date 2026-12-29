@@ -82,8 +82,7 @@ function isLocallyRevoked(jti: string): boolean {
 }
 
 export type RevokeSessionResult =
-  | { success: true }
-  | { success: false; reason: 'invalid_format' | 'invalid_signature' | 'service_unavailable' };
+  { success: true } | { success: false; reason: 'invalid_format' | 'invalid_signature' | 'service_unavailable' };
 
 /**
  * Valida criptográficamente la firma HMAC y estructura de un token de sesión sin I/O.
