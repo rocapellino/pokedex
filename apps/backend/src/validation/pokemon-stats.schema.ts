@@ -6,31 +6,6 @@ import { SCRIPT_PATTERN } from './network-security.js';
 // ==============================================================================
 
 /**
- * Validador Zod para enteros estrictos (números o strings de solo dígitos).
- * Rechaza cadenas como '100abc', floats '55.5', NaN o Infinity.
- */
-export const strictInteger = (fieldName: string, min = 0, max = 1000) =>
-  z.preprocess(
-    (val) => {
-      if (typeof val === 'number') {
-        return Number.isInteger(val) ? val : null;
-      }
-      if (typeof val === 'string') {
-        const trimmed = val.trim();
-        if (!/^-?\d+$/.test(trimmed)) return null;
-        const parsed = Number(trimmed);
-        return Number.isSafeInteger(parsed) ? parsed : null;
-      }
-      return null;
-    },
-    z
-      .number()
-      .int()
-      .min(min, { message: `El stat '${fieldName}' debe ser un entero entre ${min} y ${max.toLocaleString('es-ES')}` })
-      .max(max, { message: `El stat '${fieldName}' debe ser un entero entre ${min} y ${max.toLocaleString('es-ES')}` }),
-  );
-
-/**
  * Validador Zod para números finitos estrictos (peso, altura).
  */
 export const strictFiniteNumber = (min: number, max: number, errorMsg: string) =>

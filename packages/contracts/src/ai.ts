@@ -13,7 +13,6 @@ export interface AIMockupResponse {
 export type CircuitState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
 
 export interface AICircuitBreakerConfig {
-  failureThreshold?: number;
-  recoveryTimeMs?: number;
-  timeoutMs?: number;
+  failureThreshold: number;
+  cooldownMs: number;
 }
