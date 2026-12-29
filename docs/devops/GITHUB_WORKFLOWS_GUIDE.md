@@ -153,7 +153,7 @@ flowchart TD
 
 - **Archivo:** [`security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml)
 - **Triggers:** Invocado por `change-impact.yaml` (`workflow_call`), `schedule` semanal y `workflow_dispatch`.
-- **Pasos:** Análisis estático con GitHub CodeQL y Semgrep para detección avanzada de fallas en código fuente e IaC.
+- **Pasos:** Ejecuta `njsscan`, `Hadolint` y `Trivy IaC` subiendo reportes SARIF con `github/codeql-action/upload-sarif` (sin `codeql-action/analyze`); Semgrep corre en `ci.yaml`. Además, el repositorio ejecuta **GitHub CodeQL Default Setup** (`Analyze (javascript-typescript)` y `Analyze (actions)`) administrado desde GitHub Security sin archivo de workflow dedicado.
 
 ### 3.7. 🔐 `security-gitleaks.yaml` (Required Secret Scanning Independiente)
 
@@ -164,7 +164,7 @@ flowchart TD
 ### 3.8. 🛡️ `security-trivy.yaml` (Escaneo Programado de Vulnerabilidades)
 
 - **Archivo:** [`security-trivy.yaml`](../../.github/workflows/security-trivy.yaml)
-- **Triggers:** Escaneo programado periódico de CVEs sobre filesystem y dependencias.
+- **Triggers:** Escaneo programado periódico de CVEs sobre filesystem, dependencias e imágenes base de infraestructura (sube reportes SARIF a GitHub Code Scanning).
 
 ### 3.9. 🏷️ `release-tag.yaml` (Versionado Semántico Automático y Promoción GitOps)
 

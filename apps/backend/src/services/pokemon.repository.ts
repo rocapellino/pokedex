@@ -207,7 +207,7 @@ export async function savePokemon(pokemon: Pokemon): Promise<void> {
 
   // 1. Guardar primero en PostgreSQL vía Drizzle ORM (Source of Truth)
   if (isPgConnectedStatus() && drizzleDb) {
-    await drizzleDb
+    const rows = await drizzleDb
       .insert(pokedexEntries)
       .values({
         id: pokemon.id,
@@ -224,9 +224,10 @@ export async function savePokemon(pokemon: Pokemon): Promise<void> {
           data: pokemon,
           updatedAt: sql`CURRENT_TIMESTAMP`,
         },
-      });
+      })
+      .returning({ inserted: sql<boolean>`(xmax = 0)` });
 
-    if (!memoryMap.has(pokemon.id)) {
+    if (rows[0]?.inserted === true) {
       incrementPgCount();
     }
   }

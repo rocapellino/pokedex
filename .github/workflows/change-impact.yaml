@@ -71,8 +71,12 @@ jobs:
       - name: 4. Ejecutar Change Impact Analysis y Generar impact.json
         id: impact
         run: |
+          BASE_REF="${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"
+          if [ "$BASE_REF" = "0000000000000000000000000000000000000000" ]; then
+            BASE_REF="origin/main"
+          fi
           npx tsx scripts/detect-change-impact.ts \
-            --base "${{ github.event.pull_request.base.sha || 'origin/main' }}" \
+            --base "$BASE_REF" \
             --github-output \
             --format json > impact.json
           echo "=== RESUMEN DE IMPACTO (impact.json) ==="

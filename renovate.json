@@ -23,6 +23,7 @@
     "helm-values",
     "helmv3",
     "npm",
+    "pub",
     "terraform",
     "custom.regex"
   ],

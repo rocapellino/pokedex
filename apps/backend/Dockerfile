@@ -28,8 +28,8 @@ RUN npm ci --workspace=@pokedex/backend --ignore-scripts
 COPY apps/backend/server.ts ./apps/backend/
 COPY apps/backend/src/ ./apps/backend/src/
 
-# Verificación de tipos y build de producción
-RUN npm run lint --workspace=@pokedex/backend && npm run build --workspace=@pokedex/backend
+# Verificación de tipos y build de producción (excluye sourcemaps de la imagen runner, AUD-APP-IMG-001)
+RUN npm run lint --workspace=@pokedex/backend && npm run build --workspace=@pokedex/backend && rm -f /app/apps/backend/dist/*.map
 
 # ------------------------------------------------------------------------------
 # Etapa 2: Runner (Entorno de Producción Seguro y Minimalista)

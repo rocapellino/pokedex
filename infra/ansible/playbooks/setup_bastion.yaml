@@ -50,12 +50,17 @@
     - name: Añadir clave GPG oficial de HashiCorp (Vault)
       ansible.builtin.get_url:
         url: https://apt.releases.hashicorp.com/gpg
-        dest: /etc/apt/trusted.gpg.d/hashicorp.asc
-        mode: '0644'
+        dest: /usr/share/keyrings/hashicorp-archive-keyring.asc
+        mode: '0640'
+
+    - name: Convertir clave GPG de HashiCorp a formato binario
+      ansible.builtin.command:
+        cmd: gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg /usr/share/keyrings/hashicorp-archive-keyring.asc
+        creates: /usr/share/keyrings/hashicorp-archive-keyring.gpg
 
     - name: Añadir repositorio oficial de HashiCorp
       ansible.builtin.apt_repository:
-        repo: "deb [arch=amd64] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
+        repo: "deb [arch=amd64 signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
         state: present
         filename: hashicorp
 

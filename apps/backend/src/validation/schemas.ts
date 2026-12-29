@@ -18,14 +18,12 @@ import {
   CaracteristicasSchema,
   StatsSchema,
   strictFiniteNumber,
-  strictInteger,
 } from './pokemon-stats.schema.js';
 
 export {
   SCRIPT_PATTERN,
   isPrivateOrRestrictedIp,
   validateImageUrl,
-  strictInteger,
   strictFiniteNumber,
   ALLOWED_STATS_KEYS,
   StatsSchema,

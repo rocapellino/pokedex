@@ -86,11 +86,11 @@ export async function executeDelete(): Promise<void> {
 }
 
 export async function invalidateCache(): Promise<void> {
-  showToast('⚡ Invalidando y sincronizando caché de Redis...');
+  showToast('🔄 Recargando catálogo desde la API...');
   try {
     await loadAdminData();
-    showToast('🎉 Caché sincronizada correctamente.');
+    showToast('✅ Catálogo recargado correctamente.');
   } catch (err) {
-    showToast(`Error al sincronizar: ${errorMessage(err)}`, true);
+    showToast(`Error al recargar catálogo: ${errorMessage(err)}`, true);
   }
 }
