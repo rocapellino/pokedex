@@ -1,13 +1,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findRepoRoot, loadCatalog, parseCatalogYaml, resolveDefaultVersionReq } from './catalog.ts';
-import { buildContainerCommand } from './container.ts';
-import { defaultSystemDeps, detectContainerRuntime, detectLocalTool, executeTool } from './runner.ts';
-import { parseSemver, satisfiesVersion } from './semver.ts';
+import { buildContainerCommand, normalizeImageRepository, parseImageReference, pruneObsoleteImages } from './container.ts';
+import { defaultSystemDeps, detectContainerRuntime, detectLocalTool, executeTool, pruneCatalogImages } from './runner.ts';
+import { compareSemver, parseSemver, satisfiesVersion } from './semver.ts';
 
 export type {
   ExecutionOptions,
   ExecutionStatus,
+  ImagePruneResult,
   MountMode,
   SystemDependencies,
   ToolCatalog,
@@ -19,14 +20,19 @@ export type {
 } from './types.ts';
 export {
   buildContainerCommand,
+  compareSemver,
   defaultSystemDeps,
   detectContainerRuntime,
   detectLocalTool,
   executeTool,
   findRepoRoot,
   loadCatalog,
+  normalizeImageRepository,
   parseCatalogYaml,
+  parseImageReference,
   parseSemver,
+  pruneCatalogImages,
+  pruneObsoleteImages,
   resolveDefaultVersionReq,
   satisfiesVersion,
 };
@@ -44,12 +50,14 @@ export function runCli(args = process.argv.slice(2)): void {
 Uso de repo-tool-exec:
   tool-exec.ts run <tool> [args...] [--version-req <v>] [--json]
   tool-exec.ts check <tool> [--version-req <v>] [--json]
+  tool-exec.ts prune [tool] [--dry-run] [--json]
   tool-exec.ts catalog [--json]
 
 Ejemplos:
   tool-exec.ts run actionlint .
   tool-exec.ts run shellcheck scripts/dr_verify_restore.sh
   tool-exec.ts check actionlint --version-req ">=1.7.7"
+  tool-exec.ts prune --dry-run
   tool-exec.ts catalog
 `);
     return;
@@ -180,12 +188,52 @@ Ejemplos:
     } else {
       if (result.stdout) process.stdout.write(result.stdout);
       if (result.stderr) process.stderr.write(result.stderr);
+      const prunedSuffix = result.execution.pruned_images?.length
+        ? ` | Pruned: ${result.execution.pruned_images.length}`
+        : '';
       process.stderr.write(
-        `\n[repo-tool-exec] ${result.status} | Mode: ${result.execution.mode} | Exit Code: ${result.exit_code}\n`,
+        `\n[repo-tool-exec] ${result.status} | Mode: ${result.execution.mode} | Exit Code: ${result.exit_code}${prunedSuffix}\n`,
       );
     }
 
     process.exitCode = result.exit_code;
+    return;
+  }
+
+  if (subCommand === 'prune') {
+    const dryRun = filteredArgs.includes('--dry-run');
+    const rest = filteredArgs.slice(1).filter((a) => a !== '--dry-run');
+    const toolName = rest[0];
+
+    const catalog = loadCatalog(repoRoot);
+    if (toolName && !catalog.tools[toolName]) {
+      console.error(`Herramienta '${toolName}' no encontrada en el catálogo.`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const report = pruneCatalogImages({ toolKey: toolName, repoRoot, dryRun });
+    if (jsonOutput) {
+      console.log(JSON.stringify({ dry_run: dryRun, ...report }, null, 2));
+    } else if (!report.runtime) {
+      console.log('Ningún runtime de contenedor operativo (docker, podman, nerdctl).');
+    } else {
+      const actionLabel = dryRun ? 'Se eliminarían' : 'Eliminadas';
+      console.log(`Depuración de imágenes obsoletas (${report.runtime}${dryRun ? ', dry-run' : ''}):`);
+      let totalRemoved = 0;
+      let totalKept = 0;
+      let totalSkipped = 0;
+      for (const item of report.results) {
+        totalRemoved += item.removed.length;
+        totalKept += item.kept.length;
+        totalSkipped += item.skipped.length;
+        if (item.removed.length === 0 && item.skipped.length === 0) continue;
+        console.log(`  - ${item.repository} (objetivo: ${item.target_image})`);
+        for (const img of item.removed) console.log(`      ${actionLabel}: ${img}`);
+        for (const sk of item.skipped) console.log(`      Omitida: ${sk.image} (${sk.reason})`);
+      }
+      console.log(`Resumen: ${actionLabel.toLowerCase()} ${totalRemoved}, conservadas ${totalKept}, omitidas ${totalSkipped}.`);
+    }
     return;
   }
 

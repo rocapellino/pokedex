@@ -37,6 +37,15 @@ export interface ToolCatalog {
   tools: Record<string, ToolCatalogEntry>;
 }
 
+export interface ImagePruneResult {
+  repository: string;
+  target_image: string;
+  inspected: number;
+  removed: string[];
+  kept: string[];
+  skipped: Array<{ image: string; reason: string }>;
+}
+
 export type ExecutionStatus = 'PASS' | 'FAIL' | 'UNAVAILABLE' | 'CI_REQUIRED' | 'NOT_CONFIGURED' | 'NOT_APPLICABLE';
 
 export interface ToolExecutionResult {
@@ -54,6 +63,7 @@ export interface ToolExecutionResult {
     workflow?: string;
     job?: string;
     runner?: string;
+    pruned_images?: string[];
   };
   version: {
     requested?: string;
@@ -68,6 +78,7 @@ export interface ExecutionOptions {
   preferContainer?: boolean;
   captureOutput?: boolean;
   timeoutMs?: number;
+  pruneObsoleteImages?: boolean;
 }
 
 export interface SystemDependencies {
