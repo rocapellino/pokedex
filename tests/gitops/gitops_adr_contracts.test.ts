@@ -75,8 +75,16 @@ test('🛡️ Orquestación GitOps Avanzada: ADR-003 formaliza Sync Waves, Hooks
     'No debe contener health check residual de SealedSecret',
   );
   assert.ok(
+    healthKeys.includes('resource.customizations.health.policies.kyverno.io_ValidatingPolicy'),
+    'Debe definir health check para ValidatingPolicy (Kyverno v1.20+)',
+  );
+  assert.ok(
+    healthKeys.includes('resource.customizations.health.policies.kyverno.io_ImageValidatingPolicy'),
+    'Debe definir health check para ImageValidatingPolicy (Kyverno v1.20+)',
+  );
+  assert.ok(
     healthKeys.includes('resource.customizations.health.kyverno.io_ClusterPolicy'),
-    'Debe definir health check para ClusterPolicy',
+    'Debe definir health check para ClusterPolicy (compatibilidad transitoria)',
   );
 
   // 3.1 GITOPS-001: el manifiesto debe extender `argocd-cm`, NO un ConfigMap homónimo.

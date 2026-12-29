@@ -8,49 +8,26 @@ resources:
   - resources.yaml
 results:
   - policy: pod-security-standards
-    rule: disallow-privilege-escalation
     kind: Pod
     resources:
       - pss-pod-valid
     result: pass
   - policy: pod-security-standards
-    rule: require-readonly-rootfs
-    kind: Pod
-    resources:
-      - pss-pod-valid
-    result: pass
-  - policy: pod-security-standards
-    rule: require-drop-all-capabilities
-    kind: Pod
-    resources:
-      - pss-pod-valid
-    result: pass
-  - policy: pod-security-standards
-    rule: disallow-privilege-escalation
     kind: Pod
     resources:
       - pss-pod-invalid-escalation
     result: fail
   - policy: pod-security-standards
-    rule: disallow-privileged-containers
     kind: Pod
     resources:
       - pss-pod-invalid-privileged
     result: fail
   - policy: pod-security-standards
-    rule: require-run-as-non-root
-    kind: Pod
-    resources:
-      - pss-pod-valid
-    result: pass
-  - policy: pod-security-standards
-    rule: require-run-as-non-root
     kind: Pod
     resources:
       - pss-pod-missing-run-as-non-root
     result: fail
   - policy: pod-security-standards
-    rule: disallow-privilege-escalation
     kind: Pod
     resources:
       - pss-pod-invalid-init-container

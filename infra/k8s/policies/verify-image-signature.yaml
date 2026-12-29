@@ -1,13 +1,13 @@
 # ==============================================================================
-# Kyverno ClusterPolicy: Verificación de Firma Cosign en Modo Audit (Org Registry)
+# Kyverno ImageValidatingPolicy: Verificación de Firma Cosign en Modo Audit (Org Registry)
 # Propósito: Política de observabilidad y gobernanza amplia (Audit) para todas las
 # imágenes del registro de la organización (ghcr.io/rocapellino/*). Registra
 # violaciones sin bloquear workloads auxiliares o de terceros en transición.
 # Para la aplicación Pokédex, la política autoritativa bloqueante es
-# infra/k8s/kyverno-cosign-policy.yaml (validationFailureAction: Enforce).
+# infra/k8s/kyverno-cosign-policy.yaml (validationActions: [Deny]).
 # ==============================================================================
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
 metadata:
   name: verify-image-signature
   annotations:
@@ -20,20 +20,25 @@ metadata:
       (GHCR) contengan firmas criptográficas válidas emitidas por Sigstore / Cosign mediante
       GitHub Actions OIDC.
 spec:
-  validationFailureAction: Audit
-  webhookTimeoutSeconds: 30
-  rules:
-    - name: verify-image-signature
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-      verifyImages:
-        - imageReferences:
-            - "ghcr.io/rocapellino/*"
-          attestors:
-            - entries:
-                - keyless:
-                    issuer: "https://token.actions.githubusercontent.com"
-                    subject: "https://github.com/rocapellino/pokedex/.github/workflows/ci.yaml@refs/heads/main"
+  validationActions:
+    - Audit
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "ghcr.io/rocapellino/*"
+  attestors:
+    - name: githubActionsOidc
+      cosign:
+        keyless:
+          issuer: "https://token.actions.githubusercontent.com"
+          subject: "https://github.com/rocapellino/pokedex/.github/workflows/ci.yaml@refs/heads/main"
+  validations:
+    - message: "Las imágenes de ghcr.io/rocapellino/* deben estar firmadas con Cosign keyless mediante GitHub Actions OIDC."
+      expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.githubActionsOidc])).all(e, e > 0)

@@ -69,6 +69,48 @@ data:
     hs.message = "Esperando sincronización de ExternalSecret con el proveedor remoto"
     return hs
 
+  # Kyverno v1.20+ (policies.kyverno.io/v1): políticas CEL nativas.
+  resource.customizations.health.policies.kyverno.io_ValidatingPolicy: |
+    hs = {}
+    if obj.status ~= nil and obj.status.conditions ~= nil then
+      for i, condition in ipairs(obj.status.conditions) do
+        if condition.type == "Ready" and condition.status == "True" then
+          hs.status = "Healthy"
+          hs.message = condition.message or "ValidatingPolicy activa y validando reglas CEL"
+          return hs
+        end
+        if condition.type == "Ready" and condition.status == "False" then
+          hs.status = "Degraded"
+          hs.message = condition.message or "ValidatingPolicy no lista en el controlador Kyverno"
+          return hs
+        end
+      end
+    end
+    hs.status = "Progressing"
+    hs.message = "ValidatingPolicy inicializándose en el controlador Kyverno"
+    return hs
+
+  resource.customizations.health.policies.kyverno.io_ImageValidatingPolicy: |
+    hs = {}
+    if obj.status ~= nil and obj.status.conditions ~= nil then
+      for i, condition in ipairs(obj.status.conditions) do
+        if condition.type == "Ready" and condition.status == "True" then
+          hs.status = "Healthy"
+          hs.message = condition.message or "ImageValidatingPolicy activa y verificando firmas"
+          return hs
+        end
+        if condition.type == "Ready" and condition.status == "False" then
+          hs.status = "Degraded"
+          hs.message = condition.message or "ImageValidatingPolicy no lista en el controlador Kyverno"
+          return hs
+        end
+      end
+    end
+    hs.status = "Progressing"
+    hs.message = "ImageValidatingPolicy inicializándose en el controlador Kyverno"
+    return hs
+
+  # Compatibilidad transitoria para recursos legacy kyverno.io/v1 ClusterPolicy en clústeres < v1.20.
   resource.customizations.health.kyverno.io_ClusterPolicy: |
     hs = {}
     if obj.status ~= nil then
