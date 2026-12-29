@@ -17,10 +17,19 @@ export interface ToolContainerConfig {
   user?: string;
 }
 
+export interface ToolCiFallbackConfig {
+  workflow: string;
+  job?: string;
+  runner?: string;
+  reason: string;
+}
+
 export interface ToolCatalogEntry {
   description?: string;
+  tool_versions_key?: string;
   local?: ToolLocalConfig;
   container?: ToolContainerConfig;
+  ci_fallback?: ToolCiFallbackConfig;
 }
 
 export interface ToolCatalog {
@@ -28,7 +37,7 @@ export interface ToolCatalog {
   tools: Record<string, ToolCatalogEntry>;
 }
 
-export type ExecutionStatus = 'PASS' | 'FAIL' | 'UNAVAILABLE' | 'NOT_CONFIGURED' | 'NOT_APPLICABLE';
+export type ExecutionStatus = 'PASS' | 'FAIL' | 'UNAVAILABLE' | 'CI_REQUIRED' | 'NOT_CONFIGURED' | 'NOT_APPLICABLE';
 
 export interface ToolExecutionResult {
   tool: string;
@@ -38,10 +47,13 @@ export interface ToolExecutionResult {
   stdout: string;
   stderr: string;
   execution: {
-    mode: 'local' | 'container' | 'none';
+    mode: 'local' | 'container' | 'ci' | 'none';
     runtime?: 'host' | 'docker' | 'podman' | 'nerdctl';
     image?: string;
     executable?: string;
+    workflow?: string;
+    job?: string;
+    runner?: string;
   };
   version: {
     requested?: string;

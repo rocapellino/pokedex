@@ -19,14 +19,17 @@ La skill desacopla la intención funcional (*"necesito ejecutar la herramienta X
 requested command
        │
        ▼
-detect executable
+resolve minimum version (CLI --version-req > .tool-versions > tool-catalog tag)
+       │
+       ▼
+detect executable locally
        │
        ├── available locally
        │       │
        │       ▼
-       │   validate version
+       │   validate version (>= repo requirement)
        │       │
-       │       ├── satisfies requirement ──► execute locally
+       │       ├── satisfies requirement ──► execute locally (mode: local)
        │       │
        │       └── incompatible version ──► fallback to container
        │
@@ -37,18 +40,22 @@ detect executable
                │
           ┌────┴────┐
           │         │
-       defined   undefined
-          │         │
-          ▼         ▼
-      detect runtime ──► unavailable runtime ──► UNAVAILABLE
-          │
-      available runtime (docker / podman / nerdctl)
-          │
+       defined   undefined ──► ci_fallback defined?
+          │                        ├── yes ──► CI_REQUIRED (exit 2, mode: ci)
+          │                        └── no  ──► UNAVAILABLE
           ▼
-      execute container (--rm, :ro, least privilege)
+      detect runtime (docker / podman / nerdctl)
           │
-          ▼
-      propagate exit code & return structured evidence
+     ┌────┴────┐
+     │         │
+ available  unavailable ──► ci_fallback defined?
+     │                          ├── yes ──► CI_REQUIRED (exit 2, mode: ci)
+     │                          └── no  ──► UNAVAILABLE
+     ▼
+ execute container (--rm, :ro, --network none, least privilege)
+     │
+     ▼
+ propagate exit code & return structured evidence
 ```
 
 ---
@@ -56,7 +63,8 @@ detect executable
 ## Alcance y Responsabilidades
 
 - **Detección Dinámica de Ejecutables Locales:** Inspección del PATH del host (`where.exe` en Windows, `which` en Linux/macOS).
-- **Validación Semver de Versiones:** Si la skill consumidora requiere una versión mínima o rango (ej. `>=1.7.7`), se extrae la versión del binario local y se valida antes de decidir si se ejecuta localmente o si se aplica fallback al contenedor.
+- **Validación Semver de Versiones por Defecto:** Si no se especifica `--version-req`, `repo-tool-exec` deriva automáticamente el piso mínimo (`>= <versión>`) desde `.tool-versions` (`tool_versions_key || toolKey`) o desde el tag semver de `container.image` en [`tool-catalog.yaml`](references/tool-catalog.yaml). Un binario local con versión inferior activa automáticamente el fallback a contenedor.
+- **Fallback de 3 Niveles (`local → container → GitHub Actions`):** Las herramientas no contenedorizables (ej. `ios-build` en `macos-latest`) o sin runtime de contenedor operativo declaran `ci_fallback` (`workflow`, `job`, `runner`, `reason`) y devuelven `CI_REQUIRED` con `exit_code: 2`.
 - **Detección Agnóstica de Runtime de Contenedores:** Detección en orden de prioridad: `docker`, `podman`, `nerdctl`. Si el comando existe, se verifica que el daemon esté activo y responda (`info` o `version`).
 - **Catálogo Declarativo Versionado:** Las definiciones de imágenes, argumentos por defecto, variables de entorno y modos de montaje residen en [`references/tool-catalog.yaml`](references/tool-catalog.yaml). Prohibido el uso de la etiqueta `latest`. Se privilegian digests SHA256 inmutables.
 - **Seguridad y Minimización de Privilegios:**
@@ -109,7 +117,8 @@ version:
 
 - `PASS`: La herramienta se ejecutó y retornó exit code 0.
 - `FAIL`: La herramienta se ejecutó y reportó errores (exit code != 0).
-- `UNAVAILABLE`: Ni la herramienta local ni un runtime de contenedor autorizado están disponibles para ejecutarla.
+- `CI_REQUIRED`: La herramienta no puede ejecutarse ni localmente ni en contenedor y se delega a un workflow/job declarado en `ci_fallback` (exit code 2; nunca equivale a `PASS`).
+- `UNAVAILABLE`: Ni la herramienta local ni un runtime de contenedor autorizado están disponibles y tampoco existe `ci_fallback` aplicable.
 - `NOT_CONFIGURED`: La herramienta solicitada no está registrada en el catálogo declarativo.
 - `NOT_APPLICABLE`: La herramienta no aplica al contexto o diff actual.
 

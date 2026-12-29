@@ -77,7 +77,7 @@ tasks:
   secrets:scan:
     desc: "Escanea el repositorio en busca de secretos expuestos con Gitleaks"
     cmds:
-      - gitleaks detect --verbose --no-git
+      - npm run tool:exec -- run gitleaks detect --verbose --no-git
 
   secrets:audit-rotation:
     desc: "Audita la configuración de rotación de credenciales, refreshInterval y Stakater Reloader (ADR-005)"

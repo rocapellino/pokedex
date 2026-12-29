@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as yaml from 'js-yaml';
 import { ROOT_DIR } from '../../helpers/repo.js';
+import { readTaskfiles, taskCommands } from '../../helpers/taskfile.js';
+import { parseCatalogYaml } from '../../../.agents/skills/repo-tool-exec/scripts/catalog.ts';
 
 test('🛡️ CI SAST Security: ci.yaml ejecuta Semgrep sobre scripts privilegiados (sin --exclude scripts)', () => {
   const ciPath = path.join(ROOT_DIR, '.github/workflows/ci.yaml');
@@ -219,6 +222,47 @@ test('🔒 Supply Chain (AUD-MOD-TOOLS-001): todas las imágenes de tool-catalog
       image,
       /^[^\s:@]+:[^\s@]+@sha256:[a-f0-9]{64}$/,
       `AUD-MOD-TOOLS-001: cada imagen del catálogo debe fijar tag explícito y digest @sha256 de 64 hex (${image})`,
+    );
+  }
+});
+
+test('☁️ CI Fallback Parity: todo ci_fallback en tool-catalog.yaml apunta a un workflow y job existentes', () => {
+  const rawCatalog = fs.readFileSync(
+    path.join(ROOT_DIR, '.agents/skills/repo-tool-exec/references/tool-catalog.yaml'),
+    'utf-8',
+  );
+  const catalog = parseCatalogYaml(rawCatalog);
+  const entriesWithCi = Object.entries(catalog.tools).filter(([, entry]) => entry.ci_fallback);
+  assert.ok(entriesWithCi.length >= 10, 'Se esperaban al menos 10 herramientas con ci_fallback en tool-catalog.yaml');
+
+  for (const [toolKey, entry] of entriesWithCi) {
+    const fb = entry.ci_fallback!;
+    const wfPath = path.join(ROOT_DIR, fb.workflow);
+    assert.ok(fs.existsSync(wfPath), `tool-catalog.yaml (${toolKey}): workflow inexistente ${fb.workflow}`);
+    if (fb.job) {
+      const wf = yaml.load(fs.readFileSync(wfPath, 'utf-8')) as { jobs?: Record<string, unknown> };
+      assert.ok(
+        wf.jobs && Object.hasOwn(wf.jobs, fb.job),
+        `tool-catalog.yaml (${toolKey}): job '${fb.job}' no existe en ${fb.workflow}`,
+      );
+    }
+  }
+});
+
+test('🛠️ Taskfile Delegation: lint:config, lint:kube, lint:checkov y secrets:scan delegan en npm run tool:exec', () => {
+  const { tasks } = readTaskfiles(ROOT_DIR);
+  const expected: Record<string, string> = {
+    'lint:config': 'actionlint',
+    'lint:kube': 'kube-linter',
+    'lint:checkov': 'checkov',
+    'secrets:scan': 'gitleaks',
+  };
+
+  for (const [taskName, toolKey] of Object.entries(expected)) {
+    const cmds = taskCommands(tasks[taskName] ?? {});
+    assert.ok(
+      cmds.some((cmd) => cmd.includes(`npm run tool:exec -- run ${toolKey}`)),
+      `La tarea '${taskName}' debe delegar en 'npm run tool:exec -- run ${toolKey}' en lugar de duplicar imágenes`,
     );
   }
 });
