@@ -30,7 +30,8 @@ runs:
         FLUTTER_VERSION: ${{ inputs.flutter-version }}
         FLUTTER_COMMIT: ${{ inputs.flutter-commit }}
         FLUTTER_DIR: ${{ runner.tool_cache }}/flutter-sdk
-      run: |
+      # Solo se añaden al GITHUB_PATH rutas controladas por el runner tras verificar el commit SHA exacto del SDK.
+      run: | # zizmor: ignore[github-env]
         set -euo pipefail
         if [ ! -x "${FLUTTER_DIR}/bin/flutter" ]; then
           rm -rf "${FLUTTER_DIR}"
