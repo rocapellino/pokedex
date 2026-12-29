@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      security-events: write
+      actions: read
 
     steps:
       - name: 1. Descargar Código Fuente
@@ -34,9 +36,17 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'table'
+          format: 'sarif'
+          output: 'trivy-fs.sarif'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
+
+      - name: 3. Subir reporte SARIF de Trivy FS a GitHub Code Scanning
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: 'trivy-fs.sarif'
+          category: 'trivy-repo-fs'
 
   infra-images-scan:
     name: ☸️ Weekly Infrastructure Base Images Scan
@@ -45,6 +55,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      security-events: write
+      actions: read
     strategy:
       # Cada imagen se escanea siempre: con el `fail-fast` por defecto, el fallo de una
       # cancelaba el resto y esa semana quedaban sin escanear (5-oct-2026: redis falló y
@@ -74,10 +86,18 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (master pinned)
         with:
           image-ref: ${{ matrix.image }}
-          format: 'table'
+          format: 'sarif'
+          output: 'trivy-infra.sarif'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
           # Mismo criterio que el escaneo de imágenes de la aplicación (ci.yaml): solo cuentan
           # las vulnerabilidades con corrección disponible, que son las accionables. Sin esto
           # el job reportaba cientos de hallazgos sin parche (97 en postgres-bookworm).
           ignore-unfixed: true
+
+      - name: Subir reporte SARIF de imagen base a GitHub Code Scanning
+        if: always() && hashFiles('trivy-infra.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: 'trivy-infra.sarif'
+          category: 'trivy-infra-${{ strategy.job-index }}'

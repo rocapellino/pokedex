@@ -1,0 +1,46 @@
+name: "Setup Flutter SDK"
+description: "Restaura caché e instala Flutter SDK verificando commit SHA exacto (supply chain hardening)."
+
+inputs:
+  flutter-version:
+    description: "Versión/tag exacto de Flutter SDK a instalar."
+    required: false
+    default: "3.47.9"
+  flutter-commit:
+    description: "Commit SHA-1 exacto esperado para el tag de Flutter SDK."
+    required: false
+    default: "c197ca5199e9ee5661e865596c9c07294dfab51c"
+
+runs:
+  using: "composite"
+  steps:
+    - name: 1. Restaurar Caché de Flutter SDK y Pub Cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.tool_cache }}/flutter-sdk
+          ~/.pub-cache
+        key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ inputs.flutter-version }}-${{ hashFiles('apps/mobile/pubspec.lock') }}
+        restore-keys: |
+          flutter-${{ runner.os }}-${{ runner.arch }}-${{ inputs.flutter-version }}-
+
+    - name: 2. Instalar Flutter SDK y Configurar PATH
+      shell: bash
+      env:
+        FLUTTER_VERSION: ${{ inputs.flutter-version }}
+        FLUTTER_COMMIT: ${{ inputs.flutter-commit }}
+        FLUTTER_DIR: ${{ runner.tool_cache }}/flutter-sdk
+      run: |
+        set -euo pipefail
+        if [ ! -x "${FLUTTER_DIR}/bin/flutter" ]; then
+          rm -rf "${FLUTTER_DIR}"
+          git clone --depth 1 --branch "${FLUTTER_VERSION}" https://github.com/flutter/flutter.git "${FLUTTER_DIR}"
+        fi
+        ACTUAL_SHA="$(git -C "${FLUTTER_DIR}" rev-parse HEAD)"
+        if [ "${ACTUAL_SHA}" != "${FLUTTER_COMMIT}" ]; then
+          echo "❌ Commit inesperado en Flutter SDK: ${ACTUAL_SHA} (esperado: ${FLUTTER_COMMIT})"
+          exit 1
+        fi
+        echo "${FLUTTER_DIR}/bin" >> "${GITHUB_PATH}"
+        echo "${HOME}/.pub-cache/bin" >> "${GITHUB_PATH}"
+        "${FLUTTER_DIR}/bin/flutter" --version
