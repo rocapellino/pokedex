@@ -157,7 +157,7 @@ tools:
       version_args: ["--version"]
       version_regex: '(\d+\.\d+\.\d+)'
     container:
-      image: "renovate/renovate:45.21.0@sha256:9a7cb631234dec5b6905ff0b0e95f1d4f519dbbf888e92a4a2900c9f8e6b19ff"
+      image: "renovate/renovate:45.47.1@sha256:fa31fbeacf826308933f68530dbac64c0a5a794be7a749e5d7e0a827bbe05249"
       entrypoint: "renovate-config-validator"
       mount_mode: "ro"
       workdir: "/repo"
