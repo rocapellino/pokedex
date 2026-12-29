@@ -21,6 +21,11 @@ metadata:
   labels:
     {{- include "pokedex.labels" . | nindent 4 }}
     app: pgbouncer
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    {{- if and .Values.reloader .Values.reloader.enabled }}
+    reloader.stakater.com/auto: "true"
+    {{- end }}
 spec:
   replicas: {{ .Values.pgbouncer.replicaCount }}
   selector:
@@ -76,12 +81,12 @@ spec:
                 - ALL
           resources:
             limits:
-              cpu: "50m"
-              memory: "32Mi"
+              cpu: "100m"
+              memory: "64Mi"
               ephemeral-storage: "16Mi"
             requests:
-              cpu: "10m"
-              memory: "16Mi"
+              cpu: "50m"
+              memory: "64Mi"
               ephemeral-storage: "16Mi"
           volumeMounts:
             - mountPath: /auth

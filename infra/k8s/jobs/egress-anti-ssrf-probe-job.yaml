@@ -36,7 +36,7 @@ spec:
               echo "================================================================================"
               echo "🛡️  Pokédex Egress & Anti-SSRF In-Pod Live Network Verification"
               echo "================================================================================"
-              
+
               FAILURES=0
 
               test_target() {
@@ -45,7 +45,7 @@ spec:
                 EXPECTED="$3" # "SUCCESS" o "FAIL"
 
                 echo -n "🔍 Probando ${NAME} (${URL})... "
-                
+
                 # Intentar conexión con timeout de 3 segundos
                 if curl -fsSL -k -m 3 --connect-timeout 3 "${URL}" >/dev/null 2>&1; then
                   STATUS="SUCCESS"
@@ -87,8 +87,8 @@ spec:
               cpu: "100m"
               memory: "64Mi"
             requests:
-              cpu: "10m"
-              memory: "32Mi"
+              cpu: "50m"
+              memory: "64Mi"
           securityContext:
             readOnlyRootFilesystem: true
             runAsNonRoot: true
@@ -97,34 +97,3 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: pokedex-egress-anti-ssrf-probe-netpol
-  namespace: pokemon-app
-  labels:
-    app.kubernetes.io/name: pokedex-egress-probe
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: pokedex-egress-probe
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - ports:
-        - protocol: TCP
-          port: 443
-        - protocol: TCP
-          port: 80
-

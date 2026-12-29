@@ -25,3 +25,7 @@ spec:
           spec:
             containers:
               - image: "!*:latest"
+            =(initContainers):
+              - image: "!*:latest"
+            =(ephemeralContainers):
+              - image: "!*:latest"

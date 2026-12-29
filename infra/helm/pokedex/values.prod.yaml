@@ -173,10 +173,10 @@ reloader:
 resourceQuota:
   enabled: true
   hard:
-    requestsCpu: "8"
-    requestsMemory: "8Gi"
-    limitsCpu: "16"
-    limitsMemory: "16Gi"
+    requestsCpu: "12"
+    requestsMemory: "16Gi"
+    limitsCpu: "24"
+    limitsMemory: "28Gi"
     pods: "50"
     services: "15"
 
