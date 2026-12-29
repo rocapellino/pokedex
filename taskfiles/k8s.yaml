@@ -27,7 +27,7 @@ tasks:
     desc: "[Dev/Bootstrap] Ejecuta el Job idempotente de siembra masiva de Pokémon en Kubernetes"
     cmds:
       - kubectl delete job pokedex-db-seed -n pokemon-app --ignore-not-found
-      - docker run --rm -v "${PWD}:/apps" {{.HELM_IMAGE}} template pokedex /apps/infra/helm/pokedex -s templates/seed-job.yaml | kubectl apply -n pokemon-app -f -
+      - npm run tool:exec -- run helm template pokedex infra/helm/pokedex -s templates/seed-job.yaml | kubectl apply -n pokemon-app -f -
       - kubectl wait --for=condition=complete --timeout=300s job/pokedex-db-seed -n pokemon-app
 
   k8s:test:

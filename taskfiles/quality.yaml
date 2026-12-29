@@ -24,9 +24,9 @@ tasks:
       - npm run lint:code:changed
 
   lint:config:
-    desc: "Ejecuta Actionlint (con ShellCheck embebido) sobre los workflows mediante Docker"
+    desc: "Ejecuta Actionlint (con ShellCheck embebido) sobre los workflows mediante repo-tool-exec"
     cmds:
-      - docker run --rm -e SHELLCHECK_OPTS=--severity=warning -v "${PWD}:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - npm run tool:exec -- run actionlint -color
 
   pre-commit:
     desc: "Ejecuta los hooks de pre-commit localmente o en contenedor efímero reproducible"
@@ -52,7 +52,7 @@ tasks:
   sonar:
     desc: "Ejecuta SonarScanner localmente mediante contenedor Docker"
     cmds:
-      - docker run --rm -v "${PWD}:/usr/src" -e SONAR_TOKEN="${SONAR_TOKEN}" sonarsource/sonar-scanner-cli:11.2.0
+      - docker run --rm --security-opt no-new-privileges -v "${PWD}:/usr/src" -e SONAR_TOKEN="${SONAR_TOKEN}" sonarsource/sonar-scanner-cli:12.5@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84
 
   audit:
     desc: "Auditoría de calidad, duplicación de código y deuda técnica con SonarQube"
@@ -65,12 +65,12 @@ tasks:
   lint:kube:
     desc: "Valida la conformidad y buenas prácticas de seguridad en manifiestos y Charts de Helm con Kube-Linter"
     cmds:
-      - docker run --rm -v "${PWD}:/repo" -w /repo stackrox/kube-linter:v0.8.3@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 lint /repo/infra/helm/pokedex --config /repo/.kube-linter.yaml
+      - npm run tool:exec -- run kube-linter lint infra/helm/pokedex --config .kube-linter.yaml
 
   lint:checkov:
     desc: "Auditoría estática de seguridad en Infraestructura como Código (IaC) con Checkov"
     cmds:
-      - docker run --rm -v "${PWD}:/tf" --workdir /tf bridgecrew/checkov:3.2.399@sha256:764473b348d3523e2806d7096d28daa093121ab4b1589d1338b3cd2586622df3 --config-file .checkov.yaml -d infra/
+      - npm run tool:exec -- run checkov --config-file .checkov.yaml -d infra/
 
   docs:validate:
     desc: "Valida enlaces relativos, presupuestos y gobernanza documental"

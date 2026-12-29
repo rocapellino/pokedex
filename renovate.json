@@ -76,6 +76,18 @@
         "(?<depName>alpine/helm|ghcr\\.io/opentofu/opentofu|node|nginx|postgres|valkey/valkey|pgbouncer/pgbouncer):(?<currentValue>\\d[\\w.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Imágenes semver con digest fijadas en el catálogo canónico de herramientas (.agents/skills/repo-tool-exec/references/tool-catalog.yaml) y taskfiles/quality.yaml que no son cubiertas por los gestores anteriores (trivy, checkov, shellcheck, kubeconform, kube-linter, kyverno-cli, gitleaks y sonar-scanner-cli)",
+      "managerFilePatterns": [
+        "/^\\.agents/skills/repo-tool-exec/references/tool-catalog\\.yaml$/",
+        "/^taskfiles/quality\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>aquasec/trivy|bridgecrew/checkov|koalaman/shellcheck|ghcr\\.io/yannh/kubeconform|stackrox/kube-linter|ghcr\\.io/kyverno/kyverno-cli|zricethezav/gitleaks|sonarsource/sonar-scanner-cli):(?<currentValue>v?\\d[\\w.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -115,6 +127,21 @@
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["yannh/kubeconform", "stackrox/kube-linter", "kyverno/kyverno", "gitleaks/gitleaks", "sigstore/gitsign"],
       "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Imágenes espejo en tool-catalog.yaml de herramientas con checksum fijado en CI: se aprueban manualmente junto al workflow y su checksum SHA-256 para preservar paridad estricta",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["ghcr.io/yannh/kubeconform", "stackrox/kube-linter", "ghcr.io/kyverno/kyverno-cli", "zricethezav/gitleaks"],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Imágenes de herramientas de análisis en tool-catalog.yaml y taskfiles/quality.yaml (Trivy, Checkov, ShellCheck y SonarScanner CLI): requieren revisión manual de supply chain antes de actualizarse",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["aquasec/trivy", "bridgecrew/checkov", "koalaman/shellcheck", "sonarsource/sonar-scanner-cli"],
+      "automerge": false,
+      "labels": ["infra-supply-chain-review"],
       "minimumReleaseAge": "7 days"
     },
     {

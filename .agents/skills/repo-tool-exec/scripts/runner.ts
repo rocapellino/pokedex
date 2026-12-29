@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { findRepoRoot, loadCatalog } from './catalog.ts';
+import { findRepoRoot, loadCatalog, resolveDefaultVersionReq } from './catalog.ts';
 import { buildContainerCommand, detectContainerRuntime as detectContainerRuntimeWithDeps } from './container.ts';
 import { parseSemver, satisfiesVersion } from './semver.ts';
 import type { ExecutionOptions, SystemDependencies, ToolCatalogEntry, ToolExecutionResult } from './types.ts';
@@ -141,11 +141,14 @@ export function executeTool(
     };
   }
 
+  const effectiveVersionReq = options.versionReq ?? resolveDefaultVersionReq(toolKey, entry, repoRoot, deps.fsReadFn);
+  let localVersion: string | undefined;
+
   // 1. Detección Local (salvo si se fuerza contenedor)
   if (!options.preferContainer) {
     let local: ReturnType<typeof detectLocalTool>;
     try {
-      local = detectLocalTool(toolKey, entry, options.versionReq, deps);
+      local = detectLocalTool(toolKey, entry, effectiveVersionReq, deps);
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       return {
@@ -156,10 +159,11 @@ export function executeTool(
         stdout: '',
         stderr: reason,
         execution: { mode: 'none' },
-        version: { requested: options.versionReq },
+        version: { requested: effectiveVersionReq },
         message: `Configuración inválida en el catálogo para '${toolKey}': ${reason}`,
       };
     }
+    localVersion = local.version;
     if (local.available && local.satisfies && local.executablePath) {
       const fullCmd = `${local.executablePath} ${userArgs.join(' ')}`.trim();
       const runRes = deps.execSyncFn(local.executablePath, userArgs, {
@@ -181,15 +185,45 @@ export function executeTool(
           executable: local.executablePath,
         },
         version: {
-          requested: options.versionReq,
+          requested: effectiveVersionReq,
           resolved: local.version,
         },
       };
     }
   }
 
+  const buildCiRequiredResult = (reasonPrefix: string): ToolExecutionResult | null => {
+    if (!entry.ci_fallback?.workflow) return null;
+    const target = entry.ci_fallback.job
+      ? `${entry.ci_fallback.workflow} (job: ${entry.ci_fallback.job})`
+      : entry.ci_fallback.workflow;
+    const runnerInfo = entry.ci_fallback.runner ? ` en ${entry.ci_fallback.runner}` : '';
+    const detail = entry.ci_fallback.reason ? ` ${entry.ci_fallback.reason}` : '';
+    return {
+      tool: toolKey,
+      command: `${toolKey} ${userArgs.join(' ')}`.trim(),
+      status: 'CI_REQUIRED',
+      exit_code: 2,
+      stdout: '',
+      stderr: `${reasonPrefix} Delegar ejecución a GitHub Actions: ${target}${runnerInfo}.${detail}`,
+      execution: {
+        mode: 'ci',
+        workflow: entry.ci_fallback.workflow,
+        job: entry.ci_fallback.job,
+        runner: entry.ci_fallback.runner,
+      },
+      version: { requested: effectiveVersionReq, resolved: localVersion },
+      message: `Ejecución delegada a GitHub Actions (${target}). CI_REQUIRED nunca equivale a PASS.`,
+    };
+  };
+
   // 2. Fallback a Contenedor
   if (!entry.container || !entry.container.image) {
+    const ciFallbackResult = buildCiRequiredResult(
+      `Herramienta '${toolKey}' no disponible localmente con versión compatible y sin contenedor de fallback.`,
+    );
+    if (ciFallbackResult) return ciFallbackResult;
+
     return {
       tool: toolKey,
       command: `${toolKey} ${userArgs.join(' ')}`.trim(),
@@ -198,29 +232,34 @@ export function executeTool(
       stdout: '',
       stderr: `Herramienta local ausente y sin definición de contenedor de fallback para '${toolKey}'.`,
       execution: { mode: 'none' },
-      version: { requested: options.versionReq },
+      version: { requested: effectiveVersionReq, resolved: localVersion },
       message: `Herramienta '${toolKey}' no disponible en host ni contenedor.`,
     };
   }
 
   // El fallback a contenedor también debe respetar el requisito de versión.
   const imageTag = entry.container.image.match(/:([a-zA-Z0-9._-]+)(?:@|$)/)?.[1];
-  if (options.versionReq && !(imageTag && satisfiesVersion(imageTag, options.versionReq))) {
+  if (effectiveVersionReq && !(imageTag && satisfiesVersion(imageTag, effectiveVersionReq))) {
     return {
       tool: toolKey,
       command: `${toolKey} ${userArgs.join(' ')}`.trim(),
       status: 'UNAVAILABLE',
       exit_code: 1,
       stdout: '',
-      stderr: `La imagen '${entry.container.image}' no satisface el requisito de versión '${options.versionReq}' y la herramienta local no lo cumple.`,
+      stderr: `La imagen '${entry.container.image}' no satisface el requisito de versión '${effectiveVersionReq}' y la herramienta local no lo cumple.`,
       execution: { mode: 'none' },
-      version: { requested: options.versionReq, resolved: imageTag },
-      message: `Ni el binario local ni la imagen del catálogo satisfacen '${options.versionReq}'.`,
+      version: { requested: effectiveVersionReq, resolved: imageTag },
+      message: `Ni el binario local ni la imagen del catálogo satisfacen '${effectiveVersionReq}'.`,
     };
   }
 
   const detectedRuntime = detectContainerRuntime(deps);
   if (!detectedRuntime) {
+    const ciFallbackResult = buildCiRequiredResult(
+      `Herramienta '${toolKey}' no disponible localmente y ningún runtime de contenedor operativo (docker, podman, nerdctl).`,
+    );
+    if (ciFallbackResult) return ciFallbackResult;
+
     return {
       tool: toolKey,
       command: `${toolKey} ${userArgs.join(' ')}`.trim(),
@@ -229,7 +268,7 @@ export function executeTool(
       stdout: '',
       stderr: 'Herramienta local ausente y ningún runtime de contenedor operativo (docker, podman, nerdctl).',
       execution: { mode: 'none' },
-      version: { requested: options.versionReq },
+      version: { requested: effectiveVersionReq },
       message: 'Runtime de contenedores no disponible para fallback.',
     };
   }
@@ -262,7 +301,7 @@ export function executeTool(
         image: entry.container.image,
       },
       version: {
-        requested: options.versionReq,
+        requested: effectiveVersionReq,
         resolved: resolvedVersion,
       },
     };
@@ -279,7 +318,7 @@ export function executeTool(
         runtime: detectedRuntime.runtime,
         image: entry.container.image,
       },
-      version: { requested: options.versionReq },
+      version: { requested: effectiveVersionReq },
       message: `Error al construir o ejecutar el contenedor: ${err instanceof Error ? err.message : String(err)}`,
     };
   }

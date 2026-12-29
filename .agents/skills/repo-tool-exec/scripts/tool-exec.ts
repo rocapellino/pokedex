@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findRepoRoot, loadCatalog, parseCatalogYaml } from './catalog.ts';
+import { findRepoRoot, loadCatalog, parseCatalogYaml, resolveDefaultVersionReq } from './catalog.ts';
 import { buildContainerCommand } from './container.ts';
 import { defaultSystemDeps, detectContainerRuntime, detectLocalTool, executeTool } from './runner.ts';
 import { parseSemver, satisfiesVersion } from './semver.ts';
@@ -12,6 +12,7 @@ export type {
   SystemDependencies,
   ToolCatalog,
   ToolCatalogEntry,
+  ToolCiFallbackConfig,
   ToolContainerConfig,
   ToolExecutionResult,
   ToolLocalConfig,
@@ -26,6 +27,7 @@ export {
   loadCatalog,
   parseCatalogYaml,
   parseSemver,
+  resolveDefaultVersionReq,
   satisfiesVersion,
 };
 
@@ -71,6 +73,10 @@ Ejemplos:
       for (const [key, tool] of Object.entries(catalog.tools)) {
         console.log(`  - ${key.padEnd(25)} ${tool.description || ''}`);
         if (tool.container) console.log(`      imagen: ${tool.container.image}`);
+        if (tool.ci_fallback) {
+          const jobPart = tool.ci_fallback.job ? ` (${tool.ci_fallback.job})` : '';
+          console.log(`      ci_fallback: ${tool.ci_fallback.workflow}${jobPart}`);
+        }
       }
     }
     return;
@@ -98,11 +104,20 @@ Ejemplos:
       return;
     }
 
-    const local = detectLocalTool(toolName, entry, versionReq);
+    const effectiveVersionReq = versionReq ?? resolveDefaultVersionReq(toolName, entry, repoRoot);
+    const local = detectLocalTool(toolName, entry, effectiveVersionReq);
     const runtime = detectContainerRuntime();
+    const resolution = local.satisfies
+      ? 'LOCAL'
+      : runtime && entry.container?.image
+        ? 'CONTAINER'
+        : entry.ci_fallback?.workflow
+          ? 'CI_REQUIRED'
+          : 'UNAVAILABLE';
 
     const report = {
       tool: toolName,
+      version_req: effectiveVersionReq,
       local: {
         available: local.available,
         satisfies_version: local.satisfies,
@@ -114,6 +129,8 @@ Ejemplos:
         runtime: runtime?.runtime,
         image: entry.container?.image,
       },
+      ci_fallback: entry.ci_fallback,
+      resolution,
       can_execute: local.satisfies || (!!runtime && !!entry.container?.image),
     };
 
@@ -121,13 +138,18 @@ Ejemplos:
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log(`Estado de disponibilidad para '${toolName}':`);
+      console.log(`  Versión requerida: ${effectiveVersionReq || 'sin restricción'}`);
       console.log(
         `  Local:     ${local.available ? 'Sí' : 'No'} (versión: ${local.version || 'desconocida'}, cumple: ${local.satisfies ? 'Sí' : 'No'})`,
       );
       console.log(
         `  Container: ${runtime ? `Sí (${runtime.runtime})` : 'No'} (imagen: ${entry.container?.image || 'sin definir'})`,
       );
-      console.log(`  Resolución final: ${report.can_execute ? 'DISPONIBLE' : 'UNAVAILABLE'}`);
+      if (entry.ci_fallback) {
+        const jobPart = entry.ci_fallback.job ? ` (${entry.ci_fallback.job})` : '';
+        console.log(`  GitHub CI: ${entry.ci_fallback.workflow}${jobPart}`);
+      }
+      console.log(`  Resolución final: ${report.resolution}`);
     }
     return;
   }
@@ -158,8 +180,8 @@ Ejemplos:
     } else {
       if (result.stdout) process.stdout.write(result.stdout);
       if (result.stderr) process.stderr.write(result.stderr);
-      console.log(
-        `\n[repo-tool-exec] ${result.status} | Mode: ${result.execution.mode} | Exit Code: ${result.exit_code}`,
+      process.stderr.write(
+        `\n[repo-tool-exec] ${result.status} | Mode: ${result.execution.mode} | Exit Code: ${result.exit_code}\n`,
       );
     }
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { MountMode, ToolCatalog } from './types.ts';
+import { parseSemver } from './semver.ts';
+import type { MountMode, ToolCatalog, ToolCatalogEntry } from './types.ts';
 
 /**
  * Resuelve la raíz del repositorio buscando package.json o .git
@@ -23,7 +24,7 @@ export function parseCatalogYaml(content: string): ToolCatalog {
   const catalog: ToolCatalog = { version: '1.0.0', tools: {} };
   const lines = content.split(/\r?\n/);
   let currentTool = '';
-  let currentSection: 'local' | 'container' | '' = '';
+  let currentSection: 'local' | 'container' | 'ci_fallback' | '' = '';
   let inEnv = false;
 
   for (const rawLine of lines) {
@@ -54,6 +55,12 @@ export function parseCatalogYaml(content: string): ToolCatalog {
       continue;
     }
 
+    const tvKeyMatch = line.match(/^\s{4}tool_versions_key:\s*["']?([^"'\s]+)["']?/);
+    if (tvKeyMatch) {
+      entry.tool_versions_key = tvKeyMatch[1].trim();
+      continue;
+    }
+
     if (/^\s{4}local:\s*$/.test(line)) {
       currentSection = 'local';
       entry.local = { executable: currentTool };
@@ -64,6 +71,13 @@ export function parseCatalogYaml(content: string): ToolCatalog {
     if (/^\s{4}container:\s*$/.test(line)) {
       currentSection = 'container';
       entry.container = { image: '' };
+      inEnv = false;
+      continue;
+    }
+
+    if (/^\s{4}ci_fallback:\s*$/.test(line)) {
+      currentSection = 'ci_fallback';
+      entry.ci_fallback = { workflow: '', reason: '' };
       inEnv = false;
       continue;
     }
@@ -124,10 +138,71 @@ export function parseCatalogYaml(content: string): ToolCatalog {
           inEnv = false;
         }
       }
+    } else if (currentSection === 'ci_fallback' && entry.ci_fallback) {
+      const workflowMatch = line.match(/^\s{6}workflow:\s*["']?([^"'\s]+)["']?/);
+      if (workflowMatch) entry.ci_fallback.workflow = workflowMatch[1];
+
+      const jobMatch = line.match(/^\s{6}job:\s*["']?([^"'\s]+)["']?/);
+      if (jobMatch) entry.ci_fallback.job = jobMatch[1];
+
+      const runnerMatch = line.match(/^\s{6}runner:\s*["']?([^"'\s]+)["']?/);
+      if (runnerMatch) entry.ci_fallback.runner = runnerMatch[1];
+
+      const reasonMatch = line.match(/^\s{6}reason:\s*["']?([^"']+)["']?/);
+      if (reasonMatch) entry.ci_fallback.reason = reasonMatch[1].trim();
     }
   }
 
   return catalog;
+}
+
+/**
+ * Resuelve el requisito de versión mínima por defecto para una herramienta:
+ * 1. Prioriza la versión fijada en `<repoRoot>/.tool-versions` usando `tool_versions_key || toolKey`.
+ * 2. Si no existe en `.tool-versions`, deriva `>=<semver>` desde el tag de `container.image`.
+ * 3. Tags no semver (ej. `sha-40d56b6`) o entradas sin fuente devuelven `undefined`.
+ */
+export function resolveDefaultVersionReq(
+  toolKey: string,
+  entry: ToolCatalogEntry,
+  repoRoot: string,
+  fsReadFn?: (p: string) => string,
+): string | undefined {
+  const key = entry.tool_versions_key || toolKey;
+  const toolVersionsPath = path.join(repoRoot, '.tool-versions');
+  try {
+    let content: string | undefined;
+    if (fsReadFn) {
+      content = fsReadFn(toolVersionsPath);
+    } else if (fs.existsSync(toolVersionsPath)) {
+      content = fs.readFileSync(toolVersionsPath, 'utf8');
+    }
+
+    if (content) {
+      for (const rawLine of content.split(/\r?\n/)) {
+        if (!rawLine || rawLine.startsWith(' ') || rawLine.startsWith('\t')) continue;
+        const trimmed = rawLine.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const parts = trimmed.split(/\s+/);
+        if (parts[0] === key && parts[1]) {
+          const sem = parseSemver(parts[1]);
+          if (sem) return `>=${sem[0]}.${sem[1]}.${sem[2]}`;
+        }
+      }
+    }
+  } catch {
+    // Si .tool-versions no existe o no es legible, se continúa al fallback por imagen del catálogo.
+  }
+
+  if (entry.container?.image) {
+    const tag = entry.container.image.match(/:([a-zA-Z0-9._-]+)(?:@|$)/)?.[1];
+    if (tag) {
+      const sem = parseSemver(tag);
+      if (sem) return `>=${sem[0]}.${sem[1]}.${sem[2]}`;
+    }
+  }
+
+  return undefined;
 }
 
 /**
