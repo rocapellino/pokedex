@@ -477,9 +477,20 @@ export async function getNextPokemonId(): Promise<number> {
       if (res.rows.length > 0) {
         return Number.parseInt(res.rows[0].next_id, 10);
       }
+      throw new DatabaseUnavailableError('La secuencia pokedex_id_seq no devolvió ningún valor.');
     } catch (err) {
+      if (isPgConfigured()) {
+        logger.error('[Storage: PostgreSQL Error] Fallo al obtener siguiente ID de pokedex_id_seq (Fail-Closed)', {
+          error: err,
+        });
+        throw err instanceof DatabaseUnavailableError
+          ? err
+          : new DatabaseUnavailableError('No se pudo obtener el siguiente ID desde PostgreSQL (Fail-Closed).');
+      }
       logger.warn('[Storage: PostgreSQL Error] Fallback a cálculo en memoria para getNextPokemonId', { error: err });
     }
+  } else if (isPgConfigured() && process.env.NODE_ENV === 'production') {
+    throw new DatabaseUnavailableError('PostgreSQL no disponible para generar siguiente ID (Fail-Closed).');
   }
 
   inMemorySequence =

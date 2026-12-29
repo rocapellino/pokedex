@@ -53,6 +53,9 @@ export function renderPokemonCard(p: Pokemon, options?: { priority?: boolean }):
 
   const normType = normalizeStr(p.tipo || 'normal');
   const safeImg = p.imagen || FALLBACK_IMAGE;
+  const cardImg = options?.priority
+    ? html`<img src="${safeImg}" alt="${p.nombre}" class="pokemon-img" width="150" height="150" decoding="async" loading="eager" fetchpriority="high" crossorigin="anonymous">`
+    : html`<img src="${safeImg}" alt="${p.nombre}" class="pokemon-img" width="150" height="150" decoding="async" loading="lazy" crossorigin="anonymous">`;
 
   return html`
     <article class="pokemon-card" data-pokemon-id="${p.id}" data-type="${normType}">
@@ -67,7 +70,7 @@ export function renderPokemonCard(p: Pokemon, options?: { priority?: boolean }):
       </div>
 
       <div class="image-container">
-        <img src="${safeImg}" alt="${p.nombre}" class="pokemon-img" width="150" height="150" decoding="async" loading="${options?.priority ? 'eager' : 'lazy'}"${options?.priority ? ' fetchpriority="high"' : ''} crossorigin="anonymous">
+        ${cardImg}
       </div>
 
       <h2 class="pokemon-name"><button type="button" class="card-open">${p.nombre}</button></h2>
