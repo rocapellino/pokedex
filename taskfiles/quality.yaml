@@ -65,12 +65,47 @@ tasks:
   lint:kube:
     desc: "Valida la conformidad y buenas prácticas de seguridad en manifiestos y Charts de Helm con Kube-Linter"
     cmds:
-      - docker run --rm -v "${PWD}:/repo" -w /repo stackrox/kube-linter:v0.8.3 lint /repo/infra/helm/pokedex --config /repo/.kube-linter.yaml
+      - docker run --rm -v "${PWD}:/repo" -w /repo stackrox/kube-linter:v0.8.3@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 lint /repo/infra/helm/pokedex --config /repo/.kube-linter.yaml
 
   lint:checkov:
     desc: "Auditoría estática de seguridad en Infraestructura como Código (IaC) con Checkov"
     cmds:
-      - docker run --rm -v "${PWD}:/tf" --workdir /tf bridgecrew/checkov:3.2.378 --config-file .checkov.yaml -d infra/
+      - docker run --rm -v "${PWD}:/tf" --workdir /tf bridgecrew/checkov:3.2.399@sha256:764473b348d3523e2806d7096d28daa093121ab4b1589d1338b3cd2586622df3 --config-file .checkov.yaml -d infra/
+
+  docs:validate:
+    desc: "Valida enlaces relativos, presupuestos y gobernanza documental"
+    cmds:
+      - npm run docs:validate
+
+  lint:ignore:
+    desc: "Audita higiene y seguridad de archivos .*ignore"
+    cmds:
+      - npm run lint:ignore
+
+  lint:ignore:strict:
+    desc: "Audita higiene y seguridad de archivos .*ignore en modo estricto"
+    cmds:
+      - npm run lint:ignore:strict
+
+  lint:yaml:
+    desc: "Valida convención de extensión .yaml en el monorepo"
+    cmds:
+      - npm run lint:yaml
+
+  lint:yaml:strict:
+    desc: "Valida convención de extensión .yaml en modo estricto"
+    cmds:
+      - npm run lint:yaml:strict
+
+  lint:ruleset:
+    desc: "Valida paridad del ruleset declarativo con GitHub live"
+    cmds:
+      - npm run lint:ruleset
+
+  tool:exec:
+    desc: "Ejecuta una herramienta del catálogo declarativo (local o contenedor efímero)"
+    cmds:
+      - npm run tool:exec -- {{.CLI_ARGS}}
 
   db:lint-migrations:
     desc: "Valida higiene de migraciones SQL y protocolo Expand-Contract (índices concurrentes sin bloqueo)"

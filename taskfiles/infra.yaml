@@ -124,4 +124,4 @@ tasks:
   helm:package:
     desc: "Empaqueta el Chart de Helm en un archivo .tgz listo para distribución"
     cmds:
-      - docker run --rm -v "${PWD}:/apps" {{.HELM_IMAGE}} package /apps/infra/helm/pokedex -d /apps/dist
+      - docker run --rm -v "${PWD}:/apps" {{.HELM_IMAGE}} package /apps/infra/helm/pokedex -d /apps/tmp
