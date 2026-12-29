@@ -129,7 +129,7 @@ spec:
                   DECRYPTED_SQL="${TMP_DIR}/test_restore.sql"
 
                   echo "🔓 [DR Verify] Probando descifrado con clave AES-256-CBC PBKDF2..."
-                  openssl enc -d -aes-256-cbc -pbkdf2 -in "${LATEST_BACKUP}" -out "${DECRYPTED_GZ}" -k "${BACKUP_ENCRYPTION_KEY}" 2>/dev/null || {
+                  openssl enc -d -aes-256-cbc -pbkdf2 -in "${LATEST_BACKUP}" -out "${DECRYPTED_GZ}" -pass env:BACKUP_ENCRYPTION_KEY 2>/dev/null || {
                     echo "❌ [DR Verify] Error fatal: Clave de descifrado inválida o archivo corrupto."
                     exit 1
                   }

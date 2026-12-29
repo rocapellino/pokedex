@@ -339,7 +339,7 @@ externalSecrets:
     name: "vault-backend"
     kind: "ClusterSecretStore"
   remoteRef:
-    key: "secret/data/pokedex/prod"
+    key: "pokedex/prod"
   # data: []       # Lista explícita de campos (opcional, por defecto usa las credenciales estándar)
   # dataFrom: []   # Extracción masiva (ej. - extract: { key: "secret/data/pokedex/prod" })
   secretStore:

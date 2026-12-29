@@ -85,7 +85,8 @@ INSERT INTO pokedex_entries (id, nombre, tipo, data) VALUES
 EOF
     gzip -9 -c "${RAW_SAMPLE}" > "${TEST_TMP_DIR}/sample.sql.gz"
     BACKUP_FILE="${TEST_TMP_DIR}/sample.sql.gz.enc"
-    openssl enc -aes-256-cbc -pbkdf2 -salt -in "${TEST_TMP_DIR}/sample.sql.gz" -out "${BACKUP_FILE}" -k "${ENCRYPTION_KEY}"
+    export ENCRYPTION_KEY
+    openssl enc -aes-256-cbc -pbkdf2 -salt -in "${TEST_TMP_DIR}/sample.sql.gz" -out "${BACKUP_FILE}" -pass env:ENCRYPTION_KEY
     sha256sum "${BACKUP_FILE}" > "${BACKUP_FILE}.sha256"
     MAC_KEY="$(printf '%s' "pokedex-backup-mac-v1" | openssl dgst -sha256 -hmac "${ENCRYPTION_KEY}" -r | cut -d' ' -f1)"
     openssl dgst -sha256 -mac HMAC -macopt "hexkey:${MAC_KEY}" -r "${BACKUP_FILE}" | cut -d' ' -f1 | \
@@ -149,6 +150,7 @@ fi
 TMP_RESTORE_DIR=$(mktemp -d)
 EPHEMERAL_CONTAINER=""
 TEMP_RESTORE_DB=""
+# shellcheck disable=SC2329 # Invocada indirectamente vía trap EXIT
 CLEANUP() {
   if [[ -n "${EPHEMERAL_CONTAINER}" ]]; then
     echo "🧹 [DR Verification] Limpiando contenedor PostgreSQL efímero..."
@@ -166,7 +168,8 @@ DECRYPTED_GZ="${TMP_RESTORE_DIR}/decrypted.sql.gz"
 DECRYPTED_SQL="${TMP_RESTORE_DIR}/decrypted.sql"
 
 echo "🔓 [DR Verification] Descifrando dump con clave simétrica AES-256-CBC..."
-openssl enc -d -aes-256-cbc -pbkdf2 -in "${BACKUP_FILE}" -out "${DECRYPTED_GZ}" -k "${ENCRYPTION_KEY}" 2>/dev/null || {
+export ENCRYPTION_KEY
+openssl enc -d -aes-256-cbc -pbkdf2 -in "${BACKUP_FILE}" -out "${DECRYPTED_GZ}" -pass env:ENCRYPTION_KEY 2>/dev/null || {
   echo "❌ [DR Verification] Error fatal: La clave de descifrado es inválida o el archivo está dañado."
   exit 1
 }
