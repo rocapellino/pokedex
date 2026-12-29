@@ -56,7 +56,8 @@ pokedex/
 │   │       │   ├── metrics.ts    # Colector de telemetría HTTP Prometheus
 │   │       │   └── request-tracer.ts # Trazabilidad distribuida X-Request-Id
 │   │       ├── data/
-│   │       │   └── pokedex.json  # Catálogo oficial de 1.025 Pokémon (Generaciones I a IX)
+│   │       │   ├── initialPokemons.ts        # Muestra inicial de desarrollo (35 Pokémon)
+│   │       │   └── pokemon-catalog.full.json # Catálogo nacional completo (1.025 Pokémon)
 │   │       ├── services/
 │   │       │   ├── ai.ts         # Integración Google AI Studio (@google/genai) con Gemini
 │   │       │   ├── auth.ts       # Criptografía timing-safe y sesiones revocables
@@ -103,7 +104,7 @@ pokedex/
 ├── package-lock.json             # Lockfile determinista de npm
 ├── tsconfig.json                 # Configuración del compilador TypeScript en modo estricto
 ├── Taskfile.yaml                 # Automatización de tareas de desarrollo y operaciones (go-task)
-├── taskfiles/                    # Submódulos modulares de Taskfile (dev, ci, k8s, infra, obs, dr, gitops)
+├── taskfiles/                    # Submódulos de Taskfile (ci, dev, infra, k8s, mcp, mobile, quality, security, testing)
 ├── renovate.json                 # Renovate Bot: multi-gestor con minimumReleaseAge de 7 días y agrupación
 ├── SECURITY.md                   # Política de seguridad y divulgación responsable de vulnerabilidades
 ├── infra/                        # Infraestructura como Código (IaC) y Manifiestos Cloud-Native
@@ -214,7 +215,7 @@ no versiona configuración de editor (`.vscode/` está ignorado).
 ### Identidades de firma actualizadas en la Wave 3
 
 > [!WARNING]
-> Renombrar `ci.yaml` a `ci.yaml` cambia la **identidad del workflow firmante** que GitHub publica en los claims OIDC. Las políticas de admisión Kyverno que verifican las firmas Cosign declaraban el `subject` exacto `.../.github/workflows/ci.yaml@refs/heads/main`; si no se actualizan en el mismo commit, la verificación de supply chain fallaría en runtime aunque el pipeline fuera verde.
+> Renombrar los workflows de `.yml` a `.yaml` cambia la **identidad del workflow firmante** que GitHub publica en los claims OIDC. Las políticas de admisión Kyverno que verifican las firmas Cosign declaraban el `subject` exacto `.../.github/workflows/ci.yaml@refs/heads/main`; si no se actualizan en el mismo commit, la verificación de supply chain fallaría en runtime aunque el pipeline fuera verde.
 >
 > Archivos actualizados: `infra/k8s/kyverno-cosign-policy.yaml` (Enforce) e `infra/k8s/policies/verify-image-signature.yaml` (Audit).
 >
@@ -224,7 +225,7 @@ no versiona configuración de editor (`.vscode/` está ignorado).
 > `infra/ansible/playbooks/host_baseline.yaml` importa otro playbook mediante `import_playbook: security_hardening.yaml` (ruta relativa sin prefijo), lo que obliga a renombrar **de forma consistente** el playbook importado.
 > **Resolución de nombre en la Wave 2:** `go-task` busca `Taskfile.yml`, `taskfile.yml`, `Taskfile.yaml` y `taskfile.yaml`, en ese orden de prioridad. El renombrado a `Taskfile.yaml` es soportado nativamente y no requiere flags adicionales. La variante `.dist` no se usa en este repositorio, por lo que no hay ambigüedad de resolución.
 
-### 4.5. Beneficio para la Seguridad
+### 4.6. Beneficio para la Seguridad
 
 La unificación no es cosmética. Mientras coexistan ambas extensiones, los globs de CI y las allowlists de Gitleaks deben recurrir a regex ambiguas del tipo `\.ya?ml`, que admiten rutas no previstas. Con una extensión única es posible usar **coincidencia exacta de ruta**, reduciendo la superficie ambigua de los controles de secrets scanning.
 

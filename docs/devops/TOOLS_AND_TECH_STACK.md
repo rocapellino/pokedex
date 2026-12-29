@@ -61,7 +61,7 @@ flowchart LR
 
     subgraph RUNTIME["5. Runtime & Observe"]
         K8S["☸️ K8s 1.30+ / Proxmox"]
-        PGB["🛡️ PgBouncer 1.22"]
+        PGB["🛡️ PgBouncer 1.25.2"]
         PG["🗄️ PostgreSQL 17"]
         REDIS["⚡ Valkey 8"]
         PROM["📊 Prometheus"]
@@ -95,7 +95,7 @@ flowchart LR
 | **Node.js** | `24 LTS` | Runtime del servidor de aplicaciones backend | [`apps/backend/Dockerfile`](../../apps/backend/Dockerfile), [`package.json`](../../package.json) |
 | **Express** | `5.x` | Framework HTTP para rutas REST, middlewares y validaciones | [`apps/backend/server.ts`](../../apps/backend/server.ts) |
 | **TypeScript** | `7.x` | Lenguaje de tipado estático estricto y modelos de dominio | [`tsconfig.json`](../../tsconfig.json), [`apps/backend/src/types.ts`](../../apps/backend/src/types.ts) |
-| **esbuild** | `0.28+` | Empaquetador ultrarrápido a formato CommonJS para producción | [`package.json`](../../package.json) |
+| **esbuild** | `0.28+` | Empaquetador ultrarrápido a formato ESM (`--format=esm`) para producción | [`apps/backend/package.json`](../../apps/backend/package.json) |
 
 ### 2.2. Frontend Web
 
@@ -108,9 +108,9 @@ flowchart LR
 
 | Herramienta | Versión | Rol Arquitectónico | Archivo / Configuración |
 | :--- | :--- | :--- | :--- |
-| **PostgreSQL** | `16` | Base de datos ACID relacional con almacenamiento JSONB indexado | [`apps/backend/src/services/db.ts`](../../apps/backend/src/services/db.ts), [`docker-compose.yaml`](../../docker-compose.yaml) |
-| **PgBouncer** | `1.25.2` | Connection pooler transaccional mediador obligatorio en producción (digest pinned) | [`infra/helm/pokedex/templates/pgbouncer-deployment.yaml`](../../infra/helm/pokedex/templates/pgbouncer-deployment.yaml) |
-| **Redis** | `7` | Caché en memoria sub-3ms, revocación de sesiones y rate limit Lua | [`apps/backend/src/services/db.ts`](../../apps/backend/src/services/db.ts), [`apps/backend/src/services/auth.ts`](../../apps/backend/src/services/auth.ts) |
+| **PostgreSQL** | `17` | Base de datos ACID relacional con almacenamiento JSONB y Drizzle ORM (ADR-031) | [`apps/backend/src/services/db.ts`](../../apps/backend/src/services/db.ts), [`docker-compose.yaml`](../../docker-compose.yaml) |
+| **PgBouncer** | `1.25.2` | Connection pooler transaccional en blueprint prod cloud (digest pinned) | [`infra/helm/pokedex/templates/pgbouncer-deployment.yaml`](../../infra/helm/pokedex/templates/pgbouncer-deployment.yaml) |
+| **Valkey / Redis** | `Valkey 8` | Caché en memoria sub-3ms, revocación de sesiones y rate limit Lua (ADR-031) | [`apps/backend/src/services/db.ts`](../../apps/backend/src/services/db.ts), [`apps/backend/src/services/auth.ts`](../../apps/backend/src/services/auth.ts) |
 
 ### 2.4. Inteligencia Artificial Generativa
 
@@ -126,7 +126,8 @@ flowchart LR
 | **Fuzz Testing Suite** | Script custom | 7 pruebas dinámicas de resistencia con payloads malformados (`test:fuzz`) | [`tests/fuzz/fuzzing.test.ts`](../../tests/fuzz/fuzzing.test.ts) |
 | **Playwright & Axe-core** | `1.64+` | Pruebas E2E multi-navegador y auditoría automatizada de accesibilidad WCAG | [`playwright.config.ts`](../../apps/frontend/playwright.config.ts), [`tests/e2e/`](../../tests/e2e) |
 | **k6 (Grafana k6)** | Latest | Pruebas de estrés y benchmarking declarativo de endpoints | [`tests/performance/k6_stress_test.js`](../../tests/performance/k6_stress_test.js) |
-| **Biome (`@biomejs/biome`) & `tsc`** | `2.5.x / TS 7.x` | Linter estático, formateador y verificación estricta de tipos (`npm run lint`) | [`biome.json`](../../biome.json), [`package.json`](../../package.json) |
+| **Biome (`@biomejs/biome`) & `tsc`** | `2.6.10 / TS 7.x` | Linter estático, formateador y verificación estricta de tipos (`npm run lint`) | [`biome.json`](../../biome.json), [`package.json`](../../package.json) |
+| **Flutter / Dart** | `Flutter 3.47.x / Dart 3.13+` | Cliente móvil multiplataforma Android e iOS sobre OpenAPI 3.1 (ADR-032) | [`apps/mobile/pubspec.yaml`](../../apps/mobile/pubspec.yaml) |
 
 ### 2.6. Seguridad & Supply Chain
 
@@ -136,7 +137,8 @@ flowchart LR
 | **Kyverno** | `1.12+` | Control de admisión en Kubernetes para exigir imágenes firmadas válidas | [`infra/k8s/kyverno-cosign-policy.yaml`](../../infra/k8s/kyverno-cosign-policy.yaml) |
 | **Trivy SBOM (Aqua Security)** | Latest | Generación automatizada de SBOM en estándar CycloneDX y atestación OCI | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) |
 | **Gitleaks** | `8.x` | Detección preventiva de credenciales y tokens en commits y PRs | [`.gitleaks.toml`](../../.gitleaks.toml), [`.github/workflows/security-gitleaks.yaml`](../../.github/workflows/security-gitleaks.yaml) |
-| **Semgrep** | Latest | Análisis estático SAST bloqueante para detección de OWASP Top 10 | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) |
+| **Semgrep / njsscan / Hadolint** | Varios | Análisis estático SAST de código, Node.js y Dockerfiles (SARIF) | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml), [`.github/workflows/security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml) |
+| **Actionlint / Zizmor** | Fijados por digest | Validación sintáctica y de seguridad de workflows GitHub Actions | [`.github/workflows/config-linters.yaml`](../../.github/workflows/config-linters.yaml) |
 | **Dependency Review** | GitHub Action | Gate bloqueante en PRs para vulnerabilidades de dependencias (HIGH+) | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) |
 | **Trivy (Aqua Security)** | Latest | Escáner de vulnerabilidades (CVEs) en filesystem y capas de contenedores | [`.github/workflows/security-trivy.yaml`](../../.github/workflows/security-trivy.yaml) |
 | **External Secrets Operator** | `v1` | Sincronización automática de secretos desde Vault CE y SecretStore cloud | [`infra/helm/pokedex/templates/externalsecret.yaml`](../../infra/helm/pokedex/templates/externalsecret.yaml) |
@@ -146,9 +148,9 @@ flowchart LR
 
 | Herramienta | Versión | Rol Arquitectónico | Archivo / Configuración |
 | :--- | :--- | :--- | :--- |
-| **Docker & Buildx** | `27+` | Compilación multi-stage en Alpine con usuarios no-root (`1000:1000` API / `101:101` Web) | [`apps/backend/Dockerfile`](../../apps/backend/Dockerfile), [`apps/frontend/Dockerfile`](../../apps/frontend/Dockerfile) |
-| **Docker Compose** | `v2` | Orquestación local multicontenedor (Web, API, Postgres, Redis) | [`docker-compose.yaml`](../../docker-compose.yaml) |
-| **Helm** | `3.22` | Empaquetado y parametrización de despliegue en Kubernetes | [`infra/helm/pokedex/`](../../infra/helm/pokedex) |
+| **Docker & Buildx** | `27+` | Compilación multi-stage en Alpine con usuarios no-root (`10001:10001` API / `101:101` Web) | [`apps/backend/Dockerfile`](../../apps/backend/Dockerfile), [`apps/frontend/Dockerfile`](../../apps/frontend/Dockerfile) |
+| **Docker Compose** | `v2` | Orquestación local multicontenedor (Web, API, Postgres, Valkey) | [`docker-compose.yaml`](../../docker-compose.yaml) |
+| **Helm** | `4.3.3` | Empaquetado y parametrización de despliegue en Kubernetes (`.tool-versions`) | [`infra/helm/pokedex/`](../../infra/helm/pokedex) |
 | **Argo CD** | Latest | Motor GitOps para sincronización declarativa continua en clúster | [`gitops/apps/`](../../gitops/apps) |
 
 ### 2.8. Infraestructura como Código (IaC) & Virtualización
@@ -164,9 +166,9 @@ flowchart LR
 
 | Herramienta | Versión | Rol Arquitectónico | Archivo / Configuración |
 | :--- | :--- | :--- | :--- |
-| **Grafana Cloud** | SaaS | Plataforma central de observabilidad SaaS (Métricas, Logs, Trazas eBPF) | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
-| **Grafana Alloy** | `v1.x` | Agente unificado DaemonSet para recolección de métricas, OTLP y logs | [`scripts/deploy-grafana-cloud.mjs`](../../scripts/deploy-grafana-cloud.mjs) (despliegue multiplataforma) |
-| **Grafana Beyla** | `v1.x` | Auto-instrumentación de trazas y métricas L7 mediante eBPF | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
+| **Grafana Cloud** | SaaS | Plataforma central de observabilidad SaaS (Métricas Prometheus y Logs Loki) | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
+| **Grafana Alloy** | `v1.x` | Agente unificado para recolección de métricas y logs | [`scripts/deploy-grafana-cloud.mjs`](../../scripts/deploy-grafana-cloud.mjs) (despliegue multiplataforma) |
+| **Grafana Beyla** | Deshabilitado | `beyla.deploy: false` en `grafana-cloud-values.yaml` (sin destino Tempo; ADR-018) | [`infra/monitoring/grafana-cloud-values.yaml`](../../infra/monitoring/grafana-cloud-values.yaml) |
 | **Tableros Grafana** | `v10/11` | Dashboards canónicos para Pokédex API, salud del clúster y rendimiento k6 por commit | [`infra/monitoring/dashboards/`](../../infra/monitoring/dashboards) |
 | **Reglas de Alertas** | `Prometheus/Alloy` | Definición unificada de alertas (infraestructura, base de datos y API) | [`infra/monitoring/alerts.yaml`](../../infra/monitoring/alerts.yaml) |
 | **docker_monitoreo** | Local | Stack legado opcional para emulación local con Docker Compose | Repositorio hermano (opcional) |
@@ -177,10 +179,10 @@ Para evitar duplicidad y clarificar el origen de cada señal hacia Grafana Cloud
 
 | Señal / Dominio | Componente Emisor | Mecanismo | Destino en Grafana Cloud |
 | :--- | :--- | :--- | :--- |
-| **Métricas de Aplicación (RED & Negocio)** | `pokemon-api` | Endpoint HTTP `/metrics` (prom-client nativo) | Prometheus / Metrics |
+| **Métricas de Aplicación (RED & Negocio)** | `pokemon-api` | Endpoint HTTP `/metrics` (exportador Prometheus TypeScript propio, sin `prom-client`) | Prometheus / Metrics |
 | **Métricas de Host & Sistema Operativo** | `node-exporter` | DaemonSet recolector de CPU, RAM, disco y red física | Prometheus / Metrics |
 | **Métricas de Contenedores y Pods** | `kube-state-metrics` / cAdvisor | Métricas de estado de objetos K8s y límites de Pods | Prometheus / Metrics |
-| **Trazas Distribuidas L7 (eBPF)** | `grafana-beyla` | Auto-instrumentación en espacio de kernel Linux (HTTP/gRPC) | Tempo / Traces |
+| **Trazas Distribuidas L7 (eBPF)** | `grafana-beyla` *(inactivo)* | Desactivado (`beyla.deploy: false`, sin destino Tempo; ADR-018) | — |
 | **Logs de Aplicación y Contenedores** | `grafana-alloy` (DaemonSet) | Lector directo de logs del sistema de archivos (`/var/log/pods`) | Loki / Logs |
 | **Agregación y Forwarding OTLP** | `grafana-alloy` | Receptor OTLP en `:4317` hacia endpoint SaaS | Grafana Cloud Fleet Management |
 
@@ -228,7 +230,7 @@ Tomando como base las características identificadas en el repositorio, se detal
 #### Frontend Type-Safe y Contratos Compartidos
 
 - **Migración a TypeScript Estricto en Frontend (Adoptado)**: Conversión completada a TypeScript (`apps/frontend/src/pokedex.ts`, `backoffice.ts` y `theme.ts`) bajo `"strict": true`, eliminando errores de acceso a propiedades no definidas (`undefined` / `null`) en tiempo de ejecución.
-- **Paquete Compartido de Contratos (`@pokedex/contracts`)**: Extracción de interfaces y tipos de datos desde [`apps/backend/src/types.ts`](../../apps/backend/src/types.ts) hacia un módulo interno reutilizable por frontend y backend, garantizando sincronización exacta de modelos de datos.
+- **Paquete Compartido de Contratos (`@pokedex/contracts`, Adoptado)**: Interfaces y tipos de dominio en TypeScript puro compartidos entre frontend y backend (sin Zod; `AUD-DEP-ZOD-001`).
 
 #### Validación Universal de Esquemas en Runtime
 
@@ -261,5 +263,5 @@ Tomando como base las características identificadas en el repositorio, se detal
 
 #### Endurecimiento de la Gestión de Estado de Infraestructura (IaC)
 
-- **Backend Remoto Cifrado para OpenTofu (Adoptado)**: Configurado mediante backend S3 cifrado con `use_lockfile = true` en `infra/opentofu/environments/*/backend.tf` (ADR-021), evitando la retención de secretos de infraestructura en archivos `.tfstate` locales.
+- **Backend Remoto Cifrado para OpenTofu (Adoptado)**: Configurado mediante backend S3 cifrado con `use_lockfile = true` en `infra/opentofu/environments/*/backend.tf` (ADR-012), evitando la retención de secretos de infraestructura en archivos `.tfstate` locales.
 - **Inyección Efímera de Secretos (Adoptado)**: Retiro de scripts Bash imperativos en favor de Ansible con [`infra/ansible/deploy_excludes.txt`](../../infra/ansible/deploy_excludes.txt) y External Secrets Operator (ESO) con HashiCorp Vault CE en Kubernetes para consumir credenciales únicamente vía variables de entorno efímeras y vaults centralizados.

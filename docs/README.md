@@ -98,7 +98,7 @@ flowchart TD
 - 🔐 [**SECRETS_MANAGEMENT.md**](./architecture/SECRETS_MANAGEMENT.md): Gestión desacoplada y rotación de credenciales en Kubernetes mediante External Secrets Operator (ESO), HashiCorp Vault CE, backend agnóstico del blueprint cloud y escaneo con Gitleaks.
 - 📋 [**RESPONSIBILITY_MATRIX.md**](./architecture/RESPONSIBILITY_MATRIX.md): **Matriz canónica de responsabilidades** de componentes (OpenTofu, Ansible, Bastion, Vault, ESO, ArgoCD, Cilium, Alloy) y demarcación técnica de herramientas DevSecOps.
 - 🏢 [**ONPREM_SPOF_AND_FAILURE_DOMAIN_ANALYSIS.md**](./architecture/ONPREM_SPOF_AND_FAILURE_DOMAIN_ANALYSIS.md): Análisis de aislamiento lógico vs físico, dominios de falla compartidos y mitigaciones del SPOF on-premise en Proxmox.
-- 🔍 [**DECLARED_VS_RENDERED_ARCHITECTURE_ANALYSIS.md**](./architecture/DECLARED_VS_RENDERED_ARCHITECTURE_ANALYSIS.md): Comparativa exhaustiva entre arquitectura declarada vs. realmente renderizada en Helm/GitOps (AWS vs Proxmox).
+- 🔍 [**DECLARED_VS_RENDERED_ARCHITECTURE_ANALYSIS.md**](./architecture/DECLARED_VS_RENDERED_ARCHITECTURE_ANALYSIS.md): Comparativa exhaustiva entre arquitectura declarada vs. realmente renderizada en Helm/GitOps (Prod Cloud blueprint vs Proxmox Pre-prod).
 - 🛡️ [**FAIL_OPEN_VS_FAIL_CLOSED_CONTRACTS.md**](./architecture/FAIL_OPEN_VS_FAIL_CLOSED_CONTRACTS.md): Especificación formal de contratos de resiliencia ante contingencias de DB y Redis (Fail-Open vs. Fail-Closed).
 - 🏷️ [**KUBERNETES_NAMESPACE_TAXONOMY.md**](./architecture/KUBERNETES_NAMESPACE_TAXONOMY.md): **Taxonomía canónica de namespaces de Kubernetes** (`pokemon-app` como SSOT), segregación de namespaces de plataforma y disambiguación de rutas/roles en HashiCorp Vault.
 - 🔁 [**GITOPS_PROMOTION_WORKFLOW.md**](./architecture/GITOPS_PROMOTION_WORKFLOW.md): Procedimiento de promoción de releases (cálculo de versión, PR de promoción, tag firmado con Gitsign y actualización de `targetRevision` en GitOps), incluida la paridad de digests entre entornos.
@@ -114,7 +114,7 @@ flowchart TD
 
 ### 3. 🤖 DevOps, CI/CD y Herramientas ([`docs/devops/`](./devops/))
 
-- 🤖 [**GITHUB_WORKFLOWS_GUIDE.md**](./devops/GITHUB_WORKFLOWS_GUIDE.md): Guía completa de workflows de GitHub Actions con filtrado por rutas (`paths`), Quality Gates paralelos, firmado de imágenes con Cosign y sincronización bidireccional con Linear y alertas en Slack.
+- 🤖 [**GITHUB_WORKFLOWS_GUIDE.md**](./devops/GITHUB_WORKFLOWS_GUIDE.md): Guía completa de workflows de GitHub Actions con orquestación por impacto (`ci-impact.yaml`), Quality Gates paralelos, firmado de imágenes con Cosign y sincronización bidireccional con Linear y alertas en Slack.
 - 🌿 [**GIT_BRANCHING_AND_MERGE_WORKFLOW.md**](./devops/GIT_BRANCHING_AND_MERGE_WORKFLOW.md): Estrategia de ramas GitHub Flow, estándares de Conventional Commits, apertura de Pull Requests, reglas de protección y resolución de conflictos.
 - 🛠️ [**TOOLS_AND_TECH_STACK.md**](./devops/TOOLS_AND_TECH_STACK.md): Catálogo exhaustivo de tecnologías utilizadas en el proyecto y diagrama de flujo del ecosistema de herramientas.
 
@@ -122,7 +122,7 @@ flowchart TD
 
 ### 4. 🌿 Estándares y Mejores Prácticas ([`docs/best-practices/`](./best-practices/))
 
-- 🐳 [**MEJORES_PRACTICAS_DOCKERFILE.md**](./best-practices/MEJORES_PRACTICAS_DOCKERFILE.md): Construcción multi-stage en Alpine, reducción de superficie de ataque (usuarios no-root `1000:1000` y `101:101`), orden de capas y cacheo eficiente.
+- 🐳 [**MEJORES_PRACTICAS_DOCKERFILE.md**](./best-practices/MEJORES_PRACTICAS_DOCKERFILE.md): Construcción multi-stage en Alpine, reducción de superficie de ataque (usuarios no-root `10001:10001` y `101:101`), orden de capas y cacheo eficiente.
 
 ---
 
@@ -168,7 +168,7 @@ flowchart TD
 - 📐 [**ADR-017**](./decisions/ADR-017-kyverno-admission-control-and-pod-security.md): Control de Admisión con Kyverno ClusterPolicies y Pod Security Standards (PSS Restricted).
 - 📐 [**ADR-018**](./decisions/ADR-018-opentelemetry-distributed-tracing-and-w3c.md): Observabilidad de Extremo a Extremo con OpenTelemetry y Trazabilidad Distribuida W3C.
 - 📐 [**ADR-020**](./decisions/ADR-020-unified-deployment-governance-and-script-retirement.md): Gobernanza Unificada de Despliegue, CLI Canónico con Taskfile y Retiro de Scripts Legados (Consolida ADR-026).
-- 📐 [**ADR-023**](./decisions/ADR-023-typescript-native-compiler-adoption.md): Adopción del Compilador Nativo de TypeScript (`node` con strip-types nativo) y Desacoplamiento de Bundlers.
+- 📐 [**ADR-023**](./decisions/ADR-023-typescript-native-compiler-adoption.md): Adopción del Compilador Nativo de TypeScript 7.x (port en Go), manteniendo `esbuild` y `Vite`.
 - 📐 [**ADR-025**](./decisions/ADR-025-management-plane-runtime-plane-and-cloud-ready-separation.md): Segregación del Plano de Gestión, Plano de Runtime y Separación Cloud-Ready.
 - 📐 [**ADR-027**](./decisions/ADR-027-resilience-fail-open-vs-fail-closed-contracts.md): Formalización de Contratos de Resiliencia: Fail-Open vs. Fail-Closed en Backend y Frontend.
 - 📐 [**ADR-030**](./decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md): Modelo de Entornos: Dev Local, Pre-Prod en Proxmox LXC y Prod Cloud Agnóstico (Consolida ADR-024).

@@ -298,4 +298,15 @@ export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
     description:
       'Comprueba las 18 reglas de tipo con sus cuatro colores y el cumplimiento WCAG AA de cada insignia y del degradado Mega.',
   },
+  'tests/frontend/html_coep_lcp.test.ts': {
+    type: 'Frontend / Unit',
+    targetDomain: 'Seguridad COEP y Optimización LCP en Frontend',
+    targetArtifacts: [
+      `${SRC}/components/modal-detail.ts`,
+      `${SRC}/components/admin-table.ts`,
+      `${SRC}/components/pokemon-card.ts`,
+    ],
+    description:
+      'Verifica crossorigin="anonymous" en modal de detalle y tabla backoffice bajo COEP: require-corp y que fetchpriority="high" se emita sin escapar (AUD-APP-COEP-001, AUD-APP-LCP-001).',
+  },
 };

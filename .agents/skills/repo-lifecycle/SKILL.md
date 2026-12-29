@@ -166,6 +166,7 @@ Al procesar el baseline fechado más reciente, `repo-lifecycle` ejecuta [`script
 
 ## Referencias Compartidas
 
+- **Contrato Común de Skills:** [skill-contract.md](../_shared/skill-contract.md)
 - **Contrato de Impacto CI:** [ci-impact.yaml](../../../.github/ci-impact.yaml)
 - **Fases, Estados y Frescura:** [references/lifecycle-phases-and-freshness.md](references/lifecycle-phases-and-freshness.md)
 - **Demarcación de Skills:** [references/skills-demarcation.md](references/skills-demarcation.md)
