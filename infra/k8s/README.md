@@ -9,7 +9,8 @@ Este directorio contiene las definiciones declarativas de plataforma, políticas
 | Componente | Rol y Taxonomía | Propósito y Alcance |
 | :--- | :--- | :--- |
 | **`eso/`** | 🟢 **ACTIVE** | External Secrets Operator y `ClusterSecretStore` canónico consolidado ([`eso/README.md`](eso/README.md)). |
-| **`namespace-pod-security.yaml`** | 🟢 **ACTIVE** | Admisión de Pod Security Standards (PSS `baseline` enforce / `restricted` audit y warn). |
+| **`bootstrap/eso-auth-delegator.yaml`** | 🟢 **ACTIVE** | `ClusterRoleBinding` `system:auth-delegator` para `TokenReview` de ESO en pre-prod (`task platform:bootstrap:preprod`). |
+| **`namespace-pod-security.yaml`** | 🟢 **ACTIVE** | Admisión de Pod Security Standards (PSS `restricted` en `enforce`, `audit` y `warn` para el namespace canónico `pokemon-app`). |
 | **`policies/`** | 🟢 **ACTIVE** | Políticas de admisión de seguridad Kyverno (`disallow-latest-tag`, `pod-security-standards`, `require-seccomp-profile`, `verify-image-signature`). |
 | **`kyverno-cosign-policy.yaml`** | 🟢 **ACTIVE** | Verificación criptográfica de firma de imágenes OCI con Cosign / Sigstore. |
 | **`kind-cluster.yaml`** | 🔵 **SUPPORTED** | Configuración de clúster multi-nodo KinD (1 control plane, 2 workers) con `extraPortMappings` para CI y desarrollo local. |
@@ -24,11 +25,13 @@ Este directorio contiene las definiciones declarativas de plataforma, políticas
 infra/k8s/
 ├── README.md                          # Este documento de arquitectura y controles de plataforma
 ├── kind-cluster.yaml                  # [SUPPORTED] Clúster KinD de 3 nodos para CI y desarrollo local
-├── namespace-pod-security.yaml        # [ACTIVE] Configuración PSS de namespaces pokemon-app / pokemon-preprod
+├── namespace-pod-security.yaml        # [ACTIVE] Configuración PSS (restricted) del namespace canónico pokemon-app
 ├── kyverno-cosign-policy.yaml         # [ACTIVE] ClusterPolicy de verificación de firmas Cosign
+├── bootstrap/                         # [ACTIVE] Recursos RBAC de arranque de plataforma
+│   └── eso-auth-delegator.yaml        # ClusterRoleBinding system:auth-delegator para ESO en pre-prod
 ├── eso/                               # [ACTIVE] External Secrets Operator (ClusterSecretStore unificado)
 │   ├── README.md                      # Documentación y taxonomía de secrets management
-│   ├── cluster-secret-store.yaml      # SSOT canónica de ClusterSecretStores (Vault y AWS)
+│   ├── cluster-secret-store.yaml      # SSOT canónica de ClusterSecretStore (Vault pre-prod; sin AWS, ADR-030)
 │   ├── external-secret-pokedex.yaml   # ExternalSecret estático de referencia técnica
 │   └── backup-offsite-externalsecret.yaml.template # Plantilla para credenciales de backup off-site
 ├── jobs/                              # [SUPPORTED] Jobs de prueba y diagnóstico de seguridad
@@ -39,7 +42,9 @@ infra/k8s/
 │   ├── require-seccomp-profile.yaml   # Enforcement de perfiles RuntimeDefault de seccomp
 │   └── verify-image-signature.yaml    # Validación de atestaciones y firmas de artefactos OCI
 └── kyverno-test/                      # [SUPPORTED] Casos de prueba declarativos para Kyverno CLI
-    └── kyverno-test.yaml              # Matriz de evaluación de políticas vs recursos de prueba
+    ├── kyverno-test.yaml              # Matriz de evaluación de políticas vs recursos de prueba
+    ├── pod-security-standards/        # Pruebas dedicadas a PSS Restricted
+    └── require-seccomp-profile/       # Pruebas dedicadas a perfil seccomp RuntimeDefault
 ```
 
 ---
@@ -48,10 +53,9 @@ infra/k8s/
 
 ### 1. Pod Security Standards (PSS)
 
-Kubernetes aplica Pod Security Admission de forma nativa a nivel de namespace:
+Kubernetes aplica Pod Security Admission de forma nativa a nivel de namespace (`pokemon-app`):
 
-- **Enforce (`baseline`):** Previene elevaciones de privilegios graves conocidas sin bloquear despliegues estándar.
-- **Audit & Warn (`restricted`):** Registra y emite advertencias ante cualquier desviación del perfil restrictivo para asegurar convergencia continua hacia mínimos privilegios.
+- **Enforce, Audit & Warn (`restricted`):** `namespace-pod-security.yaml` aplica el perfil `restricted` en los tres modos para garantizar ejecución no privilegiada (`runAsNonRoot`, sin elevación de privilegios, capabilities eliminadas y seccomp `RuntimeDefault`).
 
 ### 2. Políticas de Admisión con Kyverno (`policies/`)
 

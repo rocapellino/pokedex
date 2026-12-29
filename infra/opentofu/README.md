@@ -6,7 +6,7 @@ Este directorio contiene las definiciones declarativas de **OpenTofu** (alternat
 
 ## 🏛️ Filosofía de Arquitectura: Core Portable & Backends Desacoplados
 
-La aplicación Pokédex está empaquetada como un **Helm Chart agnóstico y portable** (`infra/helm/pokedex`). La capa de OpenTofu se encarga exclusivamente de aprovisionar los recursos de computo, red y almacenamiento necesarios para que el clúster Kubernetes opere:
+La aplicación Pokédex está empaquetada como un **Helm Chart agnóstico y portable** (`infra/helm/pokedex`). La capa de OpenTofu se encarga exclusivamente de aprovisionar los recursos de cómputo, red y almacenamiento necesarios para que el clúster Kubernetes opere:
 
 ```text
                      POKÉDEX PLATFORM
@@ -40,16 +40,23 @@ infra/opentofu/
 │   ├── backend.tf.example         # Plantilla para estado remoto seguro (S3/GCS con SSE y bloqueo)
 │   ├── proxmox/                   # [ACTIVE] Backend On-Premise: LXC K3s de pre-prod, Vault y Bastion
 │   │   ├── main.tf
+│   │   ├── outputs.tf
 │   │   ├── providers.tf
+│   │   ├── terraform.tfvars.example
 │   │   ├── variables.tf
 │   │   └── versions.tf
 │   ├── lab/                       # [SUPPORTED] Entorno de laboratorio para VMs efímeras de prueba
 │   │   ├── main.tf
+│   │   ├── outputs.tf
 │   │   ├── providers.tf
+│   │   ├── terraform.tfvars.example
 │   │   ├── variables.tf
 │   │   └── versions.tf
 │   └── cloud-template/            # [BLUEPRINT] Base agnóstica del blueprint prod cloud (ADR-030)
 │       ├── main.tf
+│       ├── outputs.tf
+│       ├── README.md
+│       ├── terraform.tfvars.example
 │       └── variables.tf
 └── modules/                       # Módulos reutilizables compartidos
     ├── compute/                   # Contrato de especificación de recursos de cómputo
@@ -95,3 +102,11 @@ task infra:validate
 1. **Sin Credenciales Hardcodeadas:** Variables sensibles como tokens de API y claves SSH se inyectan mediante variables de entorno (`TF_VAR_*`) o secrets managers.
 2. **Estado Remoto Cifrado:** No se almacenan archivos `.tfstate` locales en el repositorio (están explícitamente excluidos en `.gitignore`).
 3. **Versiones Fijas:** Todos los proveedores y módulos oficiales declaran versiones semánticas fijas.
+
+---
+
+## 📚 Referencias
+
+- [`environments/cloud-template/README.md`](environments/cloud-template/README.md): Plantilla cloud-neutral y parámetros de entrada.
+- [ADR-012: Gestión de Estados IaC, Bloqueo y Cifrado](../../docs/decisions/ADR-012-iac-state-management-and-encryption.md)
+- [ADR-030: Modelo de Entornos (Dev Local, Pre-Prod Proxmox y Prod Cloud)](../../docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)
