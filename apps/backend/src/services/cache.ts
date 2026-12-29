@@ -44,6 +44,7 @@ export async function connectRedis(): Promise<boolean> {
 
       redisClient.on('close', () => {
         isRedisConnected = false;
+        redisClient = null;
       });
 
       await redisClient.connect();
