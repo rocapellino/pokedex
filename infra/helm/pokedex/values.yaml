@@ -192,7 +192,7 @@ redis:
     # INFRA-005: digest en campo dedicado. Antes viajaba incrustado en `tag`
     # ("7-alpine@sha256:..."), lo que impedía migrar a un campo `digest`
     # explícito sin reescribir la etiqueta completa.
-    digest: "sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc"
+    digest: "sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1"
     pullPolicy: IfNotPresent
   port: 6379
   auth:
