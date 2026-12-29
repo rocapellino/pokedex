@@ -230,47 +230,54 @@ test('🛡️ Supply Chain Security: Publish job implementa firma Cosign, atesta
   );
 });
 
-test('🛡️ Supply Chain Security: Política Kyverno verify-image-signature existe y define reglas estrictas', () => {
+test('🛡️ Supply Chain Security: Política Kyverno verify-image-signature existe y define reglas estrictas (policies.kyverno.io/v1)', () => {
   const policyPath = 'infra/k8s/policies/verify-image-signature.yaml';
   assert.ok(
     fs.existsSync(path.join(ROOT_DIR, policyPath)),
     'verify-image-signature.yaml debe existir en infra/k8s/policies/',
   );
 
-  /** Entradas `keyless` de todas las reglas `verifyImages` de una política. */
-  const keylessEntries = (policy: any) =>
-    (policy.spec.rules as any[])
-      .flatMap((rule) => rule.verifyImages ?? [])
-      .flatMap((verify) => (verify.attestors ?? []).flatMap((a: any) => a.entries ?? []))
-      .map((entry) => entry.keyless);
-
-  // Política amplia de gobernanza (Audit) y política autoritativa de la aplicación (Enforce): mismo emisor y sujeto.
+  // Política amplia de gobernanza (Audit) y política autoritativa de la aplicación (Deny / Enforce): mismo emisor y sujeto.
   for (const [file, action] of [
     [policyPath, 'Audit'],
-    ['infra/k8s/kyverno-cosign-policy.yaml', 'Enforce'],
+    ['infra/k8s/kyverno-cosign-policy.yaml', 'Deny'],
   ] as const) {
     const policy = readYaml(file);
-    assert.equal(policy.kind, 'ClusterPolicy', `${file} debe ser un ClusterPolicy`);
-    assert.equal(policy.spec.validationFailureAction, action, `${file} debe operar en modo ${action}`);
-
-    const verify = (policy.spec.rules as any[]).flatMap((rule) => rule.verifyImages ?? []);
-    assert.ok(verify.length > 0, `${file} debe contener bloque verifyImages`);
+    assert.equal(policy.apiVersion, 'policies.kyverno.io/v1', `${file} debe usar policies.kyverno.io/v1`);
+    assert.equal(policy.kind, 'ImageValidatingPolicy', `${file} debe ser un ImageValidatingPolicy`);
     assert.ok(
-      verify.every((v) => v.imageReferences.every((ref: string) => ref.startsWith('ghcr.io/rocapellino/'))),
+      Array.isArray(policy.spec.validationActions) && policy.spec.validationActions.includes(action),
+      `${file} debe operar con validationActions: [${action}]`,
+    );
+
+    const refs = (policy.spec.matchImageReferences as Array<{ glob?: string }>) ?? [];
+    assert.ok(refs.length > 0, `${file} debe contener bloque matchImageReferences`);
+    assert.ok(
+      refs.every((r) => typeof r.glob === 'string' && r.glob.startsWith('ghcr.io/rocapellino/')),
       `${file} solo debe aplicar a imágenes de ghcr.io/rocapellino/`,
     );
 
-    const keyless = keylessEntries(policy);
-    assert.ok(keyless.length > 0, `${file} debe requerir verificación keyless`);
+    const attestors =
+      (policy.spec.attestors as Array<{ cosign?: { keyless?: { issuer: string; subject: string } } }>) ?? [];
+    const keyless = attestors
+      .map((a) => a.cosign?.keyless)
+      .filter((k): k is { issuer: string; subject: string } => Boolean(k));
+    assert.ok(keyless.length > 0, `${file} debe requerir verificación keyless Cosign`);
     for (const entry of keyless) {
       assert.equal(entry.issuer, GITHUB_OIDC_ISSUER, `${file} debe exigir el emisor OIDC de GitHub Actions`);
       assert.equal(entry.subject, SIGNER_SUBJECT, `${file} debe validar el subject exacto del workflow en main`);
     }
+
+    const validations = (policy.spec.validations as Array<{ expression?: string }>) ?? [];
+    assert.ok(
+      validations.some((v) => v.expression?.includes('verifyImageSignatures(')),
+      `${file} debe validar firmas mediante verifyImageSignatures(...) en CEL`,
+    );
   }
   assert.ok(fs.existsSync(path.join(ROOT_DIR, CI)), 'el workflow firmante del subject (ci.yaml) debe existir');
   assert.deepEqual(
-    readYaml(policyPath).spec.rules[0].verifyImages[0].imageReferences,
-    ['ghcr.io/rocapellino/*'],
+    readYaml(policyPath).spec.matchImageReferences,
+    [{ glob: 'ghcr.io/rocapellino/*' }],
     'Debe aplicar a imágenes de ghcr.io/rocapellino/*',
   );
 });

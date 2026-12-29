@@ -1,5 +1,5 @@
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: require-seccomp-profile
   annotations:
@@ -13,33 +13,25 @@ metadata:
       del runtime para reducir la superficie de ataque a nivel del kernel Linux.
       Formalizado en ADR-017.
 spec:
-  validationFailureAction: Enforce
-  rules:
-    - name: check-seccomp-profile
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-      validate:
-        message: >-
-          Se debe declarar seccompProfile.type: RuntimeDefault o Localhost en el securityContext
-          del Pod o de cada contenedor (ADR-017: require-seccomp-profile).
-        anyPattern:
-          - spec:
-              securityContext:
-                seccompProfile:
-                  type: "RuntimeDefault | Localhost"
-          - spec:
-              containers:
-                - securityContext:
-                    seccompProfile:
-                      type: "RuntimeDefault | Localhost"
-              =(initContainers):
-                - securityContext:
-                    seccompProfile:
-                      type: "RuntimeDefault | Localhost"
-              =(ephemeralContainers):
-                - securityContext:
-                    seccompProfile:
-                      type: "RuntimeDefault | Localhost"
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allContainers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])"
+    - name: allowedTypes
+      expression: "['RuntimeDefault', 'Localhost']"
+    - name: podSeccompValid
+      expression: "object.spec.?securityContext.?seccompProfile.?type.orValue('') in variables.allowedTypes"
+  validations:
+    - message: >-
+        Se debe declarar seccompProfile.type: RuntimeDefault o Localhost en el securityContext
+        del Pod o de cada contenedor (ADR-017: require-seccomp-profile).
+      expression: >-
+        (variables.podSeccompValid && variables.allContainers.all(c, !has(c.securityContext) || !has(c.securityContext.seccompProfile) || c.securityContext.seccompProfile.?type.orValue('') in variables.allowedTypes))
+        || variables.allContainers.all(c, c.?securityContext.?seccompProfile.?type.orValue('') in variables.allowedTypes)

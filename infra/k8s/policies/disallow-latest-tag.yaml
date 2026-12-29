@@ -1,5 +1,5 @@
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: disallow-latest-tag
   annotations:
@@ -11,21 +11,17 @@ metadata:
       Exige que los contenedores utilicen imágenes con versiones inmutables o digests,
       rechazando el uso del tag 'latest' en producción.
 spec:
-  validationFailureAction: Enforce
-  rules:
-    - name: validate-image-tag
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-      validate:
-        message: "El uso del tag ':latest' está estrictamente prohibido en producción. Debe utilizar un tag de versión inmutable o un digest SHA-256."
-        pattern:
-          spec:
-            containers:
-              - image: "!*:latest"
-            =(initContainers):
-              - image: "!*:latest"
-            =(ephemeralContainers):
-              - image: "!*:latest"
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allContainers
+      expression: "object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])"
+  validations:
+    - message: "El uso del tag ':latest' está estrictamente prohibido en producción. Debe utilizar un tag de versión inmutable o un digest SHA-256."
+      expression: "variables.allContainers.all(c, !c.image.endsWith(':latest'))"

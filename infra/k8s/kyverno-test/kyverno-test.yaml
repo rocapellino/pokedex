@@ -8,13 +8,11 @@ resources:
   - resources.yaml
 results:
   - policy: disallow-latest-tag
-    rule: validate-image-tag
     kind: Pod
     resources:
       - pod-valid
     result: pass
   - policy: disallow-latest-tag
-    rule: validate-image-tag
     kind: Pod
     resources:
       - pod-invalid

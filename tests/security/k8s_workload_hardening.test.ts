@@ -144,16 +144,16 @@ test('🛡️ K8s Quality Gates: infra.yaml ejecuta kubeconform, kube-linter y k
   }
 });
 
-test('🛡️ Kyverno Security: ClusterPolicy pod-security-standards define perfil Restricted en tiempo de admisión', () => {
+test('🛡️ Kyverno Security: ValidatingPolicy pod-security-standards define perfil Restricted en CEL (policies.kyverno.io/v1)', () => {
   const policy = readYaml('infra/k8s/policies/pod-security-standards.yaml');
-  assert.equal(policy.kind, 'ClusterPolicy');
-  assert.equal(
-    policy.spec.validationFailureAction,
-    'Enforce',
-    'la política debe bloquear en admisión, no solo auditar',
+  assert.equal(policy.apiVersion, 'policies.kyverno.io/v1');
+  assert.equal(policy.kind, 'ValidatingPolicy');
+  assert.ok(
+    Array.isArray(policy.spec.validationActions) && policy.spec.validationActions.includes('Deny'),
+    'la política debe bloquear en admisión (validationActions: [Deny]), no solo auditar',
   );
 
-  const rules = policy.spec.rules.map((r: { name: string }) => r.name);
+  const messages = (policy.spec.validations as Array<{ message: string }>).map((v) => v.message).join('\n');
   for (const rule of [
     'require-run-as-non-root',
     'disallow-privileged-containers',
@@ -161,7 +161,7 @@ test('🛡️ Kyverno Security: ClusterPolicy pod-security-standards define perf
     'disallow-privilege-escalation',
     'require-drop-all-capabilities',
   ]) {
-    assert.ok(rules.includes(rule), `la política debe declarar la regla ${rule}`);
+    assert.ok(messages.includes(rule), `la política debe declarar la validación CEL ${rule}`);
   }
 
   const suite = readYaml('infra/k8s/kyverno-test/pod-security-standards/kyverno-test.yaml');
@@ -376,12 +376,15 @@ test('🛡️ Admission Control: ADR-017 formaliza Kyverno ClusterPolicies, PSS 
   assert.ok(fs.existsSync(cosignPolicyPath), 'kyverno-cosign-policy.yaml debe existir en infra/k8s/');
   assert.ok(fs.existsSync(namespacePsaPath), 'namespace-pod-security.yaml debe existir en infra/k8s/');
 
-  // 4. Política seccomp documenta RuntimeDefault
+  // 4. Política seccomp documenta RuntimeDefault y bloquea con Deny (policies.kyverno.io/v1)
+  const seccompPolicy = readYaml('infra/k8s/policies/require-seccomp-profile.yaml');
   const seccompContent = fs.readFileSync(seccompPolicyPath, 'utf-8');
+  assert.equal(seccompPolicy.apiVersion, 'policies.kyverno.io/v1');
+  assert.equal(seccompPolicy.kind, 'ValidatingPolicy');
   assert.ok(seccompContent.includes('RuntimeDefault'), 'require-seccomp-profile.yaml debe exigir RuntimeDefault');
   assert.ok(
-    seccompContent.includes('Enforce'),
-    'require-seccomp-profile.yaml debe usar validationFailureAction: Enforce',
+    Array.isArray(seccompPolicy.spec.validationActions) && seccompPolicy.spec.validationActions.includes('Deny'),
+    'require-seccomp-profile.yaml debe usar validationActions: [Deny]',
   );
 
   // 5. Namespace PSA en modo restricted

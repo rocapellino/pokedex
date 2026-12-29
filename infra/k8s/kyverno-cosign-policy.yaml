@@ -1,12 +1,12 @@
 # ==============================================================================
-# Kyverno ClusterPolicy: Verificación de Firma Cosign en Modo Enforce (App Core)
-# Propósito: Política autoritativa bloqueante (Enforce) para las imágenes de la
+# Kyverno ImageValidatingPolicy: Verificación de Firma Cosign en Modo Enforce (App Core)
+# Propósito: Política autoritativa bloqueante (Deny / Enforce) para las imágenes de la
 # aplicación Pokédex (ghcr.io/rocapellino/pokedex:*). Impide el despliegue de
 # cualquier imagen de la app que carezca de firma Cosign keyless válida y registro
 # en el log de transparencia de Sigstore Rekor.
 # ==============================================================================
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
 metadata:
   name: check-pokedex-cosign-signature
   annotations:
@@ -19,22 +19,27 @@ metadata:
       estén firmadas criptográficamente con Cosign usando el emisor OIDC de GitHub Actions
       y el repositorio rocapellino/pokedex en modo keyless (Sigstore).
 spec:
-  validationFailureAction: Enforce
-  webhookTimeoutSeconds: 30
-  rules:
-    - name: verify-pokedex-signature
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-      verifyImages:
-        - imageReferences:
-            - "ghcr.io/rocapellino/pokedex*"
-          attestors:
-            - entries:
-                - keyless:
-                    issuer: "https://token.actions.githubusercontent.com"
-                    subject: "https://github.com/rocapellino/pokedex/.github/workflows/ci.yaml@refs/heads/main"
-                    rekor:
-                      url: "https://rekor.sigstore.dev"
+  validationActions:
+    - Deny
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "ghcr.io/rocapellino/pokedex*"
+  attestors:
+    - name: githubActionsOidc
+      cosign:
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+        keyless:
+          issuer: "https://token.actions.githubusercontent.com"
+          subject: "https://github.com/rocapellino/pokedex/.github/workflows/ci.yaml@refs/heads/main"
+  validations:
+    - message: "Las imágenes de Pokédex (ghcr.io/rocapellino/pokedex*) deben contar con firma Cosign keyless válida verificada en Sigstore Rekor."
+      expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.githubActionsOidc])).all(e, e > 0)

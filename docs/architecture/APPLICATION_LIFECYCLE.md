@@ -72,8 +72,8 @@ flowchart TD
     subgraph F6["☸️ FASE 6: GitOps & Control de Admisión (Kyverno)"]
         GHCR_PUB --> ARGO_SYNC["ArgoCD sincroniza estado deseado"]
         ARGO_SYNC --> K8S_DEPLOY["Solicitud de Creación/Update de Pods"]
-        K8S_DEPLOY --> KYVERNO_CHECK{"🛡️ Kyverno ClusterPolicy\n(kyverno-cosign-policy.yaml)"}
-        KYVERNO_CHECK -->|Sin firma o workflow no autorizado| REJECT["🚫 Bloquear Despliegue (Enforce)"]
+        K8S_DEPLOY --> KYVERNO_CHECK{"🛡️ Kyverno ImageValidatingPolicy\n(kyverno-cosign-policy.yaml)"}
+        KYVERNO_CHECK -->|Sin firma o workflow no autorizado| REJECT["🚫 Bloquear Despliegue (Deny)"]
         KYVERNO_CHECK -->|Firma OIDC legítima verificada en Rekor| ACCEPT["✅ Admitir Pod en Clúster"]
         ACCEPT --> PROXMOX_K8S["🖥️ On-Premise (Proxmox VE)"]
         ACCEPT -.-> CLOUD_EKS["☁️ Prod Cloud (blueprint inactivo)"]
