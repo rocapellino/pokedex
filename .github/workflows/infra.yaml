@@ -151,7 +151,7 @@ jobs:
       - name: 7. Instalar y Ejecutar Kyverno CLI (Tests de Políticas de Admisión)
         run: |
           # renovate: datasource=github-releases depName=kyverno/kyverno
-          KYVERNO_VERSION="v1.19.2"
+          KYVERNO_VERSION="v1.20.0"
           KYVERNO_SHA256="357eaf1df8bc24ddd5a73979fadeaae6a032e8710f11af264229756e4956bf4a"
           curl -sL --proto '=https' --tlsv1.2 \
             "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz" \
