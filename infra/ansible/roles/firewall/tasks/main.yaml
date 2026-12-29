@@ -27,6 +27,7 @@
   loop:
     - '80'
     - '443'
+  when: "'k8s_cluster' in group_names"
 
 - name: 5. Permitir puerto proxy administrativo (8080) solo desde red administrativa
   community.general.ufw:
@@ -34,6 +35,7 @@
     port: '8080'
     proto: tcp
     src: "{{ mgmt_network }}"
+  when: "'k8s_cluster' in group_names"
 
 - name: 6. Permitir puertos internos de Kubernetes (API, Kubelet, etcd) restringido a nodos
   community.general.ufw:
@@ -47,6 +49,17 @@
     - { port: '2379:2380', comment: 'etcd server client API' }
   when: "'k8s_cluster' in group_names"
 
-- name: 7. Asegurar Firewall UFW habilitado
+- name: 7. Permitir API de HashiCorp Vault (8200) únicamente desde redes de clúster y gestión
+  community.general.ufw:
+    rule: allow
+    port: '8200'
+    proto: tcp
+    src: "{{ item }}"
+  loop:
+    - "{{ k8s_network }}"
+    - "{{ mgmt_network }}"
+  when: "'vault_servers' in group_names"
+
+- name: 8. Asegurar Firewall UFW habilitado
   community.general.ufw:
     state: enabled

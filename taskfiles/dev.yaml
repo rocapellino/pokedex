@@ -64,6 +64,16 @@ tasks:
       - kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/calico.yaml
       - kubectl -n kube-system set env daemonset/calico-node FELIX_IGNORELOOSERPF=true
 
+  worktree:create:
+    desc: "Gobernanza: Crea un Git worktree canónico bajo ../.worktrees/<repo-slug>/"
+    cmds:
+      - npm run worktree:create -- {{.CLI_ARGS}}
+
+  worktree:cleanup:
+    desc: "Gobernanza: Retira de forma segura un worktree gobernado o no canónico"
+    cmds:
+      - npm run worktree:cleanup -- {{.CLI_ARGS}}
+
   worktree:list:
     desc: "Gobernanza: Lista los Git worktrees registrados y su estado de cumplimiento"
     cmds:
@@ -78,3 +88,18 @@ tasks:
     desc: "Gobernanza: Limpia referencias huérfanas de worktrees eliminados en Git"
     cmds:
       - npm run worktree:prune
+
+  db:generate:
+    desc: "Genera una nueva migración DDL declarativa con Drizzle Kit"
+    cmds:
+      - npm run db:generate
+
+  db:migrate:
+    desc: "Aplica migraciones Drizzle contra DIRECT_DATABASE_URL (PostgreSQL 5432)"
+    cmds:
+      - npm run db:migrate
+
+  db:studio:
+    desc: "Abre Drizzle Studio para inspección visual del esquema local"
+    cmds:
+      - npm run db:studio

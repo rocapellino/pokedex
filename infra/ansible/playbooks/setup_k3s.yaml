@@ -19,7 +19,7 @@
     k3s_version: "v1.36.4+k3s1"
     cilium_version: "1.20.5"
     cni_provider: "{{ cni_provider | default('cilium') }}"
-    k3s_install_exec: "{{ '--flannel-backend=none --disable-network-policy --disable servicelb --write-kubeconfig-mode 644' if (cni_provider | default('cilium')) == 'cilium' else '--write-kubeconfig-mode 644' }}"
+    k3s_install_exec: "{{ '--flannel-backend=none --disable-network-policy --disable servicelb --write-kubeconfig-mode 600' if (cni_provider | default('cilium')) == 'cilium' else '--write-kubeconfig-mode 600' }}"
     cilium_namespace: "kube-system"
     cilium_operator_replicas: 1
     cilium_hubble_enabled: false

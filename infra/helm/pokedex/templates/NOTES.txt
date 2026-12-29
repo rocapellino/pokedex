@@ -7,14 +7,14 @@
 {{- $scheme := ternary "https" "http" (and .Values.gatewayApi.tls .Values.gatewayApi.tls.enabled) }}
 {{- range $host := .Values.gatewayApi.hostnames }}
   - Frontend Web: {{ $scheme }}://{{ $host }}/
-  - API Healthz:  {{ $scheme }}://{{ $host }}/api/healthz
-  - API Docs:     {{ $scheme }}://{{ $host }}/api/docs
+  - API Healthz:  {{ $scheme }}://{{ $host }}/healthz (Readyz: /readyz)
+  - API Version:  {{ $scheme }}://{{ $host }}/api/v1/version
 {{- end }}
 {{- else if .Values.ingress.enabled }}
 {{- range $host := .Values.ingress.hosts }}
   - Frontend Web: http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/
-  - API Healthz:  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/api/healthz
-  - API Docs:     http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/api/docs
+  - API Healthz:  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/healthz (Readyz: /readyz)
+  - API Version:  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/api/v1/version
 {{- end }}
 {{- else if contains "NodePort" .Values.web.service.type }}
   export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "pokedex.fullname" . }}-web-svc)
