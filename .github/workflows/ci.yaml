@@ -299,8 +299,10 @@ jobs:
         # validando silenciosamente menos archivos.
         # CI-008: el árbol incluye AGENTS.md y .agents/, que `ci-impact.yaml` clasifica
         # como documentación y que antes ningún job lintaba.
-        # `scripts/lint-markdown.ts` ahora falla si se le pasa una ruta inexistente.
-        run: npm run lint:md -- README.md SECURITY.md AGENTS.md docs/ .agents/ .mcp/ .github/pull_request_template.md
+        # `scripts/lint-markdown.ts` respeta `.markdownlintignore` y valida todos los
+        # archivos `.md` del monorepo, incluidos READMEs satélite (`apps/`, `packages/`,
+        # `infra/`, `gitops/`), `AGENTS.md`, `.agents/` y `.mcp/` (AUD-CI-02).
+        run: npm run lint:md -- README.md SECURITY.md AGENTS.md docs/ .agents/ .mcp/ .github/pull_request_template.md apps/ packages/ infra/ gitops/
 
       - name: 5. Validar Gobernanza Documental
         # CI-008: `docs:validate` (enlaces relativos, esquemas de archivo local e

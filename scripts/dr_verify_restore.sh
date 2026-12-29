@@ -65,11 +65,11 @@ if [[ -z "${BACKUP_FILE}" || "${BACKUP_FILE}" == "--dry-run" ]]; then
 fi
 
 # Modo simulación / validación sintética si no hay dump previo
+TEST_TMP_DIR=""
 if [[ -z "${BACKUP_FILE}" || ! -f "${BACKUP_FILE}" ]]; then
   if [[ "${DRY_RUN}" == "true" ]]; then
     echo "ℹ️ [DR Verification: Dry-Run] No se detectó dump previo. Generando muestra cifrada efímera para prueba de ciclo completo..."
     TEST_TMP_DIR=$(mktemp -d)
-    trap 'rm -rf "${TEST_TMP_DIR}"' EXIT
 
     RAW_SAMPLE="${TEST_TMP_DIR}/sample.sql"
     cat <<'EOF' > "${RAW_SAMPLE}"
@@ -160,7 +160,12 @@ CLEANUP() {
     echo "🧹 [DR Verification] Eliminando base de datos temporal aislada (${TEMP_RESTORE_DB})..."
     psql "${DR_POSTGRES_URL}" -c "DROP DATABASE IF EXISTS ${TEMP_RESTORE_DB};" >/dev/null 2>&1 || true
   fi
-  rm -rf "${TMP_RESTORE_DIR}"
+  if [[ -n "${TMP_RESTORE_DIR:-}" ]]; then
+    rm -rf "${TMP_RESTORE_DIR}"
+  fi
+  if [[ -n "${TEST_TMP_DIR:-}" ]]; then
+    rm -rf "${TEST_TMP_DIR}"
+  fi
 }
 trap CLEANUP EXIT
 

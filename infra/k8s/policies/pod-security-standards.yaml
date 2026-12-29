@@ -10,7 +10,8 @@ metadata:
     policies.kyverno.io/description: >-
       Espeja los controles críticos de Kube-Linter en tiempo de admisión en el clúster:
       exige runAsNonRoot, readOnlyRootFilesystem, allowPrivilegeEscalation: false y
-      prohíbe contenedores privilegiados para garantizar el perfil Restricted de Kubernetes.
+      prohíbe contenedores privilegiados en containers, initContainers y ephemeralContainers
+      para garantizar el perfil Restricted de Kubernetes.
 spec:
   validationFailureAction: Enforce
   rules:
@@ -22,13 +23,29 @@ spec:
                 - Pod
       validate:
         message: "Los contenedores deben ejecutar como usuario no-root (securityContext.runAsNonRoot: true)."
-        pattern:
-          spec:
-            =(securityContext):
-              =(runAsNonRoot): true
-            containers:
-              - =(securityContext):
-                  =(runAsNonRoot): true
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+              containers:
+                - =(securityContext):
+                    =(runAsNonRoot): true
+              =(initContainers):
+                - =(securityContext):
+                    =(runAsNonRoot): true
+              =(ephemeralContainers):
+                - =(securityContext):
+                    =(runAsNonRoot): true
+          - spec:
+              containers:
+                - securityContext:
+                    runAsNonRoot: true
+              =(initContainers):
+                - securityContext:
+                    runAsNonRoot: true
+              =(ephemeralContainers):
+                - securityContext:
+                    runAsNonRoot: true
 
     - name: disallow-privileged-containers
       match:
@@ -41,6 +58,12 @@ spec:
         pattern:
           spec:
             containers:
+              - securityContext:
+                  privileged: "!true"
+            =(initContainers):
+              - securityContext:
+                  privileged: "!true"
+            =(ephemeralContainers):
               - securityContext:
                   privileged: "!true"
 
@@ -57,6 +80,12 @@ spec:
             containers:
               - securityContext:
                   allowPrivilegeEscalation: false
+            =(initContainers):
+              - securityContext:
+                  allowPrivilegeEscalation: false
+            =(ephemeralContainers):
+              - securityContext:
+                  allowPrivilegeEscalation: false
 
     - name: require-readonly-rootfs
       match:
@@ -71,6 +100,12 @@ spec:
             containers:
               - securityContext:
                   readOnlyRootFilesystem: true
+            =(initContainers):
+              - securityContext:
+                  readOnlyRootFilesystem: true
+            =(ephemeralContainers):
+              - securityContext:
+                  readOnlyRootFilesystem: true
 
     - name: require-drop-all-capabilities
       match:
@@ -83,6 +118,16 @@ spec:
         pattern:
           spec:
             containers:
+              - securityContext:
+                  capabilities:
+                    drop:
+                      - ALL
+            =(initContainers):
+              - securityContext:
+                  capabilities:
+                    drop:
+                      - ALL
+            =(ephemeralContainers):
               - securityContext:
                   capabilities:
                     drop:

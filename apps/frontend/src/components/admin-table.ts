@@ -56,7 +56,7 @@ export function renderTableRows(pokemons: Pokemon[]): SafeHtml {
         </td>
         <td>
           <div class="avatar-cell">
-            <img src="${safeImg}" alt="${p.nombre}" class="table-avatar" width="38" height="38" loading="lazy" decoding="async">
+            <img src="${safeImg}" alt="${p.nombre}" class="table-avatar" width="38" height="38" loading="lazy" decoding="async" crossorigin="anonymous">
           </div>
         </td>
         <td>

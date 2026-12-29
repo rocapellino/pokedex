@@ -26,4 +26,20 @@ spec:
     matchLabels:
       {{- include "pokedex.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: web
+{{- if .Values.pgbouncer.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "pokedex.fullname" . }}-pgbouncer-pdb
+  labels:
+    {{- include "pokedex.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pgbouncer
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "pokedex.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: pgbouncer
+{{- end }}
 {{- end }}

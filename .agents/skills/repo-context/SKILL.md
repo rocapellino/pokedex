@@ -11,7 +11,7 @@ Construir, verificar y sintetizar el contexto técnico y operativo del repositor
 
 ## Alcance y Verificaciones de Dominio
 
-- **Topología del Monorepo:** Estructura de workspaces npm (`apps/backend`, `apps/frontend`, `packages/contracts`), paquetes compartidos y límites entre capas.
+- **Topología del Monorepo:** Estructura de workspaces npm (`apps/backend`, `apps/frontend`, `packages/contracts`), cliente móvil Flutter/Dart (`apps/mobile`, ADR-032), contrato `docs/api/openapi.yaml` y límites entre capas.
 - **Stack Tecnológico Real:** Contrastar el código contra las aserciones de documentación:
   - Runtime y gestor de paquetes según `.tool-versions` y `packageManager` en `package.json`; TypeScript estricto.
   - Express + Drizzle ORM + PostgreSQL + Valkey (Redis).

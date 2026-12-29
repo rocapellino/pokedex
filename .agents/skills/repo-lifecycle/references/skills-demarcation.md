@@ -44,3 +44,13 @@ Este documento detalla la frontera operativa de cada skill coordinada por [`repo
     - Ejecuta validaciones declarativas con Kubeconform, Kube-Linter, Checkov y Kyverno (`repo-tool-exec` si faltan en local). Se diferencia de `repo-architecture`, que analiza coherencia sistémica, ADR Drift y trazado de rutas (`route-trace`).
 13. **`devsecops-preflight` (Batería Pre-PR Multi-Dominio):**
     - Ejecuta la lista de verificación técnica completa antes de abrir un PR con *Full Gate*. Está subordinada a [`change-impact-matrix.md`](../../_shared/change-impact-matrix.md): no sustituye el *Fast Track* documental ni el gate de template de `repo-pr`.
+14. **`repo-context` (Contexto Operativo):** Construye y sintetiza el estado técnico verificable desde las SSOT antes de cualquier análisis.
+15. **`repo-audit` (Fase 1, Read-Only):** Superficie de invocación de auditoría (`quick`, `full`, `delta`); delega en las skills de dominio y nunca modifica archivos.
+16. **`repo-impact` (Fase 2, Matriz de Cambios):** Calcula radio de impacto, referencias inversas y gates requeridos antes de editar.
+17. **`repo-fix` vs `repo-refactor` (Fase 3, Ejecución):** `repo-fix` remedia defectos alterando comportamiento observable (test que falla primero y trazabilidad `AUD-*`); `repo-refactor` reorganiza código preservando contratos.
+18. **`repo-architecture` (Coherencia Sistémica & `route-trace`):** Evalúa límites del monorepo, `ADR Drift` y trazado de rutas extremo a extremo por entorno.
+19. **`repo-ci` (Topología CI/CD):** Audita y optimiza workflows de GitHub Actions, permisos, DAG de `ci-impact` y herramientas invocadas por CI.
+20. **`repo-dependencies` (Ciclo de Vida de Dependencias):** Gobierna `package.json`, lockfile, `overrides`, CVEs y dependencias huérfanas.
+21. **`repo-metrics` (Telemetría Auxiliar):** Reporta métricas evolutivas (LOC, churn, cobertura, tiempos de CI) sin sustituir gates bloqueantes.
+22. **`repo-modernize` (Evaluación de Modernización):** Evalúa migraciones de runtime, frameworks o tooling bajo costo, riesgo y beneficio.
+23. **`adr-manager` & `crafting-effective-readmes` (Autoría Especializada):** Subordinadas a `repo-docs` y `documentation-governance.md` para ADRs inmutables y READMEs por audiencia.

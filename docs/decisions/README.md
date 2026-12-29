@@ -40,7 +40,7 @@ Actualmente rigen **25 decisiones arquitectónicas activas**:
 | [**ADR-017**](./ADR-017-kyverno-admission-control-and-pod-security.md) | Control de Admisión con Kyverno y Pod Security Standards (Restricted) | **Activo** | Gobernanza K8s |
 | [**ADR-018**](./ADR-018-opentelemetry-distributed-tracing-and-w3c.md) | Observabilidad con OpenTelemetry y Trazabilidad Distribuida W3C | **Activo** | Observabilidad / Tracing |
 | [**ADR-020**](./ADR-020-unified-deployment-governance-and-script-retirement.md) | Gobernanza Unificada de Despliegue, CLI Canónico con Taskfile y Retiro de Scripts | **Activo** | Gobernanza de Operaciones |
-| [**ADR-023**](./ADR-023-typescript-native-compiler-adoption.md) | Adopción del Compilador Nativo de TypeScript y Desacoplamiento de Bundlers | **Activo** | Runtime Backend |
+| [**ADR-023**](./ADR-023-typescript-native-compiler-adoption.md) | Adopción del Compilador Nativo de TypeScript 7.x (Go), manteniendo `esbuild` y `Vite` | **Activo** | Tooling / TypeScript |
 | [**ADR-025**](./ADR-025-management-plane-runtime-plane-and-cloud-ready-separation.md) | Segregación del Plano de Gestión, Plano de Runtime y Separación Cloud-Ready | **Activo** | Arquitectura de Red |
 | [**ADR-027**](./ADR-027-resilience-fail-open-vs-fail-closed-contracts.md) | Formalización de Contratos de Resiliencia: Fail-Open vs. Fail-Closed | **Activo** | Resiliencia de Software |
 | [**ADR-030**](./ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md) | Modelo de Entornos: Dev Local, Pre-Prod en Proxmox LXC y Prod Cloud Agnóstico | **Activo** | Plataforma / Entornos |

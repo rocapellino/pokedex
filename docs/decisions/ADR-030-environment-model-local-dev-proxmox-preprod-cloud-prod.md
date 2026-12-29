@@ -104,8 +104,10 @@ que no se sincroniza contra ningún clúster.
   Application lo consumía (INFRA-011).
 - **Override agnóstico.** `gitops/environments/cloud/values.yaml` reemplaza a
   `gitops/environments/aws/values.yaml`. Solo declara los puntos de variación de un proveedor,
-  como parámetros sin valores de un proveedor concreto: `ingress.className` y su emisor TLS
-  (cert-manager), `StorageClass`, nombre del `ClusterSecretStore` y hosts públicos.
+  como parámetros sin valores de un proveedor concreto: `gatewayApi.*` (`gatewayClassName`,
+  emisor TLS cert-manager; *actualizado desde `ingress.className` tras la Enmienda 2026-12-16
+  de [ADR-016](./ADR-016-ingress-tls-and-http-hardening.md) que retiró `ingress-nginx`*),
+  `StorageClass`, nombre del `ClusterSecretStore` y hosts públicos.
 - **Infraestructura.** `infra/opentofu/environments/cloud-template/` es la base del
   aprovisionamiento; `infra/opentofu/environments/aws/` se retira del árbol activo.
 - **Secretos.** La ruta lógica `pokedex/prod` queda **reservada** para prod cloud. El backend

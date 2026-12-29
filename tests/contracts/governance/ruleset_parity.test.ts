@@ -234,3 +234,14 @@ test('🔌 RULESET-001: el gate esta cableado en package.json y en un workflow p
   assert.match(workflow, /lint:ruleset/, 'El workflow debe invocar el gate');
   assert.match(workflow, /--required/, 'El workflow debe fallar si no puede verificar');
 });
+
+test('RULESET-001 (AUD-CI-RULE-001): el entrypoint CLI usa pathToFileURL y no falla en POSIX', () => {
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'scripts', 'check-ruleset-parity.ts'), 'utf-8');
+  assert.match(src, /import\s+\{\s*pathToFileURL\s*\}\s+from\s+'node:url';/, 'Debe importar pathToFileURL');
+  assert.match(
+    src,
+    /import\.meta\.url\s*===\s*pathToFileURL\(path\.resolve\(process\.argv\[1\]\)\)\.href/,
+    'La guarda CLI debe usar pathToFileURL(path.resolve(...)).href para funcionar en Linux',
+  );
+  assert.ok(!src.includes('`file:///'), 'No debe concatenar file:/// manualmente (rompe en rutas POSIX)');
+});
