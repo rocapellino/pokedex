@@ -109,7 +109,7 @@ tools:
       version_args: ["-v"]
       version_regex: '(\d+\.\d+\.\d+)'
     container:
-      image: "bridgecrew/checkov:3.2.399@sha256:764473b348d3523e2806d7096d28daa093121ab4b1589d1338b3cd2586622df3"
+      image: "bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc"
       mount_mode: "ro"
       workdir: "/repo"
       default_args: []
