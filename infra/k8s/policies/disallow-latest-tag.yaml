@@ -23,5 +23,5 @@ spec:
     - name: allContainers
       expression: "object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])"
   validations:
-    - message: "El uso del tag ':latest' está estrictamente prohibido en producción. Debe utilizar un tag de versión inmutable o un digest SHA-256."
-      expression: "variables.allContainers.all(c, !c.image.endsWith(':latest'))"
+    - message: "El uso del tag ':latest' o de imágenes sin tag/digest está estrictamente prohibido en producción. Debe utilizar un tag de versión inmutable o un digest SHA-256."
+      expression: "variables.allContainers.all(c, !c.image.endsWith(':latest') && !c.image.contains(':latest@') && (c.image.contains('@sha256:') || c.image.split('/')[c.image.split('/').size() - 1].contains(':')))"

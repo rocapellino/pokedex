@@ -89,8 +89,11 @@ export function validateProxmoxSecretArchitecture(rootDir: string): { valid: boo
   // 3. Validar Playbook de Ansible para Vault con Hardening
   if (fs.existsSync(setupVaultPlaybook)) {
     const content = fs.readFileSync(setupVaultPlaybook, 'utf-8');
-    if (!content.includes('vault operator init') || !content.includes('vault operator unseal')) {
-      reasons.push('setup_vault.yml debe incluir tareas para inicializar y desbloquear Vault');
+    if (
+      !content.includes('vault operator init') ||
+      (!content.includes('vault operator unseal') && !content.includes('/v1/sys/unseal'))
+    ) {
+      reasons.push('setup_vault.yaml debe incluir tareas para inicializar y desbloquear Vault');
     }
     if (!content.includes('tls_disable') || !content.includes('vault_tls_dir')) {
       reasons.push('setup_vault.yml debe configurar infraestructura de certificados y listener TLS');

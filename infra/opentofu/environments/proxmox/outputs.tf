@@ -19,7 +19,7 @@ output "environment_tier" {
 
 output "instance_ip" {
   description = "Dirección IPv4 estática configurada"
-  value       = var.network_ip
+  value       = split("/", var.network_ip)[0]
 }
 
 # Compatibilidad con herramientas existentes
@@ -35,7 +35,7 @@ output "vm_name" {
 
 output "vm_ip" {
   description = "Alias de compatibilidad para IP de instancia"
-  value       = var.network_ip
+  value       = split("/", var.network_ip)[0]
 }
 
 # ==============================================================================

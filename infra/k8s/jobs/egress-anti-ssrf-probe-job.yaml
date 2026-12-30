@@ -46,8 +46,8 @@ spec:
 
                 echo -n "🔍 Probando ${NAME} (${URL})... "
 
-                # Intentar conexión con timeout de 3 segundos
-                if curl -fsSL -k -m 3 --connect-timeout 3 "${URL}" >/dev/null 2>&1; then
+                # Intentar conexión con timeout de 3 segundos (sin -k ni -f: valida TLS y conectividad L7 aunque el endpoint devuelva 4xx)
+                if curl -sS -m 3 --connect-timeout 3 -o /dev/null "${URL}" >/dev/null 2>&1; then
                   STATUS="SUCCESS"
                 else
                   STATUS="FAIL"

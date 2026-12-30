@@ -60,6 +60,23 @@
     - "{{ mgmt_network }}"
   when: "'vault_servers' in group_names"
 
-- name: 8. Asegurar Firewall UFW habilitado
+- name: 8. Permitir tráfico overlay de pods y servicios K3s (CIDR interno)
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+  loop:
+    - '10.42.0.0/16'
+    - '10.43.0.0/16'
+  when: "'k8s_cluster' in group_names"
+
+- name: 9. Permitir tráfico VXLAN/overlay (8472/udp) entre nodos del clúster
+  community.general.ufw:
+    rule: allow
+    port: '8472'
+    proto: udp
+    src: "{{ k8s_network }}"
+  when: "'k8s_cluster' in group_names"
+
+- name: 10. Asegurar Firewall UFW habilitado
   community.general.ufw:
     state: enabled

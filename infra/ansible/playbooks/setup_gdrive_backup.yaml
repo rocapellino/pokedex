@@ -32,7 +32,7 @@
     # Parámetros de Activación y Directorios
     # --------------------------------------------------------------------------
     gdrive_backup_enabled: false
-    gdrive_folder: "PokedexBackups/proxmox"
+    gdrive_folder: "PokedexBackups/preprod"
     gdrive_local_backup_dir: "/var/lib/pve/local-btrfs/pokedex-backups"
     gdrive_sync_schedule: "03:00:00" # Diario a las 03:00 UTC (posterior al snapshot diario de K8s a las 02:00)
     gdrive_retention_days: 14
@@ -102,16 +102,19 @@
           LOG_FILE="/var/log/pokedex-gdrive-sync.log"
           LOCAL_DIR="{{ gdrive_local_backup_dir }}"
           REMOTE_DIR="gdrive:{{ gdrive_folder }}"
+          RCLONE_CONFIG="{{ gdrive_rclone_config_path }}"
+          export RCLONE_CONFIG
 
           echo "[$(date -u +'%Y-%m-%dT%H:%M:%SZ')] 🚀 [DR Sync] Iniciando sincronización hacia Google Drive (${REMOTE_DIR})..." >> "${LOG_FILE}"
 
           if [ ! -d "${LOCAL_DIR}" ]; then
-            echo "[$(date -u +'%Y-%m-%dT%H:%M:%SZ')] ⚠️ Directorio local ${LOCAL_DIR} no existe. Omitiendo." >> "${LOG_FILE}"
-            exit 0
+            echo "[$(date -u +'%Y-%m-%dT%H:%M:%SZ')] ❌ Directorio local ${LOCAL_DIR} no existe. Abortando (fail-closed)." >> "${LOG_FILE}"
+            exit 1
           fi
 
           # Sincronizar archivos cifrados y firmas SHA-256
           rclone sync "${LOCAL_DIR}" "${REMOTE_DIR}" \
+            --config "${RCLONE_CONFIG}" \
             --include "pokedex_*.sql.gz.enc*" \
             --include "*.sha256" \
             --log-file="${LOG_FILE}" \
@@ -119,6 +122,7 @@
 
           # Aplicar política de retención en Google Drive (> {{ gdrive_retention_days }} días)
           rclone delete "${REMOTE_DIR}" \
+            --config "${RCLONE_CONFIG}" \
             --min-age "{{ gdrive_retention_days }}d" \
             --include "pokedex_*.sql.gz.enc*" \
             --log-file="${LOG_FILE}" \

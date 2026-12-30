@@ -17,3 +17,23 @@ spec:
   containers:
     - name: api
       image: ghcr.io/rocapellino/pokedex-api:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-untagged
+  namespace: pokemon-app
+spec:
+  containers:
+    - name: api
+      image: ghcr.io/rocapellino/pokedex-api
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-digest
+  namespace: pokemon-app
+spec:
+  containers:
+    - name: api
+      image: ghcr.io/rocapellino/pokedex-api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

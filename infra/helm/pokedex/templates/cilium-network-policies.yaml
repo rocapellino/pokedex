@@ -103,4 +103,58 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "pokedex.fullname" . }}-web-cilium-l7-policy
+  labels:
+    {{- include "pokedex.labels" . | nindent 4 }}
+spec:
+  description: "Aislamiento L7 con Cilium eBPF para el frontend web de Pokédex (AUD-INF-CIL-004)"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: web
+  ingress:
+    {{- if or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled) }}
+    {{- if and .Values.gatewayApi .Values.gatewayApi.enabled (eq .Values.gatewayApi.gatewayClassName "cilium") }}
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "{{ $.Values.web.port | default 8080 }}"
+              protocol: TCP
+    {{- end }}
+    {{- with .Values.networkPolicies.ingressController }}
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": {{ .namespace | quote }}
+            {{- toYaml .podLabels | nindent 12 }}
+      toPorts:
+        - ports:
+            - port: "{{ $.Values.web.port | default 8080 }}"
+              protocol: TCP
+    {{- end }}
+    {{- end }}
+  egress:
+    # 1. Resolución DNS interna en CoreDNS
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": "kube-system"
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # 2. Proxy inverso interno hacia la API
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: api
+      toPorts:
+        - ports:
+            - port: "{{ .Values.api.port }}"
+              protocol: TCP
 {{- end }}
