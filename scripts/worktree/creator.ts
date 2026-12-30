@@ -245,9 +245,13 @@ export function createWorktree(input: TaskNamingInput, options: CreateWorktreeOp
   }
 
   // 4. Comprobar colisiones con worktrees registrados
+  const normalizePathForCompare = (p: string): string => {
+    const resolved = path.resolve(p);
+    return process.platform === 'win32' || process.platform === 'darwin' ? resolved.toLowerCase() : resolved;
+  };
   const existingWts = listWorktrees(cwd);
   const wtPathCollision = existingWts.find(
-    (w) => path.resolve(w.path).toLowerCase() === path.resolve(targetPath).toLowerCase(),
+    (w) => normalizePathForCompare(w.path) === normalizePathForCompare(targetPath),
   );
   if (wtPathCollision) {
     throw new Error(`Colisión detectada: ya existe un worktree registrado en '${targetPath}'.`);

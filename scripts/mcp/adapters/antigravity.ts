@@ -47,7 +47,11 @@ export const antigravityAdapter: McpAdapter = {
         };
 
         if (server.headers && Object.keys(server.headers).length > 0) {
-          srvConfig.headers = server.headers;
+          const resolvedHeaders: Record<string, string> = {};
+          for (const [k, v] of Object.entries(server.headers)) {
+            resolvedHeaders[k] = clientDef.env_variable_expansion ? v : (resolveEnvExpression(v) ?? v);
+          }
+          srvConfig.headers = resolvedHeaders;
         }
 
         mcpServers[server.id] = srvConfig;

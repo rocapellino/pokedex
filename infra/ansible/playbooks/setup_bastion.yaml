@@ -15,6 +15,7 @@
     # Previene mutabilidad y deriva (drift) al no depender de ramas flotantes como 'main' en incidentes.
     pokedex_git_version: "{{ bastion_git_commit_sha | default(bastion_git_version | default('HEAD')) }}"
     # Parámetros para reenvío remoto de auditoría (No-Repudio / SIEM / Loki / Syslog centralizado)
+    helm_version: "v4.3.3"
     bastion_remote_syslog_enabled: "{{ remote_syslog_enabled | default(false) }}"
     bastion_remote_syslog_host: "{{ remote_syslog_host | default('') }}"
     bastion_remote_syslog_port: "{{ remote_syslog_port | default(514) }}"
@@ -80,6 +81,8 @@
     - name: Instalar Helm (Kubernetes Package Manager)
       ansible.builtin.shell: |
         curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+      environment:
+        DESIRED_VERSION: "{{ helm_version }}"
       args:
         creates: /usr/local/bin/helm
 
@@ -97,7 +100,8 @@
         dest: "{{ pokedex_git_dest }}"
         version: "{{ pokedex_git_version }}"
         force: false
-      ignore_errors: true
+      # Modo tolerante para aprovisionamiento sin salida HTTPS a GitHub en redes aisladas
+      failed_when: false
 
     # --------------------------------------------------------------------------
     # Auditoría Forense y Trazabilidad Break-Glass (ADR-025)

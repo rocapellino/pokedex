@@ -14,10 +14,10 @@ Ejecutar auditorías y evaluaciones de seguridad DevSecOps profundas, repetibles
 - **Gestión de Secretos y Rotación:**
   - Búsqueda de secretos, tokens o credenciales expuestas en código, historial git o artefactos de build.
   - Verificación del contrato de External Secrets Operator (ESO) con HashiCorp Vault CE (`pokedex/preprod` operativo; `pokedex/prod` reservado al blueprint prod cloud inactivo, ADR-030).
-  - Cumplimiento de la rotación automatizada y del contrato Reloader ([ADR-005](../../../docs/decisions/ADR-005-secret-management.md), que consolida al retirado ADR-022).
+  - Cumplimiento de la rotación automatizada con Reloader en blueprint prod cloud y `rollout restart` controlado en `proxmox-preprod` ([ADR-005](../../../docs/decisions/ADR-005-secret-management.md), [ADR-030](../../../docs/decisions/ADR-030-environment-model-local-dev-proxmox-preprod-cloud-prod.md)).
 - **Seguridad de Aplicación y API:**
   - Validación de esquemas Zod en todas las entradas de datos externos.
-  - Aislamiento Egress y protección anti-SSRF mediante Cilium L7 NetworkPolicies.
+  - Aislamiento Egress y protección anti-SSRF mediante Cilium L7 NetworkPolicies en blueprint prod cloud y NetworkPolicies estándar L3/L4 en `proxmox-preprod` (ADR-013, ADR-030).
   - Cabeceras de seguridad HTTP (CSP, Permissions-Policy, X-Content-Type-Options, Referrer-Policy).
   - Rate limiting distribuido respaldado en Valkey / Redis.
 - **Seguridad en Contenedores y Kubernetes:**

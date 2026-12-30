@@ -58,7 +58,17 @@ export const EXCEPTIONS: { pattern: RegExp; reason: string }[] = [
   },
 ];
 
-const EXCLUDED_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.turbo', '.agents', '.terraform', '.tofu']);
+const EXCLUDED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'coverage',
+  '.turbo',
+  '.agents',
+  '.terraform',
+  '.tofu',
+  'tmp',
+]);
 const IMMUTABLE_DIRS = ['docs/audits/'];
 
 // -----------------------------------------------------------------------------
@@ -71,11 +81,11 @@ export function discoverLegacyYmlFiles(rootDir: string = ROOT): string[] {
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
-    const tracked = raw
+    return raw
       .split(/\r?\n/)
       .map((f) => f.trim().replace(/\\/g, '/'))
-      .filter((f) => f.toLowerCase().endsWith('.yml'));
-    if (tracked.length > 0) return tracked.sort();
+      .filter((f) => f.toLowerCase().endsWith('.yml'))
+      .sort();
   } catch {
     // Fallback al escaneo de filesystem
   }

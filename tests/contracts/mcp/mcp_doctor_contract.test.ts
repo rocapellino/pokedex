@@ -30,6 +30,7 @@ const TOKENS_ENV = {
   GITHUB_PERSONAL_ACCESS_TOKEN: 'token',
   SONAR_TOKEN: 'token',
   GRAFANA_SERVICE_ACCOUNT_TOKEN: 'token',
+  POSTGRES_PASSWORD: 'token',
 };
 
 test('🛡️ MCP Contrato: El reporte de diagnóstico cumple con el esquema estructural completo', () => {
@@ -136,6 +137,7 @@ test('🛡️ MCP Contrato: Servidores deshabilitados no bloquean dependenciesMe
       GITHUB_PERSONAL_ACCESS_TOKEN: 'token',
       SONAR_TOKEN: 'token',
       GRAFANA_SERVICE_ACCOUNT_TOKEN: 'token',
+      POSTGRES_PASSWORD: 'token',
     },
     cliProbeFn: () => ({ available: true, version: '1.0' }),
     trivyPluginProbeFn: () => ({ installed: true }),

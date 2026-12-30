@@ -448,7 +448,7 @@ export function runMcpDoctor(options: McpDoctorOptions = {}): DoctorReport {
   const systemTools = detectSystemTools(cliProbe, trivyPluginProbe);
 
   // 2. Diagnóstico de sincronización de clientes
-  const genCheck = generateAllClientConfigs({ check: true });
+  const genCheck = generateAllClientConfigs({ check: true, rootDir });
   const clientConfigs = genCheck.map((c) => ({
     client: c.clientId,
     path: c.targetPath,

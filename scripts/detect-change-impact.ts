@@ -19,7 +19,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import * as yaml from 'js-yaml';
 import picomatch from 'picomatch';
 
@@ -136,12 +136,12 @@ export function getChangedFilesFromGit(baseRef: string = 'origin/main'): string[
   try {
     let diffTarget = baseRef;
     try {
-      execSync(`git rev-parse --verify ${diffTarget}`, { stdio: 'ignore' });
+      execFileSync('git', ['rev-parse', '--verify', diffTarget], { stdio: 'ignore', cwd: ROOT_DIR });
     } catch {
       diffTarget = 'HEAD~1';
     }
 
-    const output = execSync(`git diff --name-only ${diffTarget}...HEAD`, {
+    const output = execFileSync('git', ['diff', '--name-only', `${diffTarget}...HEAD`], {
       encoding: 'utf-8',
       cwd: ROOT_DIR,
     });

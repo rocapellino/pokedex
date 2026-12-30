@@ -42,13 +42,20 @@ Auditar y gobernar la **topología integral de CI/CD** en GitHub Actions, asegur
 
 ### 2. Gobernanza de Workflows y Triggers
 
-- **Mapeo de Flujos Activos:** Supervisar los workflows del repositorio:
-  - `ci.yaml`: Quality Gates de código, SAST, SCA, build de contenedor y release OCI.
+- **Mapeo de Flujos Activos (19 workflows en `.github/workflows/`):**
+  - `change-impact.yaml`: Orquestador DAG (`Detect Change Impact`, `PR Governance` y `Quality Gate`).
+  - `ci.yaml`: Quality Gates de código, SAST (Semgrep), SCA (Dependency Review), build de contenedor, Trivy, SonarQube Cloud y release OCI.
+  - `web.yaml`: Validación de Frontend Web (Nginx, E2E Playwright, accesibilidad Axe-core y Lighthouse Core Web Vitals).
+  - `mobile.yaml`: Calidad, tests y builds Android/iOS del cliente Flutter/Dart.
   - `infra.yaml`: Validación granular de Helm, OpenTofu, Ansible, Checkov y prueba de integración canónica en Kind.
-  - `security-gitleaks.yaml`: Detección obligatoria de secretos en git diff. Por diseño no declara `paths` ni `paths-ignore`: es un Required Status Check que debe reportarse en todo PR, incluidos los documentales.
+  - `config-linters.yaml`: Linters de configuración condicionales (Actionlint, Zizmor con excepciones en `.github/zizmor.yaml`, Renovate config validator y ShellCheck).
+  - `security-gitleaks.yaml`: Detección obligatoria de secretos en todo PR (Required Status Check sin `paths` ni `paths-ignore`).
+  - `security-code-scanning.yaml`: CodeQL, njsscan, Hadolint y Trivy IaC.
   - `security-trivy.yaml`: Escaneo periódico y condicional de vulnerabilidades de contenedor y dependencias.
-  - `config-linters.yaml`: linters de configuración condicionales: Actionlint (con ShellCheck embebido) sobre `.github/workflows`, Zizmor (auditoría de seguridad de workflows, severidad mínima `medium`, excepciones justificadas en `.github/zizmor.yaml`) y ShellCheck sobre los `*.sh` versionados. Bloqueante a través del Quality Gate.
-  - `security-dast-zap.yaml`, `performance-k6.yaml`, `dr-simulation.yaml`: Flujos programados y de eventos específicos.
+  - `security-dast-zap.yaml`: Escaneo DAST programado con OWASP ZAP.
+  - `performance-k6.yaml` y `dr-simulation.yaml`: Pruebas de carga k6 y simulacro de Disaster Recovery.
+  - `release-tag.yaml`, `ghcr-retention.yaml`, `tag-retention.yaml`: Release semántico/promote atómico y retención de artefactos GHCR/tags.
+  - `github-security-linear-sync.yaml`, `sonar-linear-sync.yaml`, `renovate-linear-sync.yaml`, `governance-ruleset-parity.yaml`: Sincronización de hallazgos/dependencias con Linear y auditoría de paridad de rulesets.
 - **Extensión Canónica de Workflows:** todo workflow nuevo debe crearse en `.github/workflows/` con extensión **`.yaml`**. Está prohibido crear workflows con extensión `.yml`. Hoy no hay excepciones vigentes de nombre de archivo de configuración.
 - **Filtrado Eficiente de Triggers:** Mantener filtros de `paths:` y `paths-ignore:` sincronizados con el contrato declarativo de impacto para evitar arranque innecesario de máquinas virtuales.
 
