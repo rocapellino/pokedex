@@ -1,26 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Paleta de colores por tipo elemental sincronizada con el diseño de la web.
-const Map<String, Color> pokemonTypeColors = {
-  'Eléctrico': Color(0xFFF59E0B),
-  'Fuego': Color(0xFFEF4444),
-  'Agua': Color(0xFF3B82F6),
-  'Planta': Color(0xFF10B981),
-  'Psíquico': Color(0xFFEC4899),
-  'Roca': Color(0xFFB45309),
-  'Tierra': Color(0xFFD97706),
-  'Hielo': Color(0xFF06B6D4),
-  'Fantasma': Color(0xFF8B5CF6),
-  'Dragón': Color(0xFF6366F1),
-  'Normal': Color(0xFF6B7280),
-  'Lucha': Color(0xFFDC2626),
-  'Veneno': Color(0xFFA855F7),
-  'Bicho': Color(0xFF84CC16),
-  'Volador': Color(0xFF38BDF8),
-  'Acero': Color(0xFF94A3B8),
-  'Siniestro': Color(0xFF334155),
-  'Hada': Color(0xFFF472B6),
-};
+import 'pokedex_tokens.g.dart';
+
+/// Paleta de colores por tipo elemental sincronizada con `docs/design/tokens.json`.
+final Map<String, Color> pokemonTypeColors = Map.unmodifiable({
+  for (final entry in PokedexDesignTokensData.pokemonTypePalettes.entries)
+    entry.key: entry.value.color,
+});
 
 final List<String> supportedPokemonTypes = pokemonTypeColors.keys.toList(
   growable: false,
@@ -28,7 +14,12 @@ final List<String> supportedPokemonTypes = pokemonTypeColors.keys.toList(
 
 /// Devuelve el color semántico asociado a un tipo elemental en español.
 Color pokemonTypeColor(String type) =>
-    pokemonTypeColors[type] ?? const Color(0xFF6B7280);
+    pokemonTypeColors[type] ?? const Color(0xFF9CA3AF);
+
+/// Devuelve la paleta completa (sólida, texto WCAG y oficial) para un tipo en español.
+PokemonTypePalette pokemonTypePalette(String type) =>
+    PokedexDesignTokensData.pokemonTypePalettes[type] ??
+    PokedexDesignTokensData.pokemonTypePalettes['Normal']!;
 
 /// Definición de temas Material 3 (claro y oscuro) de Pokédex Mobile.
 final class PokedexTheme {

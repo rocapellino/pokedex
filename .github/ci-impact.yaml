@@ -166,6 +166,8 @@ rules:
     description: "Cliente web MPA (catálogo público y consola backoffice), componentes UI y assets estáticos"
     paths:
       - "apps/frontend/**"
+      - "docs/design/tokens.json"
+      - "scripts/sync-design-tokens.ts"
       - "scripts/generate-nginx-conf.mjs"
       - "scripts/lighthouse-stack.ts"
       - "scripts/lighthouse-summary.ts"
@@ -433,6 +435,8 @@ rules:
     description: "Cliente móvil multiplataforma Flutter (apps/mobile) y tareas Taskfile de móvil"
     paths:
       - "apps/mobile/**"
+      - "docs/design/tokens.json"
+      - "scripts/sync-design-tokens.ts"
       - "taskfiles/mobile.yaml"
     triggers:
       mobile: true
