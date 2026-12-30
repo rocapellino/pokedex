@@ -373,13 +373,18 @@ function validateSingleServer(
 }
 
 function isClientPathGitignored(configRelPath: string, gitignoreContent: string): boolean {
-  const parentDir = path.dirname(configRelPath).replaceAll('\\', '/');
+  const normalized = configRelPath.replaceAll('\\', '/');
+  const parentDir = path.dirname(normalized).replaceAll('\\', '/');
+  const lines = new Set(
+    gitignoreContent
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
   return (
-    gitignoreContent.includes(configRelPath) ||
-    gitignoreContent.includes(`/${configRelPath}`) ||
-    (parentDir !== '.' && gitignoreContent.includes(`${parentDir}/`)) ||
-    (parentDir !== '.' && gitignoreContent.includes(`/${parentDir}/`)) ||
-    gitignoreContent.includes(path.basename(configRelPath))
+    lines.has(normalized) ||
+    lines.has(`/${normalized}`) ||
+    (parentDir !== '.' && (lines.has(`${parentDir}/`) || lines.has(`/${parentDir}/`)))
   );
 }
 

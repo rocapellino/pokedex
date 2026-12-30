@@ -11,7 +11,7 @@ tasks:
   k8s:up:
     desc: "[Bootstrap/Emergencia] Despliega o actualiza la plataforma en Kubernetes mediante Helm 4 (bypass de GitOps)"
     cmds:
-      - helm upgrade --install pokedex infra/helm/pokedex --namespace pokemon-app --create-namespace
+      - helm upgrade --install pokedex infra/helm/pokedex --namespace pokemon-app --create-namespace {{.CLI_ARGS}}
 
   k8s:down:
     desc: "[Bootstrap/Emergencia] Desinstala el release de Helm pokedex del namespace pokemon-app"
@@ -27,14 +27,14 @@ tasks:
     desc: "[Dev/Bootstrap] Ejecuta el Job idempotente de siembra masiva de Pokémon en Kubernetes"
     cmds:
       - kubectl delete job pokedex-db-seed -n pokemon-app --ignore-not-found
-      - npm run tool:exec -- run helm template pokedex infra/helm/pokedex -s templates/seed-job.yaml | kubectl apply -n pokemon-app -f -
+      - npm run tool:exec -- run helm template pokedex infra/helm/pokedex -s templates/seed-job.yaml --set seedJob.enabled=true | kubectl apply -n pokemon-app -f -
       - kubectl wait --for=condition=complete --timeout=300s job/pokedex-db-seed -n pokemon-app
 
   k8s:test:
     desc: "Ejecuta pruebas de salud e integración sobre los pods y servicios de Kubernetes"
     cmds:
       - kubectl exec -n pokemon-app deploy/pokemon-api -- wget -qO- http://127.0.0.1:3000/readyz
-      - kubectl exec -n pokemon-app deploy/pokedex-web -- wget -qO- http://127.0.0.1:8080/api/readyz
+      - kubectl exec -n pokemon-app deploy/pokedex-preprod-web -- wget -qO- http://127.0.0.1:8080/api/v1/version
 
   k8s:port-forward:web:
     desc: "Inicia port-forwarding local hacia el frontend Web (http://localhost:8080)"
