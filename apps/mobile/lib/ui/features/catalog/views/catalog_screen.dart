@@ -14,6 +14,8 @@ import '../../../core/widgets/theme_mode_switcher.dart';
 import '../../detail/view_models/pokemon_detail_view_model.dart';
 import '../../detail/views/pokemon_detail_screen.dart';
 import '../view_models/catalog_view_model.dart';
+import 'active_filter_chips_bar.dart';
+import 'catalog_filters_sheet.dart';
 import 'pokemon_card.dart';
 
 /// Pantalla principal del catálogo público de Pokémon.
@@ -75,8 +77,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, _) {
-        final hasActiveFilters =
-            viewModel.selectedType != null || viewModel.searchQuery.isNotEmpty;
+        final hasActiveFilters = viewModel.hasActiveFilters;
+        void clearAll() {
+          _searchController.clear();
+          unawaited(viewModel.clearFilters());
+        }
 
         return PokedexBackdrop(
           child: Scaffold(
@@ -92,25 +97,38 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: TextField(
-                      key: const Key('catalog_search_field'),
-                      controller: _searchController,
-                      onChanged: viewModel.updateSearchQuery,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar Pokémon por nombre...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: viewModel.searchQuery.isNotEmpty
-                            ? IconButton(
-                                tooltip: 'Limpiar búsqueda',
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  viewModel.updateSearchQuery('');
-                                },
-                              )
-                            : null,
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('catalog_search_field'),
+                            controller: _searchController,
+                            onChanged: viewModel.updateSearchQuery,
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: 'Buscar Pokémon por nombre...',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: viewModel.searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      tooltip: 'Limpiar búsqueda',
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        viewModel.updateSearchQuery('');
+                                      },
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _FiltersButton(
+                          activeCount: viewModel.activeFilterCount,
+                          onPressed: () => unawaited(
+                            showCatalogFiltersSheet(context, viewModel),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(
@@ -140,15 +158,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       },
                     ),
                   ),
+                  ActiveFilterChipsBar(
+                    viewModel: viewModel,
+                    onClearAll: clearAll,
+                  ),
                   const SizedBox(height: 8),
                   Expanded(
                     child: _CatalogBody(
                       viewModel: viewModel,
                       hasActiveFilters: hasActiveFilters,
-                      onClearFilters: () {
-                        _searchController.clear();
-                        unawaited(viewModel.clearFilters());
-                      },
+                      onClearFilters: clearAll,
                       onOpenDetail: _openDetail,
                     ),
                   ),
@@ -258,6 +277,83 @@ class _CatalogGlassHeader extends StatelessWidget {
   }
 }
 
+class _FiltersButton extends StatelessWidget {
+  const _FiltersButton({required this.activeCount, required this.onPressed});
+
+  final int activeCount;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.pokedexTokens;
+    final hasActive = activeCount > 0;
+
+    return Tooltip(
+      message: 'Filtros y orden',
+      child: Material(
+        color: tokens.surfaces.bgCard,
+        borderRadius: BorderRadius.circular(PokedexDesignTokensData.radiusMd),
+        child: InkWell(
+          key: const Key('catalog_filters_button'),
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(PokedexDesignTokensData.radiusMd),
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(
+                PokedexDesignTokensData.radiusMd,
+              ),
+              border: Border.all(
+                color: hasActive
+                    ? PokedexDesignTokensData.accentBlue
+                    : tokens.surfaces.borderGlass,
+              ),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  color: hasActive
+                      ? PokedexDesignTokensData.accentBlue
+                      : tokens.surfaces.textPrimary,
+                ),
+                if (hasActive)
+                  Positioned(
+                    right: -8,
+                    top: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PokedexDesignTokensData.accentRed,
+                        borderRadius: BorderRadius.circular(
+                          PokedexDesignTokensData.radiusFull,
+                        ),
+                      ),
+                      child: Text(
+                        '$activeCount',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CatalogBody extends StatelessWidget {
   const _CatalogBody({
     required this.viewModel,
@@ -323,6 +419,15 @@ class _CatalogBody extends StatelessWidget {
                   onPressed: onClearFilters,
                   child: const Text('Limpiar filtros'),
                 ),
+              ],
+              if (viewModel.hasMore) ...[
+                const SizedBox(height: 10),
+                viewModel.isLoadingMore
+                    ? const CircularProgressIndicator()
+                    : TextButton(
+                        onPressed: viewModel.loadMore,
+                        child: const Text('Cargar más'),
+                      ),
               ],
             ],
           ),
