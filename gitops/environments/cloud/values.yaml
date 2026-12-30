@@ -25,7 +25,7 @@ api:
   replicaCount: 3
   image:
     repository: ghcr.io/rocapellino/pokedex-api
-    digest: "sha256:8cb9d163d873e539ce58b3d68b7f7558fe8fbeb70858a7eea0f9d2116235985b" # SHA256 digest pinning inmutable (SSOT)
+    digest: "sha256:e1b200e1f3be406c0e8e14d96b14bc36c08defae14ac1a3a081c1923756e8ece" # SHA256 digest pinning inmutable (SSOT)
     pullPolicy: IfNotPresent
   resources:
     limits:
@@ -48,7 +48,7 @@ web:
   replicaCount: 3
   image:
     repository: ghcr.io/rocapellino/pokedex-web
-    digest: "sha256:69b914237cb3c228995d475c79c6342ebb1e902027b97fb5f31c3662f7a32f38" # SHA256 digest pinning inmutable (SSOT)
+    digest: "sha256:9091508d85d4fe80996df2084bbe251a7e2c9fe62cf69a8fd41c4f00663ecb34" # SHA256 digest pinning inmutable (SSOT)
     pullPolicy: IfNotPresent
   resources:
     limits:
