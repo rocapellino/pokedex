@@ -15,8 +15,8 @@ se mapean uno a uno sobre los estados canónicos de la sección 3:
    Existe una capacidad o componente relevante en el sistema (ej. un nuevo CronJob, script o variable de entorno crítica) sin una guía operativa o especificación técnica asociada. Cuando la ausencia se produce porque el documento **enlaza a algo que ya no existe**, el estado preciso es `ORPHANED` (referencia rota) y no `OUTDATED`.
 3. **`CONTRADICTORY DOCUMENTATION` (Documentación Contradictoria) → `INVALID`:**
    Dos o más documentos vigentes afirman estados o estrategias mutuamente excluyentes (ej. un ADR declara una vía como inactiva mientras el Runbook la declara como activa).
-4. **`STATE MISREPRESENTATION` (Tergiversación de Estado del Sistema) → `INVALID` (`PENDING_PROMOTION`):**
-   La documentación afirma que una capacidad está *"activa"*, *"desplegada"* o *"en producción"* cuando en realidad solamente está implementada en la rama `main` o pendiente de release en GitOps. Este caso requiere además el calificador `PENDING_PROMOTION` (sección 3.1).
+4. **`STATE MISREPRESENTATION` (Tergiversación de Estado del Sistema) → `NEEDS_REVIEW` (`PENDING_PROMOTION`) o `INVALID`:**
+   La documentación afirma que una capacidad está *"activa"*, *"desplegada"* o *"en producción"* cuando en realidad solamente está implementada en la rama `main` o pendiente de release en GitOps. Se clasifica como `NEEDS_REVIEW` con el calificador `PENDING_PROMOTION` cuando espera promoción (sección 3.1), o `INVALID` si afirma un estado falso en el entorno destino.
 
 ---
 
