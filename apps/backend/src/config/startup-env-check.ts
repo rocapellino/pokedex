@@ -60,6 +60,11 @@ export const MONITORED_ENV_VARS: EnvVarSpec[] = [
     requiredInProduction: true,
   },
   {
+    name: 'AI_API_KEY',
+    hint: 'Clave compartida para autenticar peticiones hacia /api/v1/ai/* (verifyAIKey). Si falta, los endpoints de IA responden 503 (fail-closed).',
+    requiredInProduction: false,
+  },
+  {
     name: 'GEMINI_API_KEY',
     hint: 'API Key para Google Gemini AI. Si falta, los endpoints de diagramas y mockups operarán en modo fallback sintético.',
     requiredInProduction: false,
@@ -81,7 +86,13 @@ function isConfigured(spec: EnvVarSpec): boolean {
   if (value && value.trim().length > 0) return true;
 
   if (spec.name === 'DATABASE_URL') {
-    return Boolean(process.env.POSTGRES_HOST && process.env.POSTGRES_USER);
+    const hasPart = (key: string) => {
+      const v = process.env[key];
+      return Boolean(v && v.trim().length > 0);
+    };
+    return (
+      hasPart('POSTGRES_HOST') && hasPart('POSTGRES_USER') && hasPart('POSTGRES_PASSWORD') && hasPart('POSTGRES_DB')
+    );
   }
   if (spec.name === 'REDIS_URL') {
     return Boolean(process.env.REDIS_HOST);
@@ -109,6 +120,8 @@ export function inspectEnvironment(): EnvCheckResult {
         warnings.push(
           `REDIS_URL / REDIS_* no configurado: rate limiter distribuido inactivo (fallback en memoria local activo)`,
         );
+      } else if (spec.name === 'AI_API_KEY') {
+        warnings.push(`AI_API_KEY no configurado: endpoints /api/v1/ai/* responderán 503 (fail-closed)`);
       } else if (spec.name === 'GEMINI_API_KEY') {
         warnings.push(`GEMINI_API_KEY no configurado: servicios de IA en modo fallback generativo local`);
       }
