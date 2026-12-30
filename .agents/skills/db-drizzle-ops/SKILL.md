@@ -24,7 +24,7 @@ Gobernar el ciclo de vida de la capa de persistencia relacional con Drizzle ORM 
      3. Verificar que la migración generada aplique `CONCURRENTLY` en la creación de índices y no introduzca sentencias destructivas (`DROP TABLE`, `DROP COLUMN`) sin mitigación.
      4. Aplicar con `npm run db:migrate --workspace=@pokedex/backend` usando `DIRECT_DATABASE_URL` (conexión directa a PostgreSQL según `.env.example`).
 4. **Resiliencia de Conexión y Pooling (ADR-011, ADR-031):**
-   - El runtime de la API conecta mediante PgBouncer en modo transacción (`DATABASE_URL`, parámetros de conexión y pool en `apps/backend/src/db/` y `.env.example`). Las migraciones DDL y el seeding conectan directamente a PostgreSQL (`DIRECT_DATABASE_URL`).
+   - El runtime de la API conecta mediante PgBouncer en modo transacción cuando está habilitado (`DATABASE_URL`, composición de URL en `apps/backend/src/db/connection-url.ts` y pool `pg.Pool` en `apps/backend/src/services/postgres.ts`; en perfiles sin PgBouncer como `proxmox-preprod`, `DATABASE_URL` conecta directamente a PostgreSQL). Las migraciones DDL y el seeding conectan directamente a PostgreSQL (`DIRECT_DATABASE_URL`).
    - El backend opera bajo **Fail-Closed estricto (ADR-027)** en producción: si PostgreSQL está caído o inaccesible, las peticiones administrativas y consultas retornan `503 Service Unavailable` sin degradar a fallbacks volátiles ni envenenar la caché.
 
 ## Verificación

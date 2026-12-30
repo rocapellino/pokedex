@@ -24,8 +24,8 @@ La evaluación documental no puede limitarse a analizar la sintaxis de archivos 
 | Capa del Repositorio | Fuente de Evidencia en Disco | Regla de Consistencia Documental |
 | :--- | :--- | :--- |
 | **Código Backend** | `apps/backend/src/` | Todo endpoint, middleware, modelo Drizzle o servicio documentado debe coincidir con el código fuente. |
-| **Código Frontend** | `apps/frontend/src/` | Rutas, vistas, componentes de interfaz y lógica de proxy Nginx deben coincidir con la implementación SPA. |
-| **Configuración** | `config/`, `.env.example`, variables | Las variables de entorno documentadas deben existir en esquemas de validación (ej. Zod) y en `.env.example`. |
+| **Código Frontend** | `apps/frontend/src/` | Rutas, vistas, componentes de interfaz y lógica de proxy Nginx deben coincidir con la implementación MPA. |
+| **Configuración** | `apps/backend/src/config/`, `.env.example`, variables | Las variables de entorno documentadas deben existir en esquemas de validación (ej. Zod) y en `.env.example`. |
 | **CI/CD** | `.github/workflows/*.yaml` | Los jobs, nombres de workflows, triggers y pasos documentados deben reflejar exactamente la configuración de GitHub Actions. |
 | **IaC y Plataforma** | `infra/opentofu/`, `infra/ansible/` | Recursos de OpenTofu, playbooks de Ansible y roles declarados deben corresponder a archivos reales en disco. |
 | **Helm Packaging** | `infra/helm/pokedex/` | Las plantillas, parámetros de `values.yaml` y la metadata de `Chart.yaml` deben alinearse con las guías de despliegue. |
@@ -82,7 +82,7 @@ Documentación y Guías Operativas
 > La igualdad `package.json` == `package-lock.json` (`packages[""].version`) == `Chart.yaml` (`version`/`appVersion`) == GitOps `targetRevision` está institucionalizada como **gate automático** en `tests/contracts/governance/version_consistency.test.ts` (VER-001), no como inspección manual. El flujo de release sincroniza el lockfile con `npm version --no-git-tag-version`.
 >
 > [!WARNING]
-> **Conflación de metadatos (VER-002):** `APP_VERSION` y `GIT_SHA` son conceptualmente distintos (versión semántica de la release frente al commit exacto que la compila) y **deben viajar como build-args independientes** en la construcción de la imagen. Está prohibido derivar `APP_VERSION` de `GIT_SHA`. El endpoint `/version` expone ambos campos por separado; ante ausencia de metadatos de build degrada a `unknown` en lugar de anunciar una versión ficticia. Gates: `tests/version.test.ts` y `tests/security/supply_chain_images_signing.test.ts`.
+> **Conflación de metadatos (VER-002):** `APP_VERSION` y `GIT_SHA` son conceptualmente distintos (versión semántica de la release frente al commit exacto que la compila) y **deben viajar como build-args independientes** en la construcción de la imagen. Está prohibido derivar `APP_VERSION` de `GIT_SHA`. El endpoint `/version` expone ambos campos por separado; ante ausencia de metadatos de build degrada a `unknown` en lugar de anunciar una versión ficticia. Gates: `tests/unit/version_endpoint.test.ts` y `tests/security/supply_chain_images_signing.test.ts`.
 
 ### Reglas de Evaluación
 
