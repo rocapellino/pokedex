@@ -74,3 +74,8 @@ no con Cilium: el clúster se instaló a mano y no con `setup_k3s.yaml`. Sin el 
   - La adición de nuevas integraciones externas (ej. nuevas APIs o webhooks) requiere actualizar explícitamente las listas blancas de CIDR o FQDN en los manifiestos de Helm.
   - El filtrado L7 avanzado requiere un clúster con CNI compatible con eBPF (Cilium v2).
   - **Gobernanza de CNI en CI y Entorno Local (Kind vs Cilium)**: El clúster de integración en CI y desarrollo local (`infra/k8s/kind-cluster.yaml`) utiliza `kindnet` como CNI ligero por defecto (< 30s de arranque). Desde Kind `v0.24+` (`kindest/node:v1.36.4`), `kindnet` aplica de forma nativa las `NetworkPolicy` L3/L4 estándar en el plano de datos mediante `kube-network-policies`, complementando la validación estática con `kubeconform`, `kube-linter` y `kyverno test`; el filtrado granular L7 FQDN (`CiliumNetworkPolicy`) continúa garantizado por Cilium eBPF en los clústeres productivos y de staging. Para pruebas explícitas con Calico en local, `taskfiles/dev.yaml` mantiene la tarea opcional `dev:k8s:calico`.
+
+## Enmienda 2026-12-30: Observabilidad Grafana Cloud y FQDN Allowlist (`AUD-DOC-ADR-001`)
+
+- La Capa 4 de observabilidad se migró a **Grafana Cloud / Grafana Alloy** (eliminando la red local `monitoring-net` en Docker Compose).
+- La allowlist FQDN de `ciliumNetworkPolicy` en `infra/helm/pokedex/values.yaml` incluye `generativelanguage.googleapis.com`, `*.githubusercontent.com` y `*.pokeapi.co`.

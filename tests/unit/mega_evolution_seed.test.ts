@@ -1,13 +1,22 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planMegaEnrichment, canonicalJson } from '../../apps/backend/src/data/seed-catalog.js';
 import {
+  deletePokemon,
   getPokemonById,
   listPersistedMegaEvolutions,
   savePokemon,
   setPokemonMegaEvolutions,
 } from '../../apps/backend/src/services/pokemon.repository.js';
 import type { MegaEvolution, Pokemon } from '../../apps/backend/src/types.js';
+
+const TEST_IDS = [880001, 880002, 880003];
+
+after(async () => {
+  for (const id of TEST_IDS) {
+    await deletePokemon(id);
+  }
+});
 
 const mega = (clave: string, hp = 78): MegaEvolution => ({
   clave,

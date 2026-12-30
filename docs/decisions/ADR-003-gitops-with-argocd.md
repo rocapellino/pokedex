@@ -44,7 +44,7 @@ Se formaliza el manifiesto `gitops/health-checks/argocd-cm-healthchecks.yaml`, q
 > **GITOPS-001:** ArgoCD carga los scripts `resource.customizations.health.*` **únicamente** desde el ConfigMap `argocd-cm` del namespace `argocd`. Declarar un ConfigMap homónimo separado (`argocd-cm-healthchecks`) se aplicaba sin error pero era **ignorado en silencio**, con lo que los CRDs no sincronizados se reportaban `Healthy` por ausencia de condición. El manifiesto actual parchea `argocd-cm` y la tarea `task gitops:health-checks` lo inyecta con `kubectl patch --type merge` para no sobrescribir el resto de la configuración de ArgoCD.
 
 - **`external-secrets.io/ExternalSecret`**: Evalúa la condición `Ready == True` y `Synced`, reportando `Degraded` si la sincronización con Vault o AWS Secrets Manager falla.
-- **`kyverno.io/ClusterPolicy`**: Evalúa `status.ready == true` o la condición `Ready == True` para confirmar que las reglas de admisión criptográfica y PSS están activas antes de continuar.
+- **`kyverno.io/ClusterPolicy`**: Evalúa `status.ready == true` o la condición `Ready == True` para confirmar que las reglas de admisión criptográfica y PSS están activas antes de continuar. *(Nota 2026-12-30: las políticas vigentes de admisión Kyverno utilizan también los tipos `ValidatingPolicy` e `ImageValidatingPolicy` de `policies.kyverno.io/v1`.)*
 
 > [!NOTE]
 > El health check de `bitnami.com/SealedSecret` se **retiró** junto con la adopción de Vault CE + ESO (ver [ADR-005](./ADR-005-secret-management.md) y la sección 3.3 de [SECRETS_MANAGEMENT.md](../architecture/SECRETS_MANAGEMENT.md)). El script residual fue purgado del manifiesto y su ausencia está verificada por `tests/security/k8s_workload_hardening.test.ts`.
@@ -59,7 +59,7 @@ Los manifiestos `app-proxmox.yaml` y `app-cloud.yaml` incorporan:
 
 - `ServerSideApply=true`: Para reconciliación eficiente y control preciso de propiedad de campos (*field management*).
 - `RespectIgnoreDifferences=true`: Para coexistencia armoniosa con controladores dinámicos (e.g. HPA escalando réplicas).
-- `syncWindows`: Ventanas de sincronización declarativas para prevenir cambios imprevistos en horarios de alta demanda.
+- `syncWindows`: Ventanas de sincronización declarativas para prevenir cambios imprevistos en horarios de alta demanda *(Nota 2026-12-30: `app-proxmox.yaml` fue sustituido por `app-proxmox-preprod.yaml` sin `syncWindows`, ADR-030; `syncWindows` aplica únicamente a `app-cloud.yaml`)*.
 - Reintentos con retroceso exponencial (`backoff: duration: 5s, factor: 2, maxDuration: 3m`).
 
 ## Enmienda 2026-10-04: Entornos Gobernados por el App-of-Apps (ADR-030)

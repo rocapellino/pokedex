@@ -13,7 +13,6 @@ ehthumbs.db
 .gitignore
 .gitattributes
 
-
 # Editores e IDEs
 .idea/
 .vscode/
