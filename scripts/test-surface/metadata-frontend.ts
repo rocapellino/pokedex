@@ -7,6 +7,13 @@ import type { FileMetadata } from './metadata.js';
 const SRC = 'apps/frontend/src';
 
 export const FRONTEND_FILE_METADATA: Record<string, FileMetadata> = {
+  'tests/frontend/backoffice_css.test.ts': {
+    type: 'Unit / CSS Contract',
+    targetDomain: 'Backoffice / Estilos y Contraste WCAG AA',
+    targetArtifacts: ['apps/frontend/src/styles/backoffice.css', 'apps/frontend/src/styles/10-modal-detail.css'],
+    description:
+      'Verifica que backoffice.css cubra las clases reales de backoffice.html sin selectores muertos, y garantiza contraste WCAG AA en modo claro de botones de acción y modo oscuro de la tarjeta azul (AUD-FE-CSS-001, AUD-FE-A11Y-001).',
+  },
   'tests/frontend/build_css.test.ts': {
     type: 'Unit / CSS Contract',
     targetDomain: 'Estilos Modulares / Entrada CSS Vite',
