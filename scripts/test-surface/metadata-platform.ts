@@ -7,10 +7,32 @@ import type { FileMetadata } from './metadata.js';
 export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
   'tests/contracts/governance/ci_workflow_governance.test.ts': {
     type: 'Contract / CI',
-    targetDomain: 'Topología de CI / Workflows',
+    targetDomain: 'Gobernanza de Workflows / Permisos y Secretos',
     targetArtifacts: ['.github/workflows/ci.yaml', '.github/workflows/change-impact.yaml', '.github/ci-impact.yaml'],
     description:
-      'Verifica sobre los workflows parseados la topología de CI (reusables sin concurrency ni pull_request, serialización por PR, Quality Gate fail-closed que depende de todos los jobs y coincide con el ruleset), permisos mínimos, secretos permitidos, SHA pineados y los gates de Sonar, Gitleaks, Trivy, Zizmor y docs.',
+      'Verifica sobre los workflows parseados permisos mínimos explícitos (sin write-all), secretos permitidos, reusables sin pull_request, controles always, SHA pineados, Zizmor, pull_request_target y CI-003..CI-008 (incluido docs-gate).',
+  },
+  'tests/contracts/governance/ci_topology_governance.test.ts': {
+    type: 'Contract / CI',
+    targetDomain: 'Topología de CI / Orquestación y Quality Gate',
+    targetArtifacts: [
+      '.github/workflows/change-impact.yaml',
+      '.github/workflows/ci.yaml',
+      '.github/rulesets/main-protection.json',
+    ],
+    description:
+      'Verifica delegación a change-impact.yaml, reusables sin concurrency, serialización por PR, evals, Config Linters (CI-002), ruleset required checks, Quality Gate fail-closed y propiedad única de Trivy, SonarQube y Gitleaks.',
+  },
+  'tests/contracts/governance/ci_pipeline_integrity.test.ts': {
+    type: 'Contract / CI',
+    targetDomain: 'Integridad de Pipelines / Publicación y Supply Chain',
+    targetArtifacts: [
+      '.github/workflows/ci.yaml',
+      '.github/workflows/infra.yaml',
+      '.github/workflows/release-tag.yaml',
+    ],
+    description:
+      'Verifica SARIF de Checkov, ausencia de tuberías cerradas con grep -q (AUD-CI-PIPE-001/002), dependencias de publish y publish-gate (PUBDAG/PUBGATE), identidad OIDC de Cosign, retention-days en upload-artifact y consistencia de ghcr-retention.',
   },
   'tests/contracts/governance/eso_feature_parity.test.ts': {
     type: 'Contract / GitOps',
@@ -233,6 +255,20 @@ export const PLATFORM_FILE_METADATA: Record<string, FileMetadata> = {
     targetArtifacts: ['Taskfile.yaml', 'taskfiles/'],
     description:
       'Helpers del Taskfile efectivo: getCompleteTaskfileContent concatena la raíz y los submódulos de taskfiles/; readTaskfiles y taskCommands devuelven las tareas parseadas y sus comandos, sin comentarios.',
+  },
+  'tests/helpers/ci-workflows.ts': {
+    type: 'Helper',
+    targetDomain: 'Lectura de Workflows y Composite Actions',
+    targetArtifacts: ['.github/workflows/', '.github/actions/'],
+    description:
+      'Helpers compartidos para leer y recorrer workflows de GitHub Actions y composite actions parseados (triggers, jobs, pasos, scripts sin comentarios y acciones).',
+  },
+  'tests/helpers/tag-retention-fixtures.ts': {
+    type: 'Helper',
+    targetDomain: 'Fixtures SHA de Retención de Tags',
+    targetArtifacts: ['scripts/tag-retention.ts'],
+    description:
+      'Constantes SHA-1 de 40 caracteres hexadecimales compartidas por las suites contractuales de la API remota de retención de tags.',
   },
   'tests/contracts/governance/docs_governance_gate.test.ts': {
     type: 'Contract / Governance',

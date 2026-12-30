@@ -15,6 +15,7 @@ import {
 } from '../../../scripts/lib/backup-integrity.ts';
 import { encryptAes256Cbc } from '../../../scripts/dr-drill.ts';
 import { ROOT_DIR } from '../../helpers/repo.js';
+import { readYaml } from '../../helpers/yaml.js';
 
 const KEY = 'super_secure_dr_key_2026_super_secure_dr_key_2026';
 const PAYLOAD = Buffer.from('CREATE TABLE t (id INT); INSERT INTO t VALUES (1);', 'utf-8');
@@ -173,8 +174,9 @@ test('🔏 BACKUP-HMAC-002: la verificación exige el HMAC antes de descifrar, c
 });
 
 test('🔏 BACKUP-HMAC-002: la fecha de corte de values.yaml coincide con el valor por defecto de dr_verify_restore.sh', () => {
-  const requiredFrom = /^\s+requiredFrom:\s*"(\d{8})"/m.exec(read('infra/helm/pokedex/values.yaml'))?.[1];
-  assert.ok(requiredFrom, 'values.yaml debe definir backup.hmac.requiredFrom (YYYYMMDD)');
+  const values = readYaml<{ backup?: { hmac?: { requiredFrom?: string } } }>('infra/helm/pokedex/values.yaml');
+  const requiredFrom = values?.backup?.hmac?.requiredFrom;
+  assert.match(String(requiredFrom ?? ''), /^\d{8}$/, 'values.yaml debe definir backup.hmac.requiredFrom (YYYYMMDD)');
   assert.ok(
     read('scripts/dr_verify_restore.sh').includes(`BACKUP_HMAC_REQUIRED_FROM:-${requiredFrom}`),
     `dr_verify_restore.sh debe usar ${requiredFrom} como valor por defecto, igual que el chart`,

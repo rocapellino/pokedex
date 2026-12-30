@@ -1,0 +1,14 @@
+/**
+ * Constantes SHA-1 de 40 caracteres hexadecimales compartidas por las suites
+ * contractuales de la API remota de retención de tags.
+ */
+
+export const SHA_TAG_ANNOTATED_1 = '1111111111111111111111111111111111111111';
+export const SHA_COMMIT_TARGET_2 = '2222222222222222222222222222222222222222';
+export const SHA_COMMIT_LIGHTWEIGHT_3 = '3333333333333333333333333333333333333333';
+export const SHA_TAG_ANNOTATED_4 = '4444444444444444444444444444444444444444';
+export const SHA_COMMIT_TARGET_5 = '5555555555555555555555555555555555555555';
+export const SHA_TAG_MUTATED_7 = '7777777777777777777777777777777777777777';
+export const SHA_COMMIT_MUTATED_9 = '9999999999999999999999999999999999999999';
+export const SHA_VALID_FALLBACK_A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+export const SHA_VALID_FALLBACK_B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';

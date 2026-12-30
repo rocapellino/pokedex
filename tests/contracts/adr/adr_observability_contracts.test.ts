@@ -5,6 +5,24 @@ import path from 'node:path';
 import { assertDocsPortalLinksAdrIndex } from '../../helpers/docs-portal.js';
 import { PROFILES, renderChart } from '../../helpers/helm-render.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
+import { readYaml } from '../../helpers/yaml.js';
+
+interface AlertRule {
+  alert?: string;
+  expr?: string;
+}
+
+interface AlertsDoc {
+  groups?: Array<{
+    name?: string;
+    rules?: AlertRule[];
+  }>;
+}
+
+function readAlertRules(): AlertRule[] {
+  const doc = readYaml<AlertsDoc>('infra/monitoring/alerts.yaml');
+  return (doc?.groups ?? []).flatMap((group) => group.rules ?? []);
+}
 
 test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coherentes con infra/monitoring/alerts.yaml', () => {
   const metricsPath = path.join(ROOT_DIR, 'apps/backend/src/middleware/metrics.ts');
@@ -16,22 +34,27 @@ test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coheren
   assert.ok(fs.existsSync(alertsPath), 'alerts.yaml debe existir');
 
   const serverContent = fs.readFileSync(metricsPath, 'utf-8');
-  const alertsContent = fs.readFileSync(alertsPath, 'utf-8');
+  const rules = readAlertRules();
+  const expressions = rules.map((r) => String(r.expr ?? ''));
+  const alertNames = new Set(rules.map((r) => r.alert).filter((n): n is string => Boolean(n)));
 
   // Coherencia con alertas de estado de infraestructura
   assert.ok(serverContent.includes('pokedex_storage_status'), 'metrics.ts debe exponer pokedex_storage_status');
   assert.ok(
-    alertsContent.includes('pokedex_storage_status == 0'),
+    expressions.some((expr) => expr.includes('pokedex_storage_status == 0')),
     'alerts.yaml debe monitorear desconexión de base de datos',
   );
 
   assert.ok(serverContent.includes('pokedex_redis_status'), 'server.ts debe exponer pokedex_redis_status');
-  assert.ok(alertsContent.includes('pokedex_redis_status == 0'), 'alerts.yaml debe monitorear desconexión de Redis');
+  assert.ok(
+    expressions.some((expr) => expr.includes('pokedex_redis_status == 0')),
+    'alerts.yaml debe monitorear desconexión de Redis',
+  );
 
   // Coherencia con métricas estándar HTTP y latencia
   assert.ok(serverContent.includes('http_requests_total'), 'server.ts debe exponer http_requests_total estándar');
   assert.ok(
-    alertsContent.includes('http_requests_total'),
+    expressions.some((expr) => expr.includes('http_requests_total')),
     'alerts.yaml debe evaluar tasa de errores sobre http_requests_total',
   );
 
@@ -40,7 +63,7 @@ test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coheren
     'server.ts debe exponer buckets de histograma para duración de requests',
   );
   assert.ok(
-    alertsContent.includes('http_request_duration_seconds_bucket'),
+    expressions.some((expr) => expr.includes('http_request_duration_seconds_bucket')),
     'alerts.yaml debe calcular percentil P99 con http_request_duration_seconds_bucket',
   );
 
@@ -50,11 +73,11 @@ test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coheren
     'server.ts debe exponer pokedex_ai_circuit_breaker_open',
   );
   assert.ok(
-    alertsContent.includes('PokedexAICircuitBreakerOpen'),
+    alertNames.has('PokedexAICircuitBreakerOpen'),
     'alerts.yaml debe definir alerta PokedexAICircuitBreakerOpen',
   );
   assert.ok(
-    alertsContent.includes('pokedex_ai_circuit_breaker_open == 1'),
+    expressions.some((expr) => expr.includes('pokedex_ai_circuit_breaker_open == 1')),
     'alerts.yaml debe evaluar condición de circuito de IA abierto',
   );
 });
@@ -62,8 +85,6 @@ test('🛡️ Observabilidad & Prometheus: apps/backend expone métricas coheren
 test('🛡️ Helm & Gobernanza: ServiceMonitor existe en Helm y ADR-007 documenta arquitectura de observabilidad', () => {
   const serviceMonitorPath = path.join(ROOT_DIR, 'infra/helm/pokedex/templates/servicemonitor.yaml');
   const adrPath = path.join(ROOT_DIR, 'docs/decisions/ADR-007-observability-and-metrics.md');
-  const valuesPath = path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml');
-  const valuesProdPath = path.join(ROOT_DIR, 'infra/helm/pokedex/values.prod.yaml');
 
   assert.ok(fs.existsSync(serviceMonitorPath), 'servicemonitor.yaml debe existir en Helm');
   assert.ok(fs.existsSync(adrPath), 'ADR-007 debe existir en docs/decisions/');
@@ -92,11 +113,22 @@ test('🛡️ Helm & Gobernanza: ServiceMonitor existe en Helm y ADR-007 documen
 
   const _adrContent = fs.readFileSync(adrPath, 'utf-8');
 
-  const valuesContent = fs.readFileSync(valuesPath, 'utf-8');
-  assert.ok(valuesContent.includes('serviceMonitor:'), 'values.yaml debe declarar serviceMonitor');
+  const values = readYaml<{ monitoring?: { serviceMonitor?: Record<string, unknown> } }>(
+    'infra/helm/pokedex/values.yaml',
+  );
+  assert.ok(
+    values?.monitoring?.serviceMonitor && typeof values.monitoring.serviceMonitor === 'object',
+    'values.yaml debe declarar el bloque monitoring.serviceMonitor',
+  );
 
-  const valuesProdContent = fs.readFileSync(valuesProdPath, 'utf-8');
-  assert.ok(valuesProdContent.includes('enabled: true'), 'values.prod.yaml debe tener serviceMonitor habilitado');
+  const valuesProd = readYaml<{ monitoring?: { serviceMonitor?: { enabled?: boolean } } }>(
+    'infra/helm/pokedex/values.prod.yaml',
+  );
+  assert.equal(
+    valuesProd?.monitoring?.serviceMonitor?.enabled,
+    true,
+    'values.prod.yaml debe tener monitoring.serviceMonitor.enabled en true',
+  );
 });
 
 test('🛡️ Excelencia Operacional: docs/operations/observability-alerts.md cubre todas las alertas de alerts.yaml', () => {
@@ -106,14 +138,15 @@ test('🛡️ Excelencia Operacional: docs/operations/observability-alerts.md cu
   assert.ok(fs.existsSync(alertsPath), 'alerts.yaml debe existir');
   assert.ok(fs.existsSync(runbookPath), 'observability-alerts.md debe existir');
 
-  const alertsContent = fs.readFileSync(alertsPath, 'utf-8');
   const runbookContent = fs.readFileSync(runbookPath, 'utf-8');
 
-  // Extraer nombres de alertas de alerts.yaml
-  const alertMatches = Array.from(alertsContent.matchAll(/alert:\s*([A-Za-z0-9_-]+)/g)).map((m) => m[1]);
-  assert.ok(alertMatches.length > 0, 'alerts.yaml debe contener al menos una alerta');
+  // Extraer nombres de alertas parseando alerts.yaml
+  const alertNames = readAlertRules()
+    .map((rule) => rule.alert)
+    .filter((name): name is string => typeof name === 'string' && name.length > 0);
+  assert.ok(alertNames.length > 0, 'alerts.yaml debe contener al menos una alerta');
 
-  for (const alertName of alertMatches) {
+  for (const alertName of alertNames) {
     assert.ok(
       runbookContent.includes(alertName),
       `El runbook de observabilidad debe documentar el procedimiento de respuesta para la alerta ${alertName}`,

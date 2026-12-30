@@ -266,7 +266,26 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
       '.agents/rules/worktree-governance.md',
     ],
     description:
-      'Verifica la resolución canónica de raíz, sanitización y nomenclatura, bloqueo de path traversal, creación determinista, listado y diagnóstico de worktrees.',
+      'Verifica la resolución canónica de raíz, sanitización y nomenclatura, alineación con conventional-pre-commit, validación de referencias Git, bloqueo de path traversal/symlinks y flujo base de creación y listado de worktrees.',
+  },
+  'tests/unit/worktree_governance_audit.test.ts': {
+    type: 'Unit',
+    targetDomain: 'Auditoría de Superficie de Git Worktrees',
+    targetArtifacts: [
+      'scripts/worktree/doctor.ts',
+      'scripts/worktree/resolver.ts',
+      'scripts/worktree/agy-hook.mjs',
+      '.agents/rules/worktree-governance.md',
+    ],
+    description:
+      'Verifica el escaneo de llamadas no gobernadas (checkUngovernedWorktreeCalls), verificación post-creación (TOCTOU/symlink), cobertura y symlinks externos en auditAutomationSurface y reglas de agy-hook.mjs.',
+  },
+  'tests/unit/worktree_governance_rollback.test.ts': {
+    type: 'Unit',
+    targetDomain: 'Rollback y Limpieza de Git Worktrees',
+    targetArtifacts: ['scripts/worktree/creator.ts', 'scripts/worktree/manager.ts'],
+    description:
+      'Verifica safeRollbackWorktree (symlinks, fallos de git worktree remove, lstat y carreras TOCTOU), enlazado de node_modules en Windows y cleanupNonCanonicalWorktrees.',
   },
   'tests/unit/hcl_parser.test.ts': {
     type: 'Unit',
@@ -465,7 +484,28 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
     targetDomain: 'Operaciones Remotas de Retención de Tags en GitHub',
     targetArtifacts: ['scripts/tag-retention.ts', '.github/workflows/tag-retention.yaml'],
     description:
-      'Valida contratos remotos de la API de GitHub: desreferenciación de tags anotados, precondiciones SHA, paginación FAIL-CLOSED y garantía dry-run.',
+      'Valida contratos core de fetchRemoteTagRef y deleteRemoteTag: desreferenciación de tags anotados vs ligeros, precondiciones SHA estrictas y rechazo de hashes inválidos.',
+  },
+  'tests/contracts/delivery/tag_retention_remote_mutations.test.ts': {
+    type: 'Contract / Delivery',
+    targetDomain: 'Mutaciones Concurrentes y Dry-Run en Retención de Tags',
+    targetArtifacts: ['scripts/tag-retention.ts', '.github/workflows/tag-retention.yaml'],
+    description:
+      'Valida que applyTagRetention en modo dryRun=true nunca ejecute DELETE y que dryRun=false aborte ante ausencias o mutaciones concurrentes de commitSha/refSha.',
+  },
+  'tests/contracts/delivery/tag_retention_remote_enrich.test.ts': {
+    type: 'Contract / Delivery',
+    targetDomain: 'Enriquecimiento y Paginación de Referencias Remotas de Tags',
+    targetArtifacts: ['scripts/tag-retention.ts', '.github/workflows/tag-retention.yaml'],
+    description:
+      'Valida enrichTagsWithRemoteRefs: paginación múltiple, modo strict FAIL-CLOSED, inconsistencia bidireccional y rechazo de referencias malformadas.',
+  },
+  'tests/contracts/delivery/tag_retention_remote_revalidation.test.ts': {
+    type: 'Contract / Delivery',
+    targetDomain: 'Revalidación Global, HTTP y Validación en Retención de Tags',
+    targetArtifacts: ['scripts/tag-retention.ts', '.github/workflows/tag-retention.yaml'],
+    description:
+      'Valida manejo de errores HTTP (401/403/404/500), límites y fronteras de paginación, revalidateGlobalRemoteInventory y parseStrictPositiveInt.',
   },
   'tests/contracts/delivery/github_security_linear_sync.test.ts': {
     type: 'Contract / SecOps',

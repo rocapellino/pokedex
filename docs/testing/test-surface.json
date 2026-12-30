@@ -550,6 +550,75 @@
       "description": "Comprueba renovate.json: major de postgres y redis bloqueados, sin claves de comentario inválidas, validado por digest en modo strict y exclusiones de imágenes del chart."
     },
     {
+      "path": "tests/contracts/delivery/tag_retention_remote_enrich.test.ts",
+      "suite": "contracts",
+      "type": "Contract / Delivery",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Enriquecimiento y Paginación de Referencias Remotas de Tags",
+      "targetArtifacts": [
+        "scripts/tag-retention.ts",
+        ".github/workflows/tag-retention.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Valida enrichTagsWithRemoteRefs: paginación múltiple, modo strict FAIL-CLOSED, inconsistencia bidireccional y rechazo de referencias malformadas."
+    },
+    {
+      "path": "tests/contracts/delivery/tag_retention_remote_mutations.test.ts",
+      "suite": "contracts",
+      "type": "Contract / Delivery",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Mutaciones Concurrentes y Dry-Run en Retención de Tags",
+      "targetArtifacts": [
+        "scripts/tag-retention.ts",
+        ".github/workflows/tag-retention.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Valida que applyTagRetention en modo dryRun=true nunca ejecute DELETE y que dryRun=false aborte ante ausencias o mutaciones concurrentes de commitSha/refSha."
+    },
+    {
+      "path": "tests/contracts/delivery/tag_retention_remote_revalidation.test.ts",
+      "suite": "contracts",
+      "type": "Contract / Delivery",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Revalidación Global, HTTP y Validación en Retención de Tags",
+      "targetArtifacts": [
+        "scripts/tag-retention.ts",
+        ".github/workflows/tag-retention.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Valida manejo de errores HTTP (401/403/404/500), límites y fronteras de paginación, revalidateGlobalRemoteInventory y parseStrictPositiveInt."
+    },
+    {
       "path": "tests/contracts/delivery/tag_retention_remote.test.ts",
       "suite": "contracts",
       "type": "Contract / Delivery",
@@ -570,7 +639,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Valida contratos remotos de la API de GitHub: desreferenciación de tags anotados, precondiciones SHA, paginación FAIL-CLOSED y garantía dry-run."
+      "description": "Valida contratos core de fetchRemoteTagRef y deleteRemoteTag: desreferenciación de tags anotados vs ligeros, precondiciones SHA estrictas y rechazo de hashes inválidos."
     },
     {
       "path": "tests/contracts/delivery/tag_retention.test.ts",
@@ -711,13 +780,61 @@
       "description": "Verifica el impacto de cambios bajo tests/ y la política fail-closed ante archivos desconocidos."
     },
     {
+      "path": "tests/contracts/governance/ci_pipeline_integrity.test.ts",
+      "suite": "contracts",
+      "type": "Contract / CI",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Integridad de Pipelines / Publicación y Supply Chain",
+      "targetArtifacts": [
+        ".github/workflows/ci.yaml",
+        ".github/workflows/infra.yaml",
+        ".github/workflows/release-tag.yaml"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica SARIF de Checkov, ausencia de tuberías cerradas con grep -q (AUD-CI-PIPE-001/002), dependencias de publish y publish-gate (PUBDAG/PUBGATE), identidad OIDC de Cosign, retention-days en upload-artifact y consistencia de ghcr-retention."
+    },
+    {
+      "path": "tests/contracts/governance/ci_topology_governance.test.ts",
+      "suite": "contracts",
+      "type": "Contract / CI",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Topología de CI / Orquestación y Quality Gate",
+      "targetArtifacts": [
+        ".github/workflows/change-impact.yaml",
+        ".github/workflows/ci.yaml",
+        ".github/rulesets/main-protection.json"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica delegación a change-impact.yaml, reusables sin concurrency, serialización por PR, evals, Config Linters (CI-002), ruleset required checks, Quality Gate fail-closed y propiedad única de Trivy, SonarQube y Gitleaks."
+    },
+    {
       "path": "tests/contracts/governance/ci_workflow_governance.test.ts",
       "suite": "contracts",
       "type": "Contract / CI",
       "role": "TEST_FILE",
       "runner": "node:test (tsx)",
       "status": "ACTIVE",
-      "targetDomain": "Topología de CI / Workflows",
+      "targetDomain": "Gobernanza de Workflows / Permisos y Secretos",
       "targetArtifacts": [
         ".github/workflows/ci.yaml",
         ".github/workflows/change-impact.yaml",
@@ -732,7 +849,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Verifica sobre los workflows parseados la topología de CI (reusables sin concurrency ni pull_request, serialización por PR, Quality Gate fail-closed que depende de todos los jobs y coincide con el ruleset), permisos mínimos, secretos permitidos, SHA pineados y los gates de Sonar, Gitleaks, Trivy, Zizmor y docs."
+      "description": "Verifica sobre los workflows parseados permisos mínimos explícitos (sin write-all), secretos permitidos, reusables sin pull_request, controles always, SHA pineados, Zizmor, pull_request_target y CI-003..CI-008 (incluido docs-gate)."
     },
     {
       "path": "tests/contracts/governance/doc_governance.test.ts",
@@ -2633,6 +2750,22 @@
       "description": "Helper parseDirectoryExclude: lee del YAML parseado la exclusión de directorio de una Application de ArgoCD y devuelve vacío si no es un glob de una línea."
     },
     {
+      "path": "tests/helpers/ci-workflows.ts",
+      "suite": "helpers",
+      "type": "Helper",
+      "role": "HELPER_OR_FIXTURE",
+      "runner": "none",
+      "status": "HELPER",
+      "targetDomain": "Lectura de Workflows y Composite Actions",
+      "targetArtifacts": [
+        ".github/workflows/",
+        ".github/actions/"
+      ],
+      "npmCommands": [],
+      "ciWorkflows": [],
+      "description": "Helpers compartidos para leer y recorrer workflows de GitHub Actions y composite actions parseados (triggers, jobs, pasos, scripts sin comentarios y acciones)."
+    },
+    {
       "path": "tests/helpers/docs-portal.ts",
       "suite": "helpers",
       "type": "Helper",
@@ -2735,6 +2868,21 @@
       "npmCommands": [],
       "ciWorkflows": [],
       "description": "Activa las suites de base de datos solo si existen POKEDEX_TEST_DATABASE_URL y POKEDEX_TEST_REDIS_URL, crea y elimina una base PostgreSQL aleatoria por suite y reserva una base lógica de Redis por suite."
+    },
+    {
+      "path": "tests/helpers/tag-retention-fixtures.ts",
+      "suite": "helpers",
+      "type": "Helper",
+      "role": "HELPER_OR_FIXTURE",
+      "runner": "none",
+      "status": "HELPER",
+      "targetDomain": "Fixtures SHA de Retención de Tags",
+      "targetArtifacts": [
+        "scripts/tag-retention.ts"
+      ],
+      "npmCommands": [],
+      "ciWorkflows": [],
+      "description": "Constantes SHA-1 de 40 caracteres hexadecimales compartidas por las suites contractuales de la API remota de retención de tags."
     },
     {
       "path": "tests/helpers/taskfile.ts",
@@ -4694,6 +4842,54 @@
       "description": "Comprueba el cableado del arranque: server.ts encadena un catch sobre initStorage() que termina el proceso con process.exit(1) (APPS-002)."
     },
     {
+      "path": "tests/unit/worktree_governance_audit.test.ts",
+      "suite": "unit",
+      "type": "Unit",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Auditoría de Superficie de Git Worktrees",
+      "targetArtifacts": [
+        "scripts/worktree/doctor.ts",
+        "scripts/worktree/resolver.ts",
+        "scripts/worktree/agy-hook.mjs",
+        ".agents/rules/worktree-governance.md"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica el escaneo de llamadas no gobernadas (checkUngovernedWorktreeCalls), verificación post-creación (TOCTOU/symlink), cobertura y symlinks externos en auditAutomationSurface y reglas de agy-hook.mjs."
+    },
+    {
+      "path": "tests/unit/worktree_governance_rollback.test.ts",
+      "suite": "unit",
+      "type": "Unit",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Rollback y Limpieza de Git Worktrees",
+      "targetArtifacts": [
+        "scripts/worktree/creator.ts",
+        "scripts/worktree/manager.ts"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:unit"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica safeRollbackWorktree (symlinks, fallos de git worktree remove, lstat y carreras TOCTOU), enlazado de node_modules en Windows y cleanupNonCanonicalWorktrees."
+    },
+    {
       "path": "tests/unit/worktree_governance.test.ts",
       "suite": "unit",
       "type": "Unit",
@@ -4719,7 +4915,7 @@
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
       ],
-      "description": "Verifica la resolución canónica de raíz, sanitización y nomenclatura, bloqueo de path traversal, creación determinista, listado y diagnóstico de worktrees."
+      "description": "Verifica la resolución canónica de raíz, sanitización y nomenclatura, alineación con conventional-pre-commit, validación de referencias Git, bloqueo de path traversal/symlinks y flujo base de creación y listado de worktrees."
     },
     {
       "path": "tests/unit/zod_resolution.test.ts",
