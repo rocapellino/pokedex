@@ -1,6 +1,6 @@
 # 🛡️ Arquitectura de Seguridad, DMZ y Aislamiento de Red
 
-Este documento describe el modelo de **Defensa en Profundidad (*Defense in Depth*)**, segmentación de red (*DMZ*), principio de mínimo privilegio (*Least Privilege*), políticas *fail-closed*, mitigación de SSRF a nivel de kernel de red y seguridad de la cadena de suministro aplicadas en **Kubernetes**, **Docker Compose** y en la integración con el stack de observabilidad **`docker_monitoreo`**.
+Este documento describe el modelo de **Defensa en Profundidad (*Defense in Depth*)**, segmentación de red (*DMZ*), principio de mínimo privilegio (*Least Privilege*), políticas *fail-closed*, mitigación de SSRF a nivel de kernel de red y seguridad de la cadena de suministro aplicadas en **Kubernetes**, **Docker Compose** y en la integración con **Grafana Cloud** mediante **Grafana Alloy**.
 
 ---
 
@@ -31,7 +31,7 @@ Este documento describe el modelo de **Defensa en Profundidad (*Defense in Depth
    - El frontend (`pokemon-web`) no tiene conectividad de red hacia PostgreSQL ni Redis.
    - El backend (`pokemon-api`, Express en puerto `:3000`) es el único intermediario validado.
    - En producción con PgBouncer activo, la API **no puede comunicarse directamente con PostgreSQL**: toda conexión pasa obligatoriamente por el pooler de conexiones.
-   - La observabilidad y telemetría están centralizadas en **Grafana Cloud** mediante Grafana Alloy / Beyla eBPF, eliminando acoplamientos de red locales como `monitoring-net` en Docker Compose.
+   - La observabilidad y telemetría están centralizadas en **Grafana Cloud** mediante Grafana Alloy, eliminando acoplamientos de red locales como `monitoring-net` en Docker Compose.
 4. **Protección Egress Anti-SSRF:** La salida a Internet de los pods de aplicación está restringida a HTTPS (443) y filtra explícitamente mediante `ipBlock` los rangos de metadatos de Cloud (IMDS `169.254.169.254/32`), redes privadas RFC 1918 y loopback.
 5. **Ejecución No-Root:** Todos los contenedores corren bajo usuarios sin privilegios (UID numérico no privilegiado en el backend y en el frontend, verificado en `apps/*/Dockerfile`).
 6. **Cifrado en Tránsito en el Ingress:** En los entornos Proxmox, Traefik termina TLS en el entrypoint `websecure` con un certificado de la CA interna entregado por ESO desde Vault, y redirige `web` con una redirección permanente 301 (`permanent: true` en `setup_k3s.yaml`) ([ADR-016](../decisions/ADR-016-ingress-tls-and-http-hardening.md), enmienda 2026-10-03). La cookie de sesión `Secure` y los orígenes CORS `https://` dependen de esa terminación; [`tests/gitops/environment_http_contract.test.ts`](../../tests/gitops/environment_http_contract.test.ts) exige la coherencia.
@@ -48,7 +48,7 @@ flowchart TD
     end
 
     subgraph APP_ZONE["⚙️ CAPA 2: ZONA DE APLICACIÓN (pokedex-backend-net)"]
-        WEB -->|HTTP interno :3000\nProxy /api/*, /pokemons| API["⚙️ pokemon-api (Node.js 24 + Express)\n• Escucha en puerto 3000\n• Validador XSS y anti-DoS\n• Rate limiting Lua y timing-safe auth\n• Usuario no-root UID 1000 (OCI) / 10001 (K8s)"]
+        WEB -->|HTTP interno :3000\nProxy /api/*, /pokemons| API["⚙️ pokemon-api (Node.js 24 + Express)\n• Escucha en puerto 3000\n• Validador XSS y anti-DoS\n• Rate limiting Lua y timing-safe auth\n• Usuario no-root UID 10001"]
     end
 
     subgraph DATA_ZONE["🗄️ CAPA 3: ZONA DE DATOS AISLADA (internal: true)"]
@@ -207,7 +207,7 @@ flowchart LR
     COSIGN -->|4. Push Imagen + Firma + SBOM| GHCR["📦 GitHub Container Registry"]
 
     GHCR -->|5. Intento de despliegue Pod| K8S_API["☸️ Kubernetes API Server"]
-    K8S_API -->|6. Validación de Admisión| KYVERNO["🛡️ Kyverno Admission Controller\n(ClusterPolicy: Enforce)"]
+    K8S_API -->|6. Validación de Admisión| KYVERNO["🛡️ Kyverno Admission Controller\n(ImageValidatingPolicy / ValidatingPolicy: Enforce)"]
     KYVERNO -->|7. Consulta firma y ledger| REKOR
     KYVERNO -->|Firma OIDC legítima de ci.yaml@refs/heads/main| ADMIT["✅ Pod Aceptado"]
     KYVERNO -->|Imagen sin firma o workflow ajeno| REJECT["🚫 Pod Rechazado"]
@@ -225,7 +225,7 @@ flowchart LR
 
 Para evitar descargas no deterministas, colisiones de tags y ataques de sustitución de imágenes:
 
-1. **Eliminación del tag `latest`:** Los valores por defecto de Helm fijan tags semánticos explícitos (`1.9.5`).
+1. **Eliminación del tag `latest`:** Los despliegues de Helm fijan la versión semántica del chart (`appVersion`) o un digest SHA-256 inmutable.
 2. **Soporte de Digest Criptográfico:** Los despliegues de Helm permiten parametrizar `digest: "sha256:..."` garantizando que Kubernetes verifique el hash inmutable antes de la ejecución.
 3. **Imágenes de Infraestructura Fijadas por Digest:**
    - PgBouncer está anclado a `pgbouncer/pgbouncer:1.25.2@sha256:c0c55b277858ca308eb5df7baf8b83fbaea60b2c666604f29d8fe25e9decac68`.
