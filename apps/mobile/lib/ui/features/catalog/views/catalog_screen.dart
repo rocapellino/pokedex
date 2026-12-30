@@ -370,7 +370,7 @@ class _CatalogBody extends StatelessWidget {
                     crossAxisCount: columns,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 0.78,
+                    childAspectRatio: 0.74,
                   ),
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final pokemon = viewModel.items[index];

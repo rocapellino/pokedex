@@ -4,6 +4,8 @@ import 'package:pokedex_mobile/data/services/pokedex_api_client.dart';
 import 'package:pokedex_mobile/domain/models/pokemon.dart';
 import 'package:pokedex_mobile/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex_mobile/ui/core/theme/pokedex_theme.dart';
+import 'package:pokedex_mobile/ui/core/theme/pokedex_tokens.g.dart';
+import 'package:pokedex_mobile/ui/core/widgets/pokemon_type_badge.dart';
 import 'package:pokedex_mobile/ui/features/detail/view_models/pokemon_detail_view_model.dart';
 import 'package:pokedex_mobile/ui/features/detail/views/pokemon_detail_screen.dart';
 
@@ -184,4 +186,88 @@ void main() {
     await tester.scrollUntilVisible(find.text('#2 Ivysaur'), 200);
     expect(find.text('#2 Ivysaur'), findsOneWidget);
   });
+
+  testWidgets(
+    'renderiza etiqueta PS, 4 tiers de color, tarjeta azul oscura y mega completa',
+    (tester) async {
+      const tieredPokemon = Pokemon(
+        id: 6,
+        name: 'Charizard',
+        imageUrl: 'https://example.com/6.png',
+        primaryType: 'Fuego',
+        types: ['Fuego', 'Volador'],
+        habitat: 'Montaña',
+        characteristics: PokemonCharacteristics(
+          weightKg: 90.5,
+          heightMeters: 1.7,
+          power: 109,
+          category: 'Llama',
+          description: 'Prueba de tiers y megas.',
+        ),
+        abilities: ['Mar Llamas'],
+        stats: PokemonStats(
+          hp: 40,
+          attack: 65,
+          defense: 95,
+          spAttack: 130,
+          spDefense: 85,
+          speed: 100,
+        ),
+        megaEvolutions: [
+          MegaEvolution(
+            key: 'charizard-mega-x',
+            name: 'Mega Charizard X',
+            imageUrl: 'https://example.com/mega-x.png',
+            types: ['Fuego', 'Dragón'],
+            abilities: ['Garra Dura'],
+            stats: PokemonStats(
+              hp: 78,
+              attack: 130,
+              defense: 111,
+              spAttack: 130,
+              spDefense: 85,
+              speed: 100,
+            ),
+            weightKg: 110.5,
+            heightMeters: 1.7,
+          ),
+        ],
+      );
+
+      final repo = _DetailStubRepository(pokemon: tieredPokemon);
+      final vm = PokemonDetailViewModel(repository: repo, pokemonId: 6);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PokedexTheme.dark(),
+          home: PokemonDetailScreen(viewModel: vm, repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final blueCard = tester.widget<Container>(
+        find.byKey(const Key('pokedex_blue_card')),
+      );
+      final blueDecoration = blueCard.decoration as BoxDecoration;
+      expect(blueDecoration.color, const Color(0xFF0C4A6E));
+
+      await tester.scrollUntilVisible(find.text('PS'), 200);
+      expect(find.text('PS'), findsOneWidget);
+
+      final bars = tester
+          .widgetList<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator),
+          )
+          .toList();
+      expect(bars.length, greaterThanOrEqualTo(6));
+      expect(bars[0].color, PokedexDesignTokensData.statTierLowColor);
+      expect(bars[1].color, PokedexDesignTokensData.statTierMidColor);
+      expect(bars[2].color, PokedexDesignTokensData.statTierHighColor);
+      expect(bars[3].color, PokedexDesignTokensData.statTierTopColor);
+
+      await tester.scrollUntilVisible(find.text('Mega Charizard X'), 200);
+      expect(find.textContaining('Garra Dura'), findsOneWidget);
+      expect(find.byType(PokemonTypeBadge), findsWidgets);
+    },
+  );
 }
