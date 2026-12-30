@@ -87,11 +87,11 @@ export function renderTableRows(pokemons: Pokemon[]): SafeHtml {
         </td>
         <td class="text-center">
           <div class="actions-group">
-            <button class="btn-action btn-edit" title="Editar Pokémon" data-edit-id="${p.id}">
+            <button type="button" class="btn-action btn-edit" title="Editar Pokémon" aria-label="Editar ${p.nombre}" data-edit-id="${p.id}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
               Editar
             </button>
-            <button class="btn-action btn-delete" title="Eliminar Pokémon" data-delete-id="${p.id}">
+            <button type="button" class="btn-action btn-delete" title="Eliminar Pokémon" aria-label="Eliminar ${p.nombre}" data-delete-id="${p.id}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
