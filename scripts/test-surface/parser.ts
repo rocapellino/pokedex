@@ -113,6 +113,12 @@ export function parseTestFile(fullPath: string): TestFileRecord {
       }
       if (relativePath.startsWith('tests/integration/')) {
         npmCommands.push('npm run test:integration');
+        if (relativePath.startsWith('tests/integration/db/')) {
+          npmCommands.push('npm run test:integration:db');
+        }
+      }
+      if (relativePath.startsWith('tests/frontend/')) {
+        npmCommands.push('npm run test:frontend');
       }
       if (relativePath.startsWith('tests/security/')) {
         npmCommands.push('npm run test:security');

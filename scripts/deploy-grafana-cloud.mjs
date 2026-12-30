@@ -49,17 +49,18 @@ const DEFAULTS = {
 const options = { ...DEFAULTS };
 
 for (const arg of process.argv.slice(2)) {
-  const match = /^--([a-z-]+)(?:=(.*))?$/.exec(arg);
+  const match = /^--([a-zA-Z-]+)(?:=(.*))?$/.exec(arg);
   if (!match) {
     console.error(`Argumento no reconocido: ${arg}`);
     process.exit(1);
   }
-  const [, key, value] = match;
-  if (!(key in DEFAULTS) && key !== 'token') {
+  const [, rawKey, value] = match;
+  const normalizedKey = rawKey.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+  if (!(normalizedKey in DEFAULTS) && normalizedKey !== 'token') {
     console.error(`Argumento no reconocido: ${arg}`);
     process.exit(1);
   }
-  options[key] = value;
+  options[normalizedKey] = value;
 }
 
 const token = (options.token || process.env.GRAFANA_CLOUD_TOKEN || '').trim();

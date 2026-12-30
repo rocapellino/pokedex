@@ -1322,7 +1322,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1344,7 +1345,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1380,7 +1382,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1402,7 +1405,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1424,7 +1428,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1445,7 +1450,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1467,7 +1473,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1488,7 +1495,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1510,7 +1518,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1532,7 +1541,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1569,7 +1579,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1590,7 +1601,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1613,7 +1625,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1634,7 +1647,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1655,7 +1669,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1676,7 +1691,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1698,7 +1714,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1736,7 +1753,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1773,7 +1791,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1796,7 +1815,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1818,7 +1838,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1839,7 +1860,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1873,7 +1895,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1907,7 +1930,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1941,7 +1965,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1977,7 +2002,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -1999,7 +2025,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2021,7 +2048,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2058,7 +2086,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2080,7 +2109,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2103,7 +2133,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2126,7 +2157,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2147,7 +2179,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2169,7 +2202,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2190,7 +2224,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2211,7 +2246,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2233,7 +2269,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2256,7 +2293,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2277,7 +2315,8 @@
       "npmCommands": [
         "npm test",
         "npm run test:all",
-        "npm run test:coverage"
+        "npm run test:coverage",
+        "npm run test:frontend"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2766,7 +2805,8 @@
         "npm test",
         "npm run test:all",
         "npm run test:coverage",
-        "npm run test:integration"
+        "npm run test:integration",
+        "npm run test:integration:db"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2789,7 +2829,8 @@
         "npm test",
         "npm run test:all",
         "npm run test:coverage",
-        "npm run test:integration"
+        "npm run test:integration",
+        "npm run test:integration:db"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2811,7 +2852,8 @@
         "npm test",
         "npm run test:all",
         "npm run test:coverage",
-        "npm run test:integration"
+        "npm run test:integration",
+        "npm run test:integration:db"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
@@ -2834,7 +2876,8 @@
         "npm test",
         "npm run test:all",
         "npm run test:coverage",
-        "npm run test:integration"
+        "npm run test:integration",
+        "npm run test:integration:db"
       ],
       "ciWorkflows": [
         ".github/workflows/ci.yaml (sonarcloud)"
