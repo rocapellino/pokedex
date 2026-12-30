@@ -93,7 +93,7 @@ flowchart TD
         W_VAL -->|Contiene HTML/<script>| W_ERR_422["❌ 422 Unprocessable Entity"]
         W_VAL -->|Válido| W_SEQ["Asignar ID Atómico:\nSELECT nextval('pokedex_id_seq')"]
         W_SEQ --> W_INSERT[("💾 Transacción SQL (via pg.Pool):\nINSERT INTO pokedex_entries (id, nombre, tipo, data)\nVALUES ($1, $2, $3, $4)")]
-        W_INSERT --> W_INV_CACHE["⚡ Invalidar Caché Redis:\nDEL pokedex:list:*"]
+        W_INSERT --> W_INV_CACHE["⚡ Invalidar Caché Redis:\nINCR pokedex:list_version"]
         W_INV_CACHE --> W_RESP["✅ Retornar 201 Created con entidad"]
     end
 
@@ -149,7 +149,7 @@ SELECT setval(
 
 1. **Caché de Consultas Frecuentes:**
    - Clave de listados: `pokedex:list:<query_hash>` con TTL de **60 segundos**; clave de detalle individual: `pokedex:item:<id>` con TTL de **300 segundos** (5 minutos).
-   - Invalidación proactiva: Toda operación de mutación (`savePokemon`, `deletePokemon`) ejecuta una invalidación de claves coincidentes con `pokedex:list:*` y `pokedex:item:<id>`.
+   - Invalidación proactiva: Toda operación de mutación (`savePokemon`, `deletePokemon`) incrementa la versión global de listados (`INCR pokedex:list_version`) y elimina la clave de detalle (`DEL pokedex:item:<id>`).
 2. **Revocación Distribuida de Sesiones:**
    - Clave: `revoked:<jti>`
    - Valor: `"1"`

@@ -23,7 +23,7 @@ La plataforma se adapta a diferentes modelos de ejecución según el contexto op
 | :--- | :--- | :--- | :--- |
 | **Local (Dev)** | Docker Compose / Kind | 1 réplica por servicio | Recursos locales directos, recarga en vivo con `tsx` o `docker compose up` |
 | **Proxmox Pre-prod (LXC 800)** | Kubernetes (K3s) | Réplica fija (`1` pod por servicio, ADR-030) | **Capacidad fija por diseño lean**: validación funcional e integración continua sin sobrecargar la CPU/RAM del host físico |
-| **Cloud (Blueprint Prod)** | Kubernetes gestionado (EKS / GKE / AKS) | HPA Elástico (`2` a `6` pods API / `2` a `5` pods Web) | Escalado automático reactivo a picos de tráfico basado en CPU (70%) y memoria (80%) |
+| **Cloud (Blueprint Prod)** | Kubernetes gestionado (EKS / GKE / AKS) | HPA Elástico (`2` a `10` pods API / `2` a `6` pods Web) | Escalado automático reactivo a picos de tráfico basado en CPU (70%) y memoria (80%) |
 
 ---
 
@@ -121,7 +121,7 @@ Internet / Clientes
                        │
                        ▼
 ┌──────────────────────────────────────────────┐
-│ 2. Ingress Controller (NGINX / Reverse Proxy)│ ◄── Terminación SSL/TLS, rutas (/ y /api), CORS
+│ 2. Ingress / Gateway (Traefik / Cilium Gateway)│ ◄── Terminación SSL/TLS, rutas (/ y /api), CORS
 └──────────────┬───────────────────────────────┘
                │
                ▼

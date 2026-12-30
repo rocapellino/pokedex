@@ -281,7 +281,7 @@ Proveer los procedimientos operativos estándar (SOP) para investigar, contener 
 
 ## 4. Visualización y Telemetría en Grafana Cloud
 
-Las métricas y alertas recolectadas por Grafana Alloy y Beyla se integran con Grafana Cloud. Los tableros canónicos se encuentran versionados en el repositorio:
+Las métricas y alertas recolectadas por Grafana Alloy se integran con Grafana Cloud. Los tableros canónicos se encuentran versionados en el repositorio:
 
 - **Métricas de Aplicación Pokédex:** [`infra/monitoring/dashboards/pokedex-application.json`](../../infra/monitoring/dashboards/pokedex-application.json)
 - **Observabilidad Global del Clúster:** [`infra/monitoring/dashboards/cluster-observability.json`](../../infra/monitoring/dashboards/cluster-observability.json)

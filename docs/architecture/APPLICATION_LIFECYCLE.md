@@ -138,7 +138,7 @@ flowchart TD
   - Pipelines despachados por el orquestador:
     - **`ci-core` → `ci.yaml`**: Calidad, tipado, compilación esbuild, tests unitarios/pentest, npm audit, SonarQube Cloud con cobertura LCOV, Semgrep SAST, Dependency Review (solo en contexto de Pull Request), Trivy, Cosign y empaquetado seguro.
     - **`infra` → `infra.yaml`**: Helm lint/template, esquemas Kubeconform, Kube-linter, Kyverno CLI, OpenTofu, Ansible y Checkov IaC.
-    - **`web.yaml`**, **`config-linters.yaml`** y **`security-code-scanning.yaml`**: workflows reutilizables cuya ejecución condicional decide exclusivamente `change-impact.yaml`.
+    - **`web.yaml`**, **`mobile.yaml`**, **`config-linters.yaml`** y **`security-code-scanning.yaml`**: workflows reutilizables cuya ejecución condicional decide exclusivamente `change-impact.yaml`.
   - **Required independent controls:** `security-gitleaks.yaml` detecta credenciales en **todos** los Pull Requests, incluidos los documentales. Como *Required Status Check*, no declara `paths` ni `paths-ignore` y permanece deliberadamente fuera del orquestador.
   - **Scheduled/manual controls:** `security-trivy.yaml` ejecuta análisis periódico o manual del filesystem y de imágenes base de infraestructura. El escaneo Trivy de imágenes de aplicación pertenece únicamente a `ci.yaml`, reutilizando la imagen construida por el pipeline.
 

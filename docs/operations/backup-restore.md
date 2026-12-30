@@ -68,7 +68,7 @@ bash scripts/dr_verify_restore.sh /ruta/al/backup/pokedex_2026-09-17.sql.gz.enc
 3. Descomprimir e inyectar en PostgreSQL:
 
    ```bash
-   gzip -d -c /tmp/decrypted.sql.gz | psql "${DATABASE_URL}" -v ON_ERROR_STOP=1
+   gzip -d -c /tmp/decrypted.sql.gz | psql "${DIRECT_DATABASE_URL}" -v ON_ERROR_STOP=1
    ```
 
 4. Destruir los archivos temporales descifrados:
