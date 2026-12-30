@@ -116,6 +116,8 @@ servers:
     profile: "infrastructure-readonly"
     enabled: true
     url: "${GRAFANA_MCP_ENDPOINT:-https://monitoring.pokedex.internal/mcp}"
+    headers:
+      Authorization: "Bearer ${GRAFANA_SERVICE_ACCOUNT_TOKEN}"
     required_env_vars:
       - "GRAFANA_SERVICE_ACCOUNT_TOKEN"
     permissions:
@@ -214,6 +216,8 @@ servers:
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       POSTGRES_DB: "${POSTGRES_DB}"
+    required_env_vars:
+      - "POSTGRES_PASSWORD"
     permissions:
       read: true
       write: false

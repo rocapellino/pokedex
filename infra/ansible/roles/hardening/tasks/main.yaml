@@ -8,6 +8,7 @@
     regexp: '^#?PermitRootLogin'
     line: 'PermitRootLogin prohibit-password'
     state: present
+    validate: '/usr/sbin/sshd -t -f %s'
   notify: Reiniciar SSH
 
 - name: 2. Deshabilitar autenticación con contraseña vacía en SSH
@@ -16,9 +17,19 @@
     regexp: '^#?PermitEmptyPasswords'
     line: 'PermitEmptyPasswords no'
     state: present
+    validate: '/usr/sbin/sshd -t -f %s'
   notify: Reiniciar SSH
 
-- name: 3. Asegurar permisos restrictivos en /etc/ssh/sshd_config
+- name: 3. Deshabilitar autenticación por contraseña en SSH
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+    state: present
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: Reiniciar SSH
+
+- name: 4. Asegurar permisos restrictivos en /etc/ssh/sshd_config
   ansible.builtin.file:
     path: /etc/ssh/sshd_config
     owner: root

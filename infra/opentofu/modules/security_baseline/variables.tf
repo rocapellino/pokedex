@@ -1,6 +1,6 @@
 variable "environment" {
   type        = string
-  description = "Entorno de ejecución (dev, lab, staging, prod)"
+  description = "Entorno de ejecución (dev, lab, preprod, prod)"
 }
 
 variable "enable_strict_mode" {

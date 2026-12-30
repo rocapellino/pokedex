@@ -60,7 +60,7 @@ variable "vm_disk_size" {
 
 variable "lxc_template_url" {
   type        = string
-  default     = "https://mirrors.ustc.edu.cn/proxmox/images/system/debian-12-standard_12.12-1_amd64.tar.zst"
+  default     = "https://download.proxmox.com/images/system/debian-12-standard_12.12-1_amd64.tar.zst"
   description = "URL oficial HTTPS de descarga de la plantilla LXC en Proxmox"
 }
 

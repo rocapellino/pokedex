@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { BACKUP_HMAC_SUFFIX, computeBackupHmac, formatHmacSidecar } from './lib/backup-integrity.ts';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +59,7 @@ console.log('================================================================\n'
 
 // 1. Validar que el contenedor de PostgreSQL esté corriendo
 try {
-  const runningContainers = execSync('docker ps --format "{{.Names}}"', { encoding: 'utf-8' });
+  const runningContainers = execFileSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf-8' });
   if (!runningContainers.split(/\r?\n/).includes(POSTGRES_CONTAINER)) {
     console.error(`❌ Error: El contenedor '${POSTGRES_CONTAINER}' no está corriendo.`);
     console.info(
@@ -99,8 +99,9 @@ const checksumFilePath = `${encFilePath}.sha256`;
 console.log(`📦 [DR Dev] Extrayendo volcado de base de datos '${POSTGRES_DB}' desde '${POSTGRES_CONTAINER}'...`);
 let sqlDump: Buffer;
 try {
-  sqlDump = execSync(
-    `docker exec "${POSTGRES_CONTAINER}" pg_dump -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" --clean --if-exists`,
+  sqlDump = execFileSync(
+    'docker',
+    ['exec', POSTGRES_CONTAINER, 'pg_dump', '-U', POSTGRES_USER, '-d', POSTGRES_DB, '--clean', '--if-exists'],
     { maxBuffer: 100 * 1024 * 1024 },
   );
 } catch (error) {
@@ -157,10 +158,22 @@ if (isDryRun) {
 
 console.log('☁️ [DR Dev] Iniciando sincronización hacia Google Drive con Rclone en Docker...');
 try {
-  execSync('docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile backup run --rm backup-gdrive', {
-    stdio: 'inherit',
-    cwd: ROOT_DIR,
-  });
+  execFileSync(
+    'docker',
+    [
+      'compose',
+      '-f',
+      'docker-compose.yaml',
+      '-f',
+      'docker-compose.dev.yaml',
+      '--profile',
+      'backup',
+      'run',
+      '--rm',
+      'backup-gdrive',
+    ],
+    { stdio: 'inherit', cwd: ROOT_DIR },
+  );
   console.log('\n🎉 [DR Dev] Respaldo y réplica off-site a Google Drive finalizados con éxito.');
 } catch (error) {
   console.error(
