@@ -122,6 +122,7 @@ test('🧪 MCP Doctor Unit: Diagnóstico exitoso cuando todas las dependencias y
     GITHUB_PERSONAL_ACCESS_TOKEN: 'test-env-val-github',
     SONAR_TOKEN: 'test-env-val-sonar',
     GRAFANA_SERVICE_ACCOUNT_TOKEN: 'test-env-val-grafana',
+    POSTGRES_PASSWORD: 'test-env-val-postgres',
   };
 
   const report = runMcpDoctor({

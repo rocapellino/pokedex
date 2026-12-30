@@ -65,7 +65,7 @@ variable "ssh_public_key" {
 
 variable "environment" {
   type        = string
-  description = "Entorno de despliegue (dev, lab, staging, prod)"
+  description = "Entorno de despliegue (dev, lab, preprod, prod)"
   default     = "prod"
 }
 

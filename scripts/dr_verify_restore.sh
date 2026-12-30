@@ -198,7 +198,7 @@ grep -qi "pokedex_entries" "${DECRYPTED_SQL}" || {
 # Caso A: Conexión PostgreSQL directa especificada mediante DR_POSTGRES_URL
 if [[ -n "${DR_POSTGRES_URL:-}" ]] && command -v psql >/dev/null 2>&1; then
   # Salvaguarda de seguridad: Bloquear conexiones que apunten a producción sin confirmación explícita
-  if [[ "${DR_POSTGRES_URL}" =~ (prod|production) ]] && [[ "${ALLOW_PROD_RESTORE:-false}" != "true" ]]; then
+  if [[ "${DR_POSTGRES_URL}" =~ (^|[^a-zA-Z0-9])(prod|production)([^a-zA-Z0-9]|$) ]] && [[ "${ALLOW_PROD_RESTORE:-false}" != "true" ]]; then
     echo "❌ [DR Verification] Salvaguarda de seguridad: DR_POSTGRES_URL apunta a un entorno productivo. Defina ALLOW_PROD_RESTORE=true para confirmar."
     exit 1
   fi
