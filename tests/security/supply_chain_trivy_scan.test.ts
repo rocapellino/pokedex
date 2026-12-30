@@ -14,14 +14,21 @@ function canonicalImageRef(repository: string, tag: string, digest?: string): st
   return found ? `${repository}:${cleanTag}@${found}` : `${repository}:${cleanTag}`;
 }
 
-/** Extrae `repository` + `tag` + `digest` de una ruta de objeto en values.yaml. */
-function readDeployedImage(values: Record<string, any>, pathParts: string[]): string | null {
-  let node: any = values;
-  for (const part of pathParts) {
-    node = node?.[part];
-    if (!node) return null;
-  }
-  const img = node.image;
+interface HelmImageSpec {
+  repository?: string;
+  tag?: string;
+  digest?: string;
+}
+
+interface HelmValues {
+  postgresql?: { image?: HelmImageSpec };
+  redis?: { image?: HelmImageSpec };
+  pgbouncer?: { image?: HelmImageSpec };
+  backup?: { image?: HelmImageSpec; gdrive?: { image?: HelmImageSpec } };
+}
+
+/** Extrae `repository` + `tag` + `digest` de un bloque `image:` de values.yaml. */
+function formatImageSpec(img?: HelmImageSpec): string | null {
   if (!img?.repository || !img?.tag) return null;
   return canonicalImageRef(String(img.repository), String(img.tag), img.digest ? String(img.digest) : undefined);
 }
@@ -36,17 +43,22 @@ function readScannedImages(workflow: string): string[] {
 }
 
 test('🚨 WF-001: el scan de Trivy cubre exactamente las imágenes que el Chart despliega', () => {
-  const values = yaml.load(fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml'), 'utf-8')) as Record<
-    string,
-    any
-  >;
+  const values = yaml.load(
+    fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml'), 'utf-8'),
+  ) as HelmValues;
   const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/security-trivy.yaml'), 'utf-8');
 
   // `backup` es la imagen de los CronJobs de backup y DR Verify (`backup.image`):
   // difiere de `postgresql.image` porque necesita el CLI openssl.
   // `backup.gdrive` es la imagen de rclone para sincronización off-site.
-  const deployed = [['postgresql'], ['redis'], ['pgbouncer'], ['backup'], ['backup', 'gdrive']]
-    .map((parts) => readDeployedImage(values, parts))
+  const deployed = [
+    values.postgresql?.image,
+    values.redis?.image,
+    values.pgbouncer?.image,
+    values.backup?.image,
+    values.backup?.gdrive?.image,
+  ]
+    .map((img) => formatImageSpec(img))
     .filter((v): v is string => v !== null);
 
   assert.equal(deployed.length, 5, 'values.yaml debe declarar las 5 imágenes de infraestructura');

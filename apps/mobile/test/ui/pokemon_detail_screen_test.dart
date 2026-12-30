@@ -137,11 +137,7 @@ void main() {
   testWidgets('tolera ciclos en el árbol de evoluciones sin StackOverflow', (
     tester,
   ) async {
-    const cyclicNode = EvolutionNode(
-      id: 4,
-      name: 'Charmander',
-      evolvesTo: [],
-    );
+    const cyclicNode = EvolutionNode(id: 4, name: 'Charmander', evolvesTo: []);
     const nodeA = EvolutionNode(id: 5, name: 'Charmeleon');
     // Construye un grafo con referencia cíclica en runtime mediante subclase/lista mutable
     final cycleList = <EvolutionNode>[];
