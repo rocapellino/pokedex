@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/pokemon.dart';
 import '../../../../domain/repositories/pokemon_repository.dart';
 import '../../../core/theme/pokedex_theme.dart';
+import '../../../core/widgets/pokedex_backdrop.dart';
 import '../view_models/pokemon_detail_view_model.dart';
 
 /// Pantalla de detalle completo de un Pokémon.
@@ -63,9 +64,15 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
         final pokemon = widget.viewModel.pokemon;
         final title = pokemon?.name ?? 'Pokémon #${widget.viewModel.pokemonId}';
 
-        return Scaffold(
-          appBar: AppBar(title: Text(title)),
-          body: _buildBody(context, pokemon),
+        return PokedexBackdrop(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              title: Text(title),
+            ),
+            body: _buildBody(context, pokemon),
+          ),
         );
       },
     );

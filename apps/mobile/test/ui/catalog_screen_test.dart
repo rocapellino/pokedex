@@ -4,8 +4,12 @@ import 'package:pokedex_mobile/data/services/pokedex_api_client.dart';
 import 'package:pokedex_mobile/domain/models/pokemon.dart';
 import 'package:pokedex_mobile/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex_mobile/ui/core/theme/pokedex_theme.dart';
+import 'package:pokedex_mobile/ui/core/theme/theme_mode_controller.dart';
+import 'package:pokedex_mobile/ui/core/widgets/pokeball_logo.dart';
+import 'package:pokedex_mobile/ui/core/widgets/theme_mode_switcher.dart';
 import 'package:pokedex_mobile/ui/features/catalog/view_models/catalog_view_model.dart';
 import 'package:pokedex_mobile/ui/features/catalog/views/catalog_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubRepository implements PokemonRepository {
   _StubRepository(this.items);
@@ -133,4 +137,39 @@ void main() {
 
     expect(find.text('Pikachu'), findsOneWidget);
   });
+
+  testWidgets(
+    'incluye PokeballLogo y permite cambiar el tema desde la cabecera',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = _StubRepository(fixtures);
+      final vm = CatalogViewModel(
+        repository: repo,
+        searchDebounce: Duration.zero,
+      );
+      final themeController = ThemeModeController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PokedexTheme.light(),
+          darkTheme: PokedexTheme.dark(),
+          home: CatalogScreen(
+            viewModel: vm,
+            repository: repo,
+            themeModeController: themeController,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PokeballLogo), findsOneWidget);
+      expect(find.byType(ThemeModeSwitcher), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('theme_option_dark')));
+      await tester.pumpAndSettle();
+
+      expect(themeController.themeMode, ThemeMode.dark);
+      themeController.dispose();
+    },
+  );
 }

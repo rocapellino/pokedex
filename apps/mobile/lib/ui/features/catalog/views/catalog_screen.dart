@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/pokemon.dart';
 import '../../../../domain/repositories/pokemon_repository.dart';
 import '../../../core/theme/pokedex_theme.dart';
+import '../../../core/theme/pokedex_tokens.g.dart';
+import '../../../core/theme/theme_mode_controller.dart';
+import '../../../core/widgets/pokeball_logo.dart';
+import '../../../core/widgets/pokedex_backdrop.dart';
+import '../../../core/widgets/theme_mode_switcher.dart';
 import '../../detail/view_models/pokemon_detail_view_model.dart';
 import '../../detail/views/pokemon_detail_screen.dart';
 import '../view_models/catalog_view_model.dart';
@@ -16,10 +22,12 @@ class CatalogScreen extends StatefulWidget {
     super.key,
     required this.viewModel,
     required this.repository,
+    this.themeModeController,
   });
 
   final CatalogViewModel viewModel;
   final PokemonRepository repository;
+  final ThemeModeController? themeModeController;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -62,6 +70,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
+    final themeController = widget.themeModeController;
 
     return ListenableBuilder(
       listenable: viewModel,
@@ -69,97 +78,182 @@ class _CatalogScreenState extends State<CatalogScreen> {
         final hasActiveFilters =
             viewModel.selectedType != null || viewModel.searchQuery.isNotEmpty;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Pokédex'),
-                if (viewModel.total > 0)
-                  Text(
-                    '${viewModel.total} resultados',
-                    style: Theme.of(context).textTheme.labelSmall,
+        return PokedexBackdrop(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _CatalogGlassHeader(
+                    total: viewModel.total,
+                    isLoading: viewModel.isLoading,
+                    onRefresh: viewModel.refresh,
+                    themeModeController: themeController,
                   ),
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Recargar catálogo',
-                onPressed: viewModel.isLoading ? null : viewModel.refresh,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: TextField(
-                    key: const Key('catalog_search_field'),
-                    controller: _searchController,
-                    onChanged: viewModel.updateSearchQuery,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar Pokémon por nombre...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: viewModel.searchQuery.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Limpiar búsqueda',
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                _searchController.clear();
-                                viewModel.updateSearchQuery('');
-                              },
-                            )
-                          : null,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: TextField(
+                      key: const Key('catalog_search_field'),
+                      controller: _searchController,
+                      onChanged: viewModel.updateSearchQuery,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar Pokémon por nombre...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: viewModel.searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  viewModel.updateSearchQuery('');
+                                },
+                              )
+                            : null,
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: supportedPokemonTypes.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        final isSelected = viewModel.selectedType == null;
+                  SizedBox(
+                    height: 44,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: supportedPokemonTypes.length + 1,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        if (index == 0) {
+                          final isSelected = viewModel.selectedType == null;
+                          return FilterChip(
+                            label: const Text('Todos'),
+                            selected: isSelected,
+                            onSelected: (_) => viewModel.selectType(null),
+                          );
+                        }
+                        final type = supportedPokemonTypes[index - 1];
+                        final isSelected = viewModel.selectedType == type;
                         return FilterChip(
-                          label: const Text('Todos'),
+                          label: Text(type),
                           selected: isSelected,
-                          onSelected: (_) => viewModel.selectType(null),
+                          onSelected: (_) =>
+                              viewModel.selectType(isSelected ? null : type),
                         );
-                      }
-                      final type = supportedPokemonTypes[index - 1];
-                      final isSelected = viewModel.selectedType == type;
-                      return FilterChip(
-                        label: Text(type),
-                        selected: isSelected,
-                        onSelected: (_) =>
-                            viewModel.selectType(isSelected ? null : type),
-                      );
-                    },
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: _CatalogBody(
-                    viewModel: viewModel,
-                    hasActiveFilters: hasActiveFilters,
-                    onClearFilters: () {
-                      _searchController.clear();
-                      unawaited(viewModel.clearFilters());
-                    },
-                    onOpenDetail: _openDetail,
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _CatalogBody(
+                      viewModel: viewModel,
+                      hasActiveFilters: hasActiveFilters,
+                      onClearFilters: () {
+                        _searchController.clear();
+                        unawaited(viewModel.clearFilters());
+                      },
+                      onOpenDetail: _openDetail,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _CatalogGlassHeader extends StatelessWidget {
+  const _CatalogGlassHeader({
+    required this.total,
+    required this.isLoading,
+    required this.onRefresh,
+    required this.themeModeController,
+  });
+
+  final int total;
+  final bool isLoading;
+  final VoidCallback onRefresh;
+  final ThemeModeController? themeModeController;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.pokedexTokens;
+    final theme = Theme.of(context);
+    final showThemeLabels = MediaQuery.sizeOf(context).width >= 600;
+    final borderRadius = BorderRadius.circular(
+      PokedexDesignTokensData.radiusLg,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.surfaces.bgCard,
+              borderRadius: borderRadius,
+              border: Border.all(color: tokens.surfaces.borderGlass),
+            ),
+            child: Row(
+              children: [
+                const PokeballLogo(size: 32),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Pokédex',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFamily: PokedexDesignTokensData.displayFontFamily,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          height: 1.1,
+                        ),
+                      ),
+                      if (total > 0)
+                        Text(
+                          '$total resultados',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: tokens.surfaces.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (themeModeController != null) ...[
+                  ListenableBuilder(
+                    listenable: themeModeController!,
+                    builder: (context, _) {
+                      return ThemeModeSwitcher(
+                        currentMode: themeModeController!.themeMode,
+                        showLabels: showThemeLabels,
+                        onChanged: (mode) =>
+                            unawaited(themeModeController!.setThemeMode(mode)),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                IconButton(
+                  tooltip: 'Recargar catálogo',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: isLoading ? null : onRefresh,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
