@@ -8,10 +8,11 @@ Cliente móvil multiplataforma (**Android e iOS**) de la plataforma **Pokédex**
 
 ```text
 apps/mobile/
-├── pubspec.yaml                  # Dependencias mínimas (flutter, cupertino_icons, http)
+├── pubspec.yaml                  # Dependencias mínimas (flutter, http, shared_preferences) y fuentes
 ├── analysis_options.yaml         # Reglas estáticas de flutter_lints
+├── assets/fonts/                 # Fuentes autoalojadas Outfit y Space Grotesk (.ttf, SIL OFL 1.1)
 ├── lib/
-│   ├── main.dart                 # Punto de entrada y ensamblado de dependencias
+│   ├── main.dart                 # Punto de entrada, ensamblado de dependencias y ThemeMode
 │   ├── config/
 │   │   └── app_config.dart       # Resolución de API_BASE_URL con guard HTTPS en release
 │   ├── domain/
@@ -22,7 +23,9 @@ apps/mobile/
 │   │   ├── services/             # Cliente HTTP PokedexApiClient
 │   │   └── repositories/         # PokemonRepositoryImpl con caché en memoria por ID
 │   └── ui/
-│       ├── core/theme/           # Temas Material 3 (claro/oscuro) y paleta por tipo
+│       ├── core/
+│       │   ├── theme/            # Tokens SSOT generados, ThemeExtension, ThemeModeController
+│       │   └── widgets/          # PokedexBackdrop, PokeballLogo y ThemeModeSwitcher
 │       └── features/
 │           ├── catalog/          # CatalogViewModel, CatalogScreen y PokemonCard
 │           └── detail/           # PokemonDetailViewModel y PokemonDetailScreen
@@ -39,6 +42,12 @@ apps/mobile/
 - **Android:** `android:usesCleartextTraffic="false"` en `android/app/src/main/AndroidManifest.xml`. Solo el source set `debug` permite HTTP en claro hacia `10.0.2.2`, `localhost` y `127.0.0.1` mediante `android/app/src/debug/res/xml/network_security_config.xml`.
 - **iOS:** ATS estricto en `ios/Runner/Info.plist` con únicamente `NSAllowsLocalNetworking = true` (sin `NSAllowsArbitraryLoads`).
 - **Runtime Dart:** en compilaciones `release`, `AppConfig.resolve()` exige `API_BASE_URL` explícita con esquema `https://` y lanza `StateError` en caso contrario.
+
+### Tipografía y tokens compartidos
+
+- **Design Tokens SSOT:** `lib/ui/core/theme/pokedex_tokens.g.dart` se genera desde [`docs/design/tokens.json`](../../docs/design/tokens.json) con `npm run design:tokens:generate` y se verifica con `npm run design:tokens:check`.
+- **Fuentes autoalojadas (SIL OFL 1.1):** `Outfit` (`400`, `500`, `600`, `700`) para cuerpo/UI y `Space Grotesk` (`500`, `700`) para títulos y cifras en `assets/fonts/`, empaquetadas en `.ttf` estático para renderizado consistente offline (mismas versiones que la web: Outfit `v15` y Space Grotesk `v22`).
+- **Tema persistido:** `ThemeModeController` guarda la preferencia `Claro` / `Oscuro` / `Sistema` mediante `shared_preferences` (tolerante a fallos si el almacenamiento no está disponible).
 
 ---
 
