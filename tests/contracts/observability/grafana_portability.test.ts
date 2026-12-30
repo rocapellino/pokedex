@@ -10,10 +10,10 @@
  *
  * Este gate blinda dos cosas que una sustitucion silenciosa romperia:
  *
- *   1. EQUIVALENCIA DE FLAGS: ambos scripts deben pasar EXACTAMENTE el mismo
- *      conjunto de flags a `helm upgrade`. Un despliegue con un flag distinto
- *      (por ejemplo, sin `--create-namespace`) fallaria en el cluster real, no en
- *      la suite.
+ *   1. CONTRATO DE FLAGS: `scripts/deploy-grafana-cloud.mjs` debe conservar el
+ *      conjunto exacto de flags de `helm upgrade`. Un despliegue con un flag
+ *      distinto (por ejemplo, sin `--create-namespace`) fallaria en el cluster
+ *      real, no en la suite.
  *
  *   2. NO REGRESION A POWERSHELL: ningun consumidor (Taskfile,
  *      documentacion) debe volver a invocar el .ps1 ni a `powershell`, porque la
@@ -30,7 +30,7 @@ import { execFileSync } from 'node:child_process';
 import { getCompleteTaskfileContent } from '../../helpers/taskfile.js';
 import { ROOT_DIR } from '../../helpers/repo.js';
 
-const PS1_PATH = path.join(ROOT_DIR, 'infra/monitoring/deploy-grafana-cloud.ps1');
+const RETIRED_PS1_PATH = path.join(ROOT_DIR, 'infra/monitoring/deploy-grafana-cloud.ps1');
 const MJS_PATH = path.join(ROOT_DIR, 'scripts/deploy-grafana-cloud.mjs');
 
 /** Ejecuta un comando devolviendo stdout, o cadena vacia si falla. */
@@ -52,14 +52,10 @@ function extractHelmFlags(source: string) {
   const start = source.indexOf('upgrade');
   assert.ok(start > -1, 'No se encontro la invocacion de `helm upgrade`');
 
-  const isPowerShell = source.includes('`');
-  // En PowerShell el comando se cierra con un salto de linea en blanco; en Node
-  // el array de argumentos cierra con `]);`.
-  const slice = isPowerShell
-    ? source.slice(start, source.indexOf('\n\n', start))
-    : source.slice(start, source.indexOf(']);', start));
+  // En Node el array de argumentos cierra con `]);`.
+  const slice = source.slice(start, source.indexOf(']);', start));
 
-  const flags = new Set();
+  const flags = new Set<string>();
   for (const m of slice.matchAll(/(--[a-z][a-z-]*)/g)) flags.add(m[1]);
   return [...flags].sort();
 }
@@ -176,17 +172,19 @@ test('🔀 PORT-001: el script Node preserva la mitigacion de exposicion del tok
   assert.match(source, /finally\s*\{[\s\S]*rmSync\(/, 'El token debe borrarse en un finally');
 });
 
-test('🔀 PORT-001: los flags de Helm son equivalentes a los del script PowerShell retirado', () => {
-  // Solo tiene sentido mientras el .ps1 exista como referencia de paridad.
-  if (!fs.existsSync(PS1_PATH)) return;
+test('🔀 PORT-001: deploy-grafana-cloud.mjs conserva el contrato exacto de flags de helm upgrade', () => {
+  assert.equal(
+    fs.existsSync(RETIRED_PS1_PATH),
+    false,
+    'El script PowerShell retirado infra/monitoring/deploy-grafana-cloud.ps1 no debe existir',
+  );
 
-  const ps1Flags = extractHelmFlags(fs.readFileSync(PS1_PATH, 'utf-8'));
   const mjsFlags = extractHelmFlags(fs.readFileSync(MJS_PATH, 'utf-8'));
 
   assert.deepEqual(
     mjsFlags,
-    ps1Flags,
-    'Los flags de `helm upgrade` deben ser identicos a los del script PowerShell. ' +
+    ['--create-namespace', '--install', '--namespace', '--set', '--set-file', '--set-string', '--values', '--version'],
+    'Los flags de `helm upgrade` deben coincidir con el contrato canonico multiplataforma. ' +
       'Un flag divergente (por ejemplo, sin --create-namespace) solo fallaria en el ' +
       'cluster real, no en la suite.',
   );

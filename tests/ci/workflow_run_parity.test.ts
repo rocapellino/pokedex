@@ -32,53 +32,56 @@ function workflowFiles(): string[] {
     .sort();
 }
 
+interface WorkflowDoc {
+  name?: string;
+  on?: string | string[] | Record<string, { workflows?: string | string[] } | null | undefined>;
+  true?: string | string[] | Record<string, { workflows?: string | string[] } | null | undefined>;
+  jobs?: Record<string, { if?: string | boolean }>;
+}
+
+/** Lee y parsea un workflow desde `.github/workflows/`. */
+function readWorkflow(file: string): WorkflowDoc {
+  return readYaml<WorkflowDoc>(`.github/workflows/${file}`) ?? {};
+}
+
+/**
+ * Triggers declarados en un workflow (`on:`; YAML 1.1 puede interpretarlo como
+ * la clave booleana `true`). Normaliza formas escalares y listas a un diccionario.
+ */
+function triggersOf(doc: WorkflowDoc): Record<string, { workflows?: string | string[] } | null | undefined> {
+  const raw = doc.on ?? doc.true;
+  if (!raw) return {};
+  if (typeof raw === 'string') return { [raw]: null };
+  if (Array.isArray(raw)) {
+    return Object.fromEntries(raw.map((key) => [String(key), null]));
+  }
+  return raw;
+}
+
 /** `name:` de nivel superior de cada workflow del repositorio. */
 function repoWorkflowNames(): Set<string> {
   const names = new Set<string>();
   for (const file of workflowFiles()) {
-    const content = fs.readFileSync(path.join(WORKFLOWS_DIR, file), 'utf-8');
-    const match = content.match(/^name:\s*(.+)$/m);
-    if (match) names.add(match[1].trim());
+    const name = readWorkflow(file).name;
+    if (typeof name === 'string' && name.trim()) names.add(name.trim());
   }
   return names;
 }
 
 /**
  * Nombres declarados en la lista `workflow_run.workflows` de un workflow.
- *
- * Se acota al bloque `workflow_run:` y, dentro de el, al tramo que va de `workflows:`
- * a `types:`, para no capturar otras listas del archivo (p. ej. `branches:`).
- * Admite tanto la forma flow-sequence (`workflows: ["A", "B"]`) como la multilinea
- * con guiones, que es la que usa `github-security-linear-sync.yaml`.
+ * Admite tanto lista YAML (flow o multilínea) como un string único.
  */
 function declaredWorkflowRunTriggers(file: string): string[] {
-  const content = fs.readFileSync(path.join(WORKFLOWS_DIR, file), 'utf-8');
-  const runIndex = content.indexOf('\n  workflow_run:');
-  if (runIndex === -1) return [];
-
-  const runBlock = content.slice(runIndex);
-  const listStart = runBlock.indexOf('workflows:');
-  if (listStart === -1) return [];
-  const listEnd = runBlock.indexOf('types:', listStart);
-  const listBlock = runBlock.slice(listStart, listEnd === -1 ? undefined : listEnd);
-
-  const declared = new Set<string>();
-  for (const m of listBlock.matchAll(/"([^"\n]+)"/g)) declared.add(m[1].trim());
-  for (const m of listBlock.matchAll(/^\s*-\s*([^\s"'\n].*)$/gm)) {
-    const value = m[1]
-      .trim()
-      .replace(/,$/, '')
-      .replace(/^["']|["']$/g, '');
-    if (value) declared.add(value);
-  }
-  return [...declared];
+  const workflows = triggersOf(readWorkflow(file)).workflow_run?.workflows;
+  if (!workflows) return [];
+  const items = Array.isArray(workflows) ? workflows : [workflows];
+  return [...new Set(items.map((item) => String(item).trim()).filter(Boolean))];
 }
 
 /** Workflows que declaran al menos un trigger `workflow_run`. */
 function workflowsUsingWorkflowRun(): string[] {
-  return workflowFiles().filter((f) =>
-    fs.readFileSync(path.join(WORKFLOWS_DIR, f), 'utf-8').includes('\n  workflow_run:'),
-  );
+  return workflowFiles().filter((f) => 'workflow_run' in triggersOf(readWorkflow(f)));
 }
 
 /**
@@ -94,15 +97,14 @@ function workflowsUsingWorkflowRun(): string[] {
  * reusables del repositorio (`ci.yaml`) declaran `workflow_dispatch` ademas de
  * `workflow_call` y el falso positivo taparia justo el defecto a detectar.
  *
- * Solo un trigger espontaneo (`push`, `pull_request`, `schedule`) garantiza que
- * el `workflow_run` consumidor se dispare sin intervencion humana.
+ * Solo un trigger espontaneo (`push`, `pull_request`, `pull_request_target`, `schedule`)
+ * garantiza que el `workflow_run` consumidor se dispare sin intervencion humana.
  */
 function producesOwnRuns(file: string): boolean {
-  const content = fs.readFileSync(path.join(WORKFLOWS_DIR, file), 'utf-8');
-  const onIndex = content.search(/^on:\s*$/m);
-  if (onIndex === -1) return false;
-  const block = content.slice(onIndex);
-  return /^\s{2}(push|pull_request|pull_request_target|schedule):/m.test(block);
+  const triggers = triggersOf(readWorkflow(file));
+  return (
+    'push' in triggers || 'pull_request' in triggers || 'pull_request_target' in triggers || 'schedule' in triggers
+  );
 }
 
 test('🚨 WF-004: ningun producer de workflow_run es un reusable sin ejecucion propia', () => {
@@ -111,9 +113,8 @@ test('🚨 WF-004: ningun producer de workflow_run es un reusable sin ejecucion 
   // fallo es silencioso y solo se detecta mirando el historial de runs.
   const fileByName = new Map<string, string>();
   for (const file of workflowFiles()) {
-    const content = fs.readFileSync(path.join(WORKFLOWS_DIR, file), 'utf-8');
-    const match = content.match(/^name:\s*(.+)$/m);
-    if (match) fileByName.set(match[1].trim(), file);
+    const name = readWorkflow(file).name;
+    if (typeof name === 'string' && name.trim()) fileByName.set(name.trim(), file);
   }
 
   const offenders: string[] = [];
@@ -174,9 +175,9 @@ test('🚨 WF-002: cada consumidor de workflow_run mantiene un red de seguridad'
   const sinSchedule: string[] = [];
 
   for (const file of consumers) {
-    const content = fs.readFileSync(path.join(WORKFLOWS_DIR, file), 'utf-8');
-    const hasSchedule = /^\s{2}schedule:\s*$/m.test(content);
-    const hasDispatch = /^\s{2}workflow_dispatch:\s*$/m.test(content);
+    const triggers = triggersOf(readWorkflow(file));
+    const hasSchedule = 'schedule' in triggers;
+    const hasDispatch = 'workflow_dispatch' in triggers;
     if (!hasSchedule && !hasDispatch) sinSchedule.push(file);
   }
 
