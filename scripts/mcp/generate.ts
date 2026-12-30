@@ -35,12 +35,9 @@ import { withMcpAudit } from './audit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const ROOT_DIR = process.cwd();
-const MCP_DIR = path.join(ROOT_DIR, '.mcp');
-const REGISTRY_PATH = path.join(MCP_DIR, 'registry.yaml');
-const POLICIES_PATH = path.join(MCP_DIR, 'policies.yaml');
-const CLIENTS_PATH = path.join(MCP_DIR, 'clients.yaml');
 
 export interface GenerateOptions {
+  rootDir?: string;
   client?: string;
   profile?: string;
   check?: boolean;
@@ -139,11 +136,17 @@ function syncOrWriteClientConfig(
 }
 
 export function generateAllClientConfigs(options: GenerateOptions = {}): ClientConfigResult[] {
+  const rootDir = options.rootDir ?? ROOT_DIR;
+  const mcpDir = path.join(rootDir, '.mcp');
+  const registryPath = path.join(mcpDir, 'registry.yaml');
+  const policiesPath = path.join(mcpDir, 'policies.yaml');
+  const clientsPath = path.join(mcpDir, 'clients.yaml');
+
   // Cargar entorno local para resolución determinista de endpoints sin fugar secretos
-  loadLocalEnv(ROOT_DIR);
+  loadLocalEnv(rootDir);
 
   // 1. Validar la arquitectura y gobernanza antes de generar
-  const validation = validateMcpArchitecture();
+  const validation = validateMcpArchitecture(rootDir);
   if (!validation.valid) {
     const errorMsgs = validation.issues
       .filter((i) => i.severity === 'error')
@@ -152,9 +155,9 @@ export function generateAllClientConfigs(options: GenerateOptions = {}): ClientC
     throw new Error(`La validación de .mcp falló. Corrija los errores antes de generar configuraciones:\n${errorMsgs}`);
   }
 
-  const registry = (yaml.load(fs.readFileSync(REGISTRY_PATH, 'utf-8')) as McpRegistrySpec | undefined) ?? {};
-  const policies = (yaml.load(fs.readFileSync(POLICIES_PATH, 'utf-8')) as McpPoliciesSpec | undefined) ?? {};
-  const clientsSpec = (yaml.load(fs.readFileSync(CLIENTS_PATH, 'utf-8')) as McpClientsSpec | undefined) ?? {};
+  const registry = (yaml.load(fs.readFileSync(registryPath, 'utf-8')) as McpRegistrySpec | undefined) ?? {};
+  const policies = (yaml.load(fs.readFileSync(policiesPath, 'utf-8')) as McpPoliciesSpec | undefined) ?? {};
+  const clientsSpec = (yaml.load(fs.readFileSync(clientsPath, 'utf-8')) as McpClientsSpec | undefined) ?? {};
 
   const servers: McpServerDefinition[] = registry.servers ?? [];
   const profiles: Record<string, McpProfileDefinition> = policies.profiles ?? {};
@@ -171,10 +174,15 @@ export function generateAllClientConfigs(options: GenerateOptions = {}): ClientC
     }
 
     const targetRelPath = clientDef.config_path;
-    const targetAbsPath = path.join(ROOT_DIR, targetRelPath);
+    const targetAbsPath = path.join(rootDir, targetRelPath);
+
+    const clientServers =
+      Array.isArray(clientDef.supported_transports) && clientDef.supported_transports.length > 0
+        ? activeServers.filter((s) => clientDef.supported_transports.includes(s.transport))
+        : activeServers;
 
     const adapter = getAdapterForClient(clientId, clientDef.format);
-    const configObject = adapter.generateConfig(activeServers, clientDef);
+    const configObject = adapter.generateConfig(clientServers, clientDef);
     assertNoAutoApproval(configObject, clientId);
     const formattedContent = `${JSON.stringify(configObject, null, 2)}\n`;
 
