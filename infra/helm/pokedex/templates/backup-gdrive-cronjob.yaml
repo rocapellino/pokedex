@@ -74,8 +74,12 @@ spec:
                 {{- toYaml .Values.backup.gdrive.resources | nindent 16 }}
           volumes:
             - name: backup-storage
+              {{- if and .Values.backup.persistence .Values.backup.persistence.enabled }}
               persistentVolumeClaim:
                 claimName: {{ include "pokedex.fullname" . }}-backup-pvc
+              {{- else }}
+              emptyDir: {}
+              {{- end }}
             - name: tmp
               emptyDir: {}
 ---

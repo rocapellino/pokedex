@@ -18,6 +18,7 @@ test('🛡️ APPS-008: produccion exige PostgreSQL y acepta la alternativa POST
     'REDIS_URL',
     'REDIS_HOST',
     'METRICS_BEARER_TOKEN',
+    'AI_API_KEY',
     'GEMINI_API_KEY',
     'ADMIN_API_KEY',
     'ADMIN_SESSION_SECRET',
@@ -76,15 +77,39 @@ test('🛡️ APPS-008: produccion exige PostgreSQL y acepta la alternativa POST
 
     process.env.POSTGRES_HOST = 'pg-proxmox';
     process.env.POSTGRES_USER = 'pokedex';
+    delete process.env.POSTGRES_PASSWORD;
+    delete process.env.POSTGRES_DB;
+    const conPostgresIncompleto = inspectEnvironment();
+    assert.equal(
+      conPostgresIncompleto.valid,
+      false,
+      'AUD-APP-ENV-001: POSTGRES_HOST + POSTGRES_USER sin PASSWORD/DB no deben satisfacer DATABASE_URL',
+    );
+    assert.ok(
+      conPostgresIncompleto.missingRequired.includes('DATABASE_URL'),
+      'AUD-APP-ENV-001: DATABASE_URL debe reportarse como faltante si falta POSTGRES_PASSWORD o POSTGRES_DB',
+    );
+
+    process.env.POSTGRES_PASSWORD = 'test-db-password';
+    process.env.POSTGRES_DB = 'pokedex_db';
     const conPostgres = inspectEnvironment();
     assert.equal(
       conPostgres.valid,
       true,
-      'APPS-008: POSTGRES_HOST + POSTGRES_USER deben satisfacer el requisito de produccion',
+      'APPS-008: POSTGRES_HOST + POSTGRES_USER + POSTGRES_PASSWORD + POSTGRES_DB deben satisfacer el requisito de produccion',
     );
     assert.ok(
       !conPostgres.missingRequired.includes('DATABASE_URL'),
-      'APPS-008: la alternativa POSTGRES_* no debe reportarse como faltante',
+      'APPS-008: la alternativa POSTGRES_* completa no debe reportarse como faltante',
+    );
+
+    // 2b. AI_API_KEY ausente emite warning pero no bloquea arranque (requiredInProduction: false).
+    delete process.env.AI_API_KEY;
+    const sinAiKey = inspectEnvironment();
+    assert.equal(sinAiKey.valid, true, 'AUD-APP-ENV-001: AI_API_KEY no debe bloquear el arranque');
+    assert.ok(
+      sinAiKey.warnings.some((w) => w.includes('AI_API_KEY')),
+      'AUD-APP-ENV-001: debe emitirse warning cuando AI_API_KEY no está configurada',
     );
 
     // 3. DATABASE_URL directa tambien es valida.

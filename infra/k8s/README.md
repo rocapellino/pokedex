@@ -13,7 +13,7 @@ Este directorio contiene las definiciones declarativas de plataforma, políticas
 | **`namespace-pod-security.yaml`** | 🟢 **ACTIVE** | Admisión de Pod Security Standards (PSS `restricted` en `enforce`, `audit` y `warn` para el namespace canónico `pokemon-app`). |
 | **`policies/`** | 🟢 **ACTIVE** | Políticas de admisión de seguridad Kyverno (`disallow-latest-tag`, `pod-security-standards`, `require-seccomp-profile`, `verify-image-signature`). |
 | **`kyverno-cosign-policy.yaml`** | 🟢 **ACTIVE** | Verificación criptográfica de firma de imágenes OCI con Cosign / Sigstore. |
-| **`kind-cluster.yaml`** | 🔵 **SUPPORTED** | Configuración de clúster multi-nodo KinD (1 control plane, 2 workers) con `extraPortMappings` para CI y desarrollo local. |
+| **`kind-cluster.yaml`** | 🔵 **SUPPORTED** | Configuración de clúster local KinD (1 nodo control-plane con `ingress-ready=true`) y `extraPortMappings` para CI y desarrollo local. |
 | **`kyverno-test/`** | 🔵 **SUPPORTED** | Suite declarativa de pruebas y fixtures para validación de políticas con el CLI de Kyverno (`kyverno test`). |
 | **`jobs/egress-anti-ssrf-probe-job.yaml`** | 🔵 **SUPPORTED** | Job de verificación activa de políticas de egreso Zero-Trust y mitigación SSRF gobernadas por Cilium L7. |
 
@@ -24,9 +24,9 @@ Este directorio contiene las definiciones declarativas de plataforma, políticas
 ```text
 infra/k8s/
 ├── README.md                          # Este documento de arquitectura y controles de plataforma
-├── kind-cluster.yaml                  # [SUPPORTED] Clúster KinD de 3 nodos para CI y desarrollo local
+├── kind-cluster.yaml                  # [SUPPORTED] Clúster KinD de 1 nodo control-plane para CI y desarrollo local
 ├── namespace-pod-security.yaml        # [ACTIVE] Configuración PSS (restricted) del namespace canónico pokemon-app
-├── kyverno-cosign-policy.yaml         # [ACTIVE] ClusterPolicy de verificación de firmas Cosign
+├── kyverno-cosign-policy.yaml         # [ACTIVE] Política de verificación keyless Sigstore/Cosign (`ImageValidatingPolicy`)
 ├── bootstrap/                         # [ACTIVE] Recursos RBAC de arranque de plataforma
 │   └── eso-auth-delegator.yaml        # ClusterRoleBinding system:auth-delegator para ESO en pre-prod
 ├── eso/                               # [ACTIVE] External Secrets Operator (ClusterSecretStore unificado)
@@ -63,7 +63,7 @@ Kyverno actúa como motor de políticas declarativas en tiempo de admisión:
 
 - **Inmutabilidad de Tags:** Todo contenedor debe especificar un tag semántico fijo o digest criptográfico (`sha256:...`). Se rechaza `latest`.
 - **Hardening de Contenedores:** `readOnlyRootFilesystem: true`, `runAsNonRoot: true`, `allowPrivilegeEscalation: false` y eliminación de capabilities innecesarias.
-- **Validación de Firmas:** Las imágenes provenientes de `ghcr.io/rocapellino/pokedex-*` deben poseer firma válida comprobada con la clave pública de Cosign.
+- **Validación de Firmas:** Las imágenes provenientes de `ghcr.io/rocapellino/pokedex-*` deben poseer firma keyless válida verificada con Sigstore/Cosign (`ImageValidatingPolicy` en `kyverno-cosign-policy.yaml` y `policies/verify-image-signature.yaml`).
 
 ### 3. Validación de Políticas en CI
 

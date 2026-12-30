@@ -6,7 +6,7 @@ Paquete interno de **TypeScript** sin dependencias de runtime que actúa como fu
 
 ## Alcance
 
-- **Incluye:** interfaces y tipos TypeScript de dominio Pokémon (`Pokemon`, `PokemonCharacteristics`, `PokemonStats`, `EvolutionNode`, `MegaEvolution`, `PokemonClassification`), sesión (`SessionInfo`, `SessionUser`), IA (`AIMockupResponse`, `CircuitState`, `AICircuitBreakerConfig`) y API REST (`PaginatedResponse`, `ApiErrorResponse`, `ServiceVersionResponse`, `PokemonFilters`, `CreatePokemonDTO`, `UpdatePokemonDTO`).
+- **Incluye:** interfaces y tipos TypeScript de dominio Pokémon (`Pokemon`, `PokemonCharacteristics`, `PokemonStats`, `EvolutionNode`, `MegaEvolution`, `PokemonClassification`), sesión (`SessionInfo`), IA (`CircuitState`) y API REST (`ApiErrorResponse`, `ServiceVersionResponse`).
 - **No incluye:** validadores en tiempo de ejecución (como `zod`, que viven en `apps/backend/src/validation/`), clientes HTTP ni lógica de negocio.
 
 ---
@@ -18,9 +18,9 @@ Paquete interno de **TypeScript** sin dependencias de runtime que actúa como fu
 | `package.json` | Descriptor del workspace `@pokedex/contracts` (0 dependencias de runtime) |
 | `src/index.ts` | Barrel de exportación principal del paquete |
 | `src/pokemon.ts` | Tipos de catálogo, estadísticas, características, evoluciones, megaevoluciones y clasificación |
-| `src/session.ts` | Contratos de autenticación y sesión administrativa |
-| `src/ai.ts` | Tipos de respuestas de IA y configuración del circuit breaker |
-| `src/api.ts` | Contratos de paginación, errores, versión de servicio, filtros y DTOs CRUD |
+| `src/session.ts` | Contrato de estado de sesión administrativa (`SessionInfo`) |
+| `src/ai.ts` | Estado del circuit breaker de IA (`CircuitState`) |
+| `src/api.ts` | Contratos de errores (`ApiErrorResponse`) y versión de servicio (`ServiceVersionResponse`) |
 
 ---
 

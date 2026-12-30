@@ -77,7 +77,7 @@ spec:
                   valueFrom:
                     secretKeyRef:
                       name: {{ include "pokedex.secretName" . }}
-                      key: backup-encryption-key
+                      key: BACKUP_ENCRYPTION_KEY
                       optional: false
                 - name: RETENTION_DAYS
                   value: "{{ .Values.backup.retentionDays | default 7 }}"

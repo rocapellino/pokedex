@@ -20,24 +20,38 @@ import { fileURLToPath } from 'node:url';
 const ROOT_DIR = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const CONTRACTS_DIR = path.join(ROOT_DIR, 'packages', 'contracts');
 
+function collectTsFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectTsFiles(fullPath));
+    } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
 test('🤖 Eval Contratos: packages/contracts/ no importa zod bajo ninguna circunstancia (AUD-DEP-ZOD-001)', () => {
   const srcDir = path.join(CONTRACTS_DIR, 'src');
   assert.ok(fs.existsSync(srcDir), 'Directorio packages/contracts/src debe existir');
 
-  const files = fs.readdirSync(srcDir).filter((f) => f.endsWith('.ts'));
+  const files = collectTsFiles(srcDir);
   assert.ok(files.length > 0, 'Debe haber archivos TypeScript en packages/contracts/src');
 
-  for (const file of files) {
-    const content = fs.readFileSync(path.join(srcDir, file), 'utf-8');
+  for (const filePath of files) {
+    const relPath = path.relative(CONTRACTS_DIR, filePath);
+    const content = fs.readFileSync(filePath, 'utf-8');
     assert.doesNotMatch(
       content,
       /from\s+['"]zod['"]/i,
-      `packages/contracts/src/${file} no puede importar zod (viola AUD-DEP-ZOD-001)`,
+      `packages/contracts/${relPath} no puede importar zod (viola AUD-DEP-ZOD-001)`,
     );
     assert.doesNotMatch(
       content,
       /import\(['"]zod['"]\)/i,
-      `packages/contracts/src/${file} no puede realizar import dinámico de zod`,
+      `packages/contracts/${relPath} no puede realizar import dinámico de zod`,
     );
   }
 });

@@ -2,13 +2,9 @@
  * Cliente de API Unificado para Frontend Pokédex
  */
 
-import type { Pokemon, SessionInfo } from '../types.js';
+import type { ApiErrorResponse, Pokemon, SessionInfo } from '../types.js';
 
-export interface ApiErrorResponse {
-  detail?: string;
-  message?: string;
-  error?: string;
-}
+export type { ApiErrorResponse } from '../types.js';
 
 export class ApiError extends Error {
   status: number;
