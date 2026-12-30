@@ -9,6 +9,7 @@ class _FakePokemonRepository implements PokemonRepository {
 
   final List<Pokemon> dataset;
   bool shouldFail = false;
+  int fetchCalls = 0;
 
   @override
   Future<PokemonPage> fetchPokemons({
@@ -17,6 +18,7 @@ class _FakePokemonRepository implements PokemonRepository {
     int limit = 24,
     int offset = 0,
   }) async {
+    fetchCalls++;
     if (shouldFail) {
       throw const PokedexApiException('API no disponible');
     }
@@ -49,7 +51,14 @@ class _FakePokemonRepository implements PokemonRepository {
   }
 }
 
-Pokemon _samplePokemon(int id, String name, String type) => Pokemon(
+Pokemon _samplePokemon(
+  int id,
+  String name,
+  String type, {
+  PokemonStats? stats,
+  PokemonClassification? classification,
+  bool withMega = false,
+}) => Pokemon(
   id: id,
   name: name,
   imageUrl: 'https://example.com/$id.png',
@@ -61,6 +70,29 @@ Pokemon _samplePokemon(int id, String name, String type) => Pokemon(
     power: 50,
   ),
   abilities: const ['Habilidad'],
+  stats: stats,
+  classification: classification,
+  megaEvolutions: withMega
+      ? [
+          MegaEvolution(
+            key: '$id-mega',
+            name: 'Mega $name',
+            imageUrl: 'https://example.com/$id-mega.png',
+            types: [type],
+            abilities: const ['Poder'],
+            stats: const PokemonStats(
+              hp: 80,
+              attack: 120,
+              defense: 90,
+              spAttack: 120,
+              spDefense: 90,
+              speed: 100,
+            ),
+            weightKg: 10.0,
+            heightMeters: 1.0,
+          ),
+        ]
+      : const [],
 );
 
 void main() {
@@ -135,4 +167,140 @@ void main() {
     expect(vm.errorMessage, isNull);
     expect(vm.items.length, 3);
   });
+
+  test('filtra por generación, clasificación y megaevolución y actualiza activeFilterCount', () async {
+    final richDataset = [
+      _samplePokemon(6, 'Charizard', 'Fuego', withMega: true),
+      _samplePokemon(
+        150,
+        'Mewtwo',
+        'Psíquico',
+        classification: PokemonClassification.legendary,
+        withMega: true,
+      ),
+      _samplePokemon(
+        251,
+        'Celebi',
+        'Psíquico',
+        classification: PokemonClassification.mythical,
+      ),
+    ];
+    final repo = _FakePokemonRepository(richDataset);
+    final vm = CatalogViewModel(
+      repository: repo,
+      searchDebounce: Duration.zero,
+    );
+
+    await vm.loadInitial();
+    expect(vm.activeFilterCount, 0);
+
+    vm.selectGeneration(1);
+    expect(vm.items.map((p) => p.name), ['Charizard', 'Mewtwo']);
+    expect(vm.activeFilterCount, 1);
+
+    vm.setOnlyMega(true);
+    vm.selectClassification(PokemonClassification.legendary);
+    expect(vm.items.map((p) => p.name), ['Mewtwo']);
+    expect(vm.activeFilterCount, 3);
+
+    await vm.clearFilters();
+    expect(vm.activeFilterCount, 0);
+    expect(vm.items.length, 3);
+  });
+
+  test(
+    'ordena por id, nombre y estadísticas dejando stats nulas siempre al final',
+    () async {
+      final richDataset = [
+        _samplePokemon(
+          1,
+          'Bulbasaur',
+          'Planta',
+          stats: const PokemonStats(
+            hp: 45,
+            attack: 49,
+            defense: 49,
+            spAttack: 65,
+            spDefense: 65,
+            speed: 45,
+          ),
+        ),
+        _samplePokemon(
+          6,
+          'Charizard',
+          'Fuego',
+          stats: const PokemonStats(
+            hp: 78,
+            attack: 84,
+            defense: 78,
+            spAttack: 109,
+            spDefense: 85,
+            speed: 100,
+          ),
+        ),
+        _samplePokemon(25, 'Pikachu', 'Eléctrico'),
+      ];
+      final repo = _FakePokemonRepository(richDataset);
+      final vm = CatalogViewModel(
+        repository: repo,
+        searchDebounce: Duration.zero,
+      );
+
+      await vm.loadInitial();
+
+      vm.setSort(CatalogSortKey.id, ascending: false);
+      expect(vm.items.map((p) => p.id), [25, 6, 1]);
+
+      vm.setSort(CatalogSortKey.name, ascending: true);
+      expect(vm.items.map((p) => p.name), [
+        'Bulbasaur',
+        'Charizard',
+        'Pikachu',
+      ]);
+
+      vm.setSort(CatalogSortKey.total, ascending: false);
+      expect(vm.items.map((p) => p.name), [
+        'Charizard',
+        'Bulbasaur',
+        'Pikachu',
+      ]);
+
+      vm.setSort(CatalogSortKey.attack, ascending: true);
+      expect(vm.items.map((p) => p.name), [
+        'Bulbasaur',
+        'Charizard',
+        'Pikachu',
+      ]);
+    },
+  );
+
+  test(
+    'applyFilters solo dispara petición de red si cambia selectedType',
+    () async {
+      final repo = _FakePokemonRepository(sample);
+      final vm = CatalogViewModel(
+        repository: repo,
+        searchDebounce: Duration.zero,
+      );
+
+      await vm.loadInitial();
+      expect(repo.fetchCalls, 1);
+
+      await vm.applyFilters(
+        generation: 1,
+        sortKey: CatalogSortKey.name,
+        sortAscending: false,
+      );
+      expect(repo.fetchCalls, 1);
+      expect(vm.items.map((p) => p.name), [
+        'Squirtle',
+        'Charmander',
+        'Bulbasaur',
+      ]);
+
+      await vm.applyFilters(type: 'Fuego');
+      expect(repo.fetchCalls, 2);
+      expect(vm.items.map((p) => p.name), ['Charmander']);
+    },
+  );
 }

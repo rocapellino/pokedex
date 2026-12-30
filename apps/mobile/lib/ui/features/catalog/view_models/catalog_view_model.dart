@@ -6,7 +6,25 @@ import '../../../../data/services/pokedex_api_client.dart';
 import '../../../../domain/models/pokemon.dart';
 import '../../../../domain/repositories/pokemon_repository.dart';
 
-/// ViewModel del catálogo público con búsqueda, filtros y paginación incremental.
+/// Criterios de ordenamiento del catálogo alineados con `catalog-sort.ts` de la web.
+enum CatalogSortKey {
+  id('Número', defaultAscending: true),
+  name('Nombre', defaultAscending: true),
+  total('Total', defaultAscending: false),
+  hp('PS', defaultAscending: false),
+  attack('Ataque', defaultAscending: false),
+  defense('Defensa', defaultAscending: false),
+  spAttack('At. Esp.', defaultAscending: false),
+  spDefense('Def. Esp.', defaultAscending: false),
+  speed('Velocidad', defaultAscending: false);
+
+  const CatalogSortKey(this.label, {required this.defaultAscending});
+
+  final String label;
+  final bool defaultAscending;
+}
+
+/// ViewModel del catálogo público con búsqueda, filtros, ordenamiento y paginación.
 class CatalogViewModel extends ChangeNotifier {
   CatalogViewModel({
     required this._repository,
@@ -18,28 +36,61 @@ class CatalogViewModel extends ChangeNotifier {
   final int pageSize;
   final Duration searchDebounce;
 
-  final List<Pokemon> _items = [];
+  final List<Pokemon> _loadedItems = [];
   int _total = 0;
   bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _errorMessage;
   String? _selectedType;
   String _searchQuery = '';
+  int? _selectedGeneration;
+  PokemonClassification? _selectedClassification;
+  bool _onlyMega = false;
+  CatalogSortKey _sortKey = CatalogSortKey.id;
+  bool _sortAscending = true;
   int _requestToken = 0;
   Timer? _debounceTimer;
 
-  List<Pokemon> get items => List.unmodifiable(_items);
+  /// Elementos visibles aplicando filtros locales y criterio de ordenamiento.
+  List<Pokemon> get items => List.unmodifiable(_computeVisibleItems());
+
+  /// Cantidad de elementos ya descargados desde el servidor (antes del filtrado local).
+  int get loadedCount => _loadedItems.length;
+
   int get total => _total;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   String? get errorMessage => _errorMessage;
   String? get selectedType => _selectedType;
   String get searchQuery => _searchQuery;
-  bool get hasMore => _items.length < _total;
+  int? get selectedGeneration => _selectedGeneration;
+  PokemonClassification? get selectedClassification => _selectedClassification;
+  bool get onlyMega => _onlyMega;
+  CatalogSortKey get sortKey => _sortKey;
+  bool get sortAscending => _sortAscending;
+  bool get hasCustomSort => _sortKey != CatalogSortKey.id || !_sortAscending;
+  bool get hasLocalFilters =>
+      _selectedGeneration != null ||
+      _selectedClassification != null ||
+      _onlyMega;
+
+  /// Cantidad de filtros/criterios activos (sin contar la barra de búsqueda).
+  int get activeFilterCount {
+    var count = 0;
+    if (_selectedType != null) count++;
+    if (_selectedGeneration != null) count++;
+    if (_selectedClassification != null) count++;
+    if (_onlyMega) count++;
+    if (hasCustomSort) count++;
+    return count;
+  }
+
+  bool get hasActiveFilters => _searchQuery.isNotEmpty || activeFilterCount > 0;
+  bool get hasMore => _loadedItems.length < _total;
 
   /// Carga la primera página si aún no hay datos cargados.
   Future<void> loadInitial() async {
-    if (_items.isNotEmpty || _isLoading) return;
+    if (_loadedItems.isNotEmpty || _isLoading) return;
     await _loadPage(reset: true);
   }
 
@@ -63,6 +114,98 @@ class CatalogViewModel extends ChangeNotifier {
     await _loadPage(reset: true);
   }
 
+  /// Filtra localmente por generación (1 a 9). Pasar `null` limpia el filtro.
+  void selectGeneration(int? generation) {
+    final normalized =
+        (generation != null && generation >= 1 && generation <= 9)
+        ? generation
+        : null;
+    if (_selectedGeneration == normalized) return;
+    _selectedGeneration = normalized;
+    notifyListeners();
+  }
+
+  /// Filtra localmente por clasificación (`legendario` / `mitico`).
+  void selectClassification(PokemonClassification? classification) {
+    if (_selectedClassification == classification) return;
+    _selectedClassification = classification;
+    notifyListeners();
+  }
+
+  /// Activa o desactiva el filtro local de especies con megaevolución.
+  void setOnlyMega(bool value) {
+    if (_onlyMega == value) return;
+    _onlyMega = value;
+    notifyListeners();
+  }
+
+  /// Cambia el criterio y sentido de ordenamiento del catálogo.
+  void setSort(CatalogSortKey key, {bool? ascending}) {
+    final nextAscending = ascending ?? key.defaultAscending;
+    if (_sortKey == key && _sortAscending == nextAscending) return;
+    _sortKey = key;
+    _sortAscending = nextAscending;
+    notifyListeners();
+  }
+
+  /// Restablece el orden natural por número de Pokédex ascendente.
+  void resetSort() => setSort(CatalogSortKey.id, ascending: true);
+
+  /// Aplica filtros y orden en un único paso atómico.
+  ///
+  /// Solo ejecuta una nueva petición al servidor si cambió `selectedType`.
+  Future<void> applyFilters({
+    String? type,
+    bool clearType = false,
+    int? generation,
+    bool clearGeneration = false,
+    PokemonClassification? classification,
+    bool clearClassification = false,
+    bool? onlyMega,
+    CatalogSortKey? sortKey,
+    bool? sortAscending,
+  }) async {
+    final nextType = clearType
+        ? null
+        : (type != null
+              ? (type.trim().isEmpty ? null : type.trim())
+              : _selectedType);
+    final nextGeneration = clearGeneration
+        ? null
+        : (generation != null
+              ? (generation >= 1 && generation <= 9 ? generation : null)
+              : _selectedGeneration);
+    final nextClassification = clearClassification
+        ? null
+        : (classification ?? _selectedClassification);
+    final nextOnlyMega = onlyMega ?? _onlyMega;
+    final nextSortKey = sortKey ?? _sortKey;
+    final nextSortAscending = sortAscending ?? _sortAscending;
+
+    final typeChanged = nextType != _selectedType;
+    final anyChanged =
+        typeChanged ||
+        nextGeneration != _selectedGeneration ||
+        nextClassification != _selectedClassification ||
+        nextOnlyMega != _onlyMega ||
+        nextSortKey != _sortKey ||
+        nextSortAscending != _sortAscending;
+
+    _selectedType = nextType;
+    _selectedGeneration = nextGeneration;
+    _selectedClassification = nextClassification;
+    _onlyMega = nextOnlyMega;
+    _sortKey = nextSortKey;
+    _sortAscending = nextSortAscending;
+
+    if (typeChanged) {
+      notifyListeners();
+      await _loadPage(reset: true);
+    } else if (anyChanged) {
+      notifyListeners();
+    }
+  }
+
   /// Actualiza el término de búsqueda aplicando debounce para evitar tráfico excesivo.
   void updateSearchQuery(String query) {
     final normalized = query.trim();
@@ -81,18 +224,84 @@ class CatalogViewModel extends ChangeNotifier {
     });
   }
 
-  /// Limpia búsqueda y filtro de tipo y recarga el catálogo completo.
+  /// Limpia búsqueda, filtros y ordenamiento y recarga el catálogo completo.
   Future<void> clearFilters() async {
     _debounceTimer?.cancel();
     _selectedType = null;
     _searchQuery = '';
+    _selectedGeneration = null;
+    _selectedClassification = null;
+    _onlyMega = false;
+    _sortKey = CatalogSortKey.id;
+    _sortAscending = true;
     notifyListeners();
     await _loadPage(reset: true);
   }
 
+  List<Pokemon> _computeVisibleItems() {
+    final filtered = _loadedItems
+        .where((pokemon) {
+          if (_selectedGeneration != null &&
+              pokemon.generation != _selectedGeneration) {
+            return false;
+          }
+          if (_selectedClassification != null &&
+              pokemon.classification != _selectedClassification) {
+            return false;
+          }
+          if (_onlyMega && !pokemon.hasMegaEvolution) {
+            return false;
+          }
+          return true;
+        })
+        .toList(growable: true);
+
+    final sign = _sortAscending ? 1 : -1;
+    filtered.sort((a, b) {
+      switch (_sortKey) {
+        case CatalogSortKey.id:
+          return a.id.compareTo(b.id) * sign;
+        case CatalogSortKey.name:
+          final cmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          return cmp != 0 ? cmp * sign : a.id.compareTo(b.id);
+        case CatalogSortKey.total:
+        case CatalogSortKey.hp:
+        case CatalogSortKey.attack:
+        case CatalogSortKey.defense:
+        case CatalogSortKey.spAttack:
+        case CatalogSortKey.spDefense:
+        case CatalogSortKey.speed:
+          final va = _statValue(a, _sortKey);
+          final vb = _statValue(b, _sortKey);
+          if (va == null && vb == null) return a.id.compareTo(b.id);
+          if (va == null) return 1;
+          if (vb == null) return -1;
+          final cmp = va.compareTo(vb);
+          return cmp != 0 ? cmp * sign : a.id.compareTo(b.id);
+      }
+    });
+
+    return filtered;
+  }
+
+  static int? _statValue(Pokemon pokemon, CatalogSortKey key) {
+    final stats = pokemon.stats;
+    if (stats == null) return null;
+    return switch (key) {
+      CatalogSortKey.total => stats.total,
+      CatalogSortKey.hp => stats.hp,
+      CatalogSortKey.attack => stats.attack,
+      CatalogSortKey.defense => stats.defense,
+      CatalogSortKey.spAttack => stats.spAttack,
+      CatalogSortKey.spDefense => stats.spDefense,
+      CatalogSortKey.speed => stats.speed,
+      CatalogSortKey.id || CatalogSortKey.name => null,
+    };
+  }
+
   Future<void> _loadPage({required bool reset}) async {
     final token = ++_requestToken;
-    final offset = reset ? 0 : _items.length;
+    final offset = reset ? 0 : _loadedItems.length;
 
     if (reset) {
       _isLoading = true;
@@ -115,14 +324,14 @@ class CatalogViewModel extends ChangeNotifier {
       if (token != _requestToken) return;
 
       if (reset) {
-        _items
+        _loadedItems
           ..clear()
           ..addAll(page.items);
       } else {
-        final existingIds = _items.map((p) => p.id).toSet();
+        final existingIds = _loadedItems.map((p) => p.id).toSet();
         for (final pokemon in page.items) {
           if (existingIds.add(pokemon.id)) {
-            _items.add(pokemon);
+            _loadedItems.add(pokemon);
           }
         }
       }

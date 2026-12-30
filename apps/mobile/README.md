@@ -27,12 +27,12 @@ apps/mobile/
 │       │   ├── theme/            # Tokens SSOT generados, ThemeExtension, ThemeModeController
 │       │   └── widgets/          # PokedexBackdrop, PokeballLogo y ThemeModeSwitcher
 │       └── features/
-│           ├── catalog/          # CatalogViewModel, CatalogScreen y PokemonCard
+│           ├── catalog/          # CatalogViewModel, CatalogScreen, PokemonCard, filters sheet y chips activos
 │           └── detail/           # PokemonDetailViewModel y PokemonDetailScreen
 └── test/                         # Pruebas unitarias y de widgets (sin acceso a red)
 ```
 
-- **Contrato API:** consume exclusivamente los endpoints públicos descritos en [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml) (`GET /pokemons`, `GET /pokemons/{id}`).
+- **Contrato API:** consume exclusivamente los endpoints públicos descritos en [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml) (`GET /pokemons`, `GET /pokemons/{id}`). Los filtros `tipo` y `nombre` se ejecutan en el servidor; los filtros de generación, clasificación, megaevolución y el ordenamiento (número, nombre y estadísticas) se aplican sobre las páginas ya cargadas para mantener paridad con la web sin alterar el contrato REST.
 - **Seguridad fail-closed:** el backoffice administrativo y los endpoints de mutación/IA quedan fuera de la app móvil pública.
 
 ---
