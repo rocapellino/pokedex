@@ -21,9 +21,25 @@ import * as yaml from 'js-yaml';
 const ROOT_DIR = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const MCP_DIR = path.join(ROOT_DIR, '.mcp');
 
+function collectMcpFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectMcpFiles(fullPath));
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith('.json') || entry.name.endsWith('.yaml') || entry.name.endsWith('.yml'))
+    ) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
 test('🤖 Eval MCP: Ningún archivo de configuración en .mcp/ contiene credenciales hardcodeadas', () => {
   assert.ok(fs.existsSync(MCP_DIR), 'Directorio .mcp/ debe existir');
-  const files = fs.readdirSync(MCP_DIR).filter((f) => f.endsWith('.json') || f.endsWith('.yaml') || f.endsWith('.yml'));
+  const files = collectMcpFiles(MCP_DIR);
 
   const secretPatterns = [
     /postgres:\/\/[^:]+:[^@]+@/i,
@@ -33,13 +49,14 @@ test('🤖 Eval MCP: Ningún archivo de configuración en .mcp/ contiene credenc
     /"password"\s*:\s*"[^"]{4,}"/i,
   ];
 
-  for (const file of files) {
-    const content = fs.readFileSync(path.join(MCP_DIR, file), 'utf-8');
+  for (const filePath of files) {
+    const relPath = path.relative(MCP_DIR, filePath);
+    const content = fs.readFileSync(filePath, 'utf-8');
     for (const pattern of secretPatterns) {
       assert.doesNotMatch(
         content,
         pattern,
-        `El archivo .mcp/${file} parece contener un secreto o credencial en texto plano: ${pattern}`,
+        `El archivo .mcp/${relPath} parece contener un secreto o credencial en texto plano: ${pattern}`,
       );
     }
   }
@@ -72,7 +89,7 @@ interface McpRegistryDoc {
   servers?: McpRegistryServer[];
 }
 
-const SENSITIVE_KEY_PATTERN = /(TOKEN|PASSWORD|API_KEY|DATABASE_URL)/i;
+const SENSITIVE_KEY_PATTERN = /(TOKEN|PASSWORD|SECRET|API_KEY|DATABASE_URL|_KEY$|^KEY$)/i;
 const ENV_INTERPOLATION_PATTERN = /\$\{[A-Z0-9_]+(?::-[^}]*)?\}/;
 
 test('🤖 Eval MCP: Las definiciones en .mcp/policies.yaml restringen mutación y aplican sólo lectura', () => {

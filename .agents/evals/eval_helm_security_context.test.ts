@@ -17,25 +17,54 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as yaml from 'js-yaml';
 
 const ROOT_DIR = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const HELM_TEMPLATES_DIR = path.join(ROOT_DIR, 'infra', 'helm', 'pokedex', 'templates');
 
 const VALUES_PATH = path.join(ROOT_DIR, 'infra', 'helm', 'pokedex', 'values.yaml');
 
-test('🤖 Eval Helm Security: values.yaml define PodSecurityContext y ContainerSecurityContext estrictos', () => {
-  assert.ok(fs.existsSync(VALUES_PATH), 'values.yaml debe existir');
-  const valuesContent = fs.readFileSync(VALUES_PATH, 'utf-8');
+interface ContainerSecuritySpec {
+  runAsNonRoot?: boolean;
+  allowPrivilegeEscalation?: boolean;
+  readOnlyRootFilesystem?: boolean;
+  capabilities?: { drop?: string[] };
+}
 
-  // Validar api.securityContext
-  assert.match(valuesContent, /runAsNonRoot:\s*true/, 'values.yaml debe exigir runAsNonRoot: true');
-  assert.match(
-    valuesContent,
-    /allowPrivilegeEscalation:\s*false/,
-    'values.yaml debe exigir allowPrivilegeEscalation: false',
+interface HelmSecurityValues {
+  api?: { podSecurityContext?: { runAsNonRoot?: boolean }; securityContext?: ContainerSecuritySpec };
+  web?: { podSecurityContext?: { runAsNonRoot?: boolean }; securityContext?: ContainerSecuritySpec };
+}
+
+function assertStrictComponentSecurity(
+  componentName: string,
+  spec?: { podSecurityContext?: { runAsNonRoot?: boolean }; securityContext?: ContainerSecuritySpec },
+): void {
+  const sc = spec?.securityContext;
+  assert.ok(sc, `values.yaml debe declarar ${componentName}.securityContext`);
+  const runAsNonRoot = sc.runAsNonRoot === true || spec?.podSecurityContext?.runAsNonRoot === true;
+  assert.equal(runAsNonRoot, true, `values.yaml debe exigir runAsNonRoot: true en ${componentName}`);
+  assert.equal(
+    sc.allowPrivilegeEscalation,
+    false,
+    `values.yaml debe exigir allowPrivilegeEscalation: false en ${componentName}`,
   );
-  assert.match(valuesContent, /readOnlyRootFilesystem:\s*true/, 'values.yaml debe exigir readOnlyRootFilesystem: true');
-  assert.match(valuesContent, /- ALL/, 'values.yaml debe hacer drop de capabilities ALL');
+  assert.equal(
+    sc.readOnlyRootFilesystem,
+    true,
+    `values.yaml debe exigir readOnlyRootFilesystem: true en ${componentName}`,
+  );
+  assert.ok(
+    Array.isArray(sc.capabilities?.drop) && sc.capabilities.drop.includes('ALL'),
+    `values.yaml debe hacer drop de capabilities ALL en ${componentName}`,
+  );
+}
+
+test('🤖 Eval Helm Security: values.yaml define PodSecurityContext y ContainerSecurityContext estrictos por componente', () => {
+  assert.ok(fs.existsSync(VALUES_PATH), 'values.yaml debe existir');
+  const doc = yaml.load(fs.readFileSync(VALUES_PATH, 'utf-8')) as HelmSecurityValues;
+  assertStrictComponentSecurity('api', doc?.api);
+  assertStrictComponentSecurity('web', doc?.web);
 });
 
 test('🤖 Eval Helm Security: api-deployment.yaml y web-deployment.yaml aplican securityContext sin privilegios', () => {
