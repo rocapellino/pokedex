@@ -208,6 +208,22 @@ test('✏️ PUT /pokemons/:id: fusiona los campos enviados, conserva el resto y
   const invalid = await call(`/pokemons/${id}`, { method: 'PUT', json: { fuerza: 'mucha' }, headers: auth });
   assert.equal(invalid.status, 422);
 
+  const arrayBody = await fetch(`${server.baseUrl}/pokemons/${id}`, {
+    method: 'PUT',
+    body: '[]',
+    headers: { ...auth, 'content-type': 'application/json', 'x-forwarded-for': nextClientIp() },
+  });
+  assert.equal(arrayBody.status, 422, 'PUT con body [] debe responder 422');
+
+  for (const rawBody of ['null', '"texto"', '123']) {
+    const malformed = await fetch(`${server.baseUrl}/pokemons/${id}`, {
+      method: 'PUT',
+      body: rawBody,
+      headers: { ...auth, 'content-type': 'application/json', 'x-forwarded-for': nextClientIp() },
+    });
+    assert.equal(malformed.status, 400, `PUT con body ${rawBody} debe responder 400`);
+  }
+
   const badId = await call('/pokemons/abc', { method: 'PUT', json: { fuerza: 1 }, headers: auth });
   assert.equal(badId.status, 400);
 

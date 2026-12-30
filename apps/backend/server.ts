@@ -219,6 +219,17 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     }
     return;
   }
+  if (err instanceof SyntaxError && (err as { status?: number }).status === 400 && 'body' in err) {
+    logger.warn('Cuerpo JSON inválido recibido', { path: req.path, traceId });
+    if (!res.headersSent) {
+      res.status(400).json({
+        error: 'El cuerpo de la petición no es un objeto JSON válido.',
+        code: 'INVALID_JSON',
+        requestId: traceId,
+      });
+    }
+    return;
+  }
   logger.error('Error no controlado en el servidor Express', {
     error: errorMessage(err),
     stack: err instanceof Error ? err.stack : undefined,

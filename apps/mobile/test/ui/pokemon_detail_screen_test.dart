@@ -133,4 +133,59 @@ void main() {
 
     expect(find.text('#0006 · Charizard'), findsOneWidget);
   });
+
+  testWidgets('tolera ciclos en el árbol de evoluciones sin StackOverflow', (
+    tester,
+  ) async {
+    const cyclicNode = EvolutionNode(
+      id: 4,
+      name: 'Charmander',
+      evolvesTo: [],
+    );
+    const nodeA = EvolutionNode(id: 5, name: 'Charmeleon');
+    // Construye un grafo con referencia cíclica en runtime mediante subclase/lista mutable
+    final cycleList = <EvolutionNode>[];
+    final loopA = EvolutionNode(id: 1, name: 'Bulbasaur', evolvesTo: cycleList);
+    cycleList.add(EvolutionNode(id: 2, name: 'Ivysaur', evolvesTo: [loopA]));
+
+    final cyclicPokemon = Pokemon(
+      id: 1,
+      name: 'Bulbasaur',
+      imageUrl: 'https://example.com/1.png',
+      primaryType: 'Planta',
+      types: const ['Planta'],
+      habitat: 'Pradera',
+      characteristics: const PokemonCharacteristics(
+        weightKg: 6.9,
+        heightMeters: 0.7,
+        power: 49,
+        category: 'Semilla',
+        description: 'Prueba de ciclo.',
+      ),
+      abilities: const ['Espesura'],
+      stats: const PokemonStats(
+        hp: 45,
+        attack: 49,
+        defense: 49,
+        spAttack: 65,
+        spDefense: 65,
+        speed: 45,
+      ),
+      evolutions: [cyclicNode, nodeA, loopA],
+    );
+
+    final repo = _DetailStubRepository(pokemon: cyclicPokemon);
+    final vm = PokemonDetailViewModel(repository: repo, pokemonId: 1);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PokedexTheme.light(),
+        home: PokemonDetailScreen(viewModel: vm, repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('#2 Ivysaur'), 200);
+    expect(find.text('#2 Ivysaur'), findsOneWidget);
+  });
 }

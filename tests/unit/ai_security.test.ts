@@ -56,6 +56,7 @@ test('🛡️ AI Security [Unit]: sanitizeAIHtml rechaza pseudo-protocolos en hr
   assert.equal(sanitizeAIHtml('<a href="&#x6a;avascript:alert(1)">Hex</a>'), '');
   assert.equal(sanitizeAIHtml('<a href="javascript&colon;alert(1)">Colon</a>'), '');
   assert.equal(sanitizeAIHtml('<a href="java&#x09;script:alert(1)">Tab</a>'), '');
+  assert.equal(sanitizeAIHtml('<a href=`javascript:alert(1)`>Backtick</a>'), '');
 
   // Texto escapado previamente con escapeHtml() debe preservarse intacto en fallbacks
   const safeEscaped = '<p>&lt;script&gt;hola&lt;/script&gt;</p>';
@@ -136,7 +137,7 @@ test('🛡️ AI Security [Unit]: parseDiagramResponse cubre JSON válido, esque
   assert.equal(parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph TD; A-->B;  ' })), 'graph TD; A-->B;');
   assert.equal(
     parseDiagramResponse(JSON.stringify({ mermaid_code: '  graph LR; X-->Y; ', diagram_type: 'x'.repeat(100) })),
-    'graph LR; X-->Y;',
+    '',
   );
   assert.equal(parseDiagramResponse(JSON.stringify({ explanation: 'sin diagrama' })), '');
   assert.equal(parseDiagramResponse('```mermaid\ngraph TD; C-->D;\n```'), 'graph TD; C-->D;');

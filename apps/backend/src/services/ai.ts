@@ -86,12 +86,9 @@ export function parseDiagramResponse(rawText: string): string {
     if (validated.success) {
       return validated.data.mermaid_code.trim();
     }
-    if (parsed && typeof parsed.mermaid_code === 'string') {
-      logger.warn('[AI Service] Respuesta de diagrama Gemini no cumple el esquema Zod', {
-        issues: validated.error.issues,
-      });
-      return parsed.mermaid_code.trim();
-    }
+    logger.warn('[AI Service] Respuesta de diagrama Gemini no cumple el esquema Zod', {
+      issues: validated.error.issues,
+    });
     return '';
   } catch {
     return rawText
