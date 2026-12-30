@@ -28,7 +28,7 @@ flowchart TD
 ### Principios de Seguridad
 
 1. **Zero-Knowledge Cloud Storage**: Google Drive solo recibe blobs binarios cifrados con **AES-256-CBC PBKDF2**. Sin la clave `BACKUP_ENCRYPTION_KEY`, los archivos son ilegibles para Google o cualquier actor externo.
-2. **Firmas de Integridad y Autenticidad**: Cada volcado viaja acompañado de su `.sha256`, que detecta corrupción en tránsito, y de su `.hmac` (HMAC-SHA256 con una clave derivada de `BACKUP_ENCRYPTION_KEY`), que detecta manipulación: el SHA-256 lo puede recalcular quien altere el archivo, el HMAC no. Ambos se replican con el `.enc` (el patrón `pokedex_*.sql.gz.enc*` los incluye).
+2. **Firmas de Integridad y Autenticidad**: Cada volcado viaja acompañado de su `.sha256`, que detecta corrupción en tránsito, y de su `.hmac` (HMAC-SHA256 con una clave derivada de `BACKUP_ENCRYPTION_KEY`), que detecta manipulación: el SHA-256 lo puede recalcular quien altere el archivo, el HMAC no. Ambos (`.sha256` y `.hmac`) se replican con el `.enc` (el patrón `pokedex_*.sql.gz.enc*` los incluye).
 3. **Costo Cero**: Un historial rotativo de 7 a 14 snapshots de Pokédex ocupa típicamente entre 50 MB y 300 MB, consumiendo menos del 2% del límite gratuito de 15 GB.
 
 ---
@@ -82,7 +82,7 @@ GDRIVE_FOLDER=PokedexBackups/dev
 
 ### Ejecución con Script Automatizado
 
-Genera el volcado desde el contenedor `pokemon-postgres`, cifra con AES-256, calcula el checksum y ejecuta el contenedor `rclone` para la subida:
+Genera el volcado desde el contenedor `pokemon-postgres`, cifra con AES-256, calcula los archivos `.sha256` y `.hmac` y ejecuta el contenedor `rclone` para la subida:
 
 ```bash
 npx tsx scripts/dev-backup-gdrive.ts
@@ -100,13 +100,13 @@ docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile backu
 
 ## 4. Alternativa B: Implementación Oficial K8s-Native en Kubernetes (Puente Resuelto)
 
-Esta es la **arquitectura oficial y recomendada** para entornos de producción en Kubernetes (Proxmox VE / K3s). Resuelve la brecha de desconexión montando directamente el PersistentVolumeClaim `pokedex-backup-pvc` en modo de solo lectura (`readOnly: true`) dentro de un pod de Rclone desacoplado y blindado.
+Esta es la **arquitectura oficial y recomendada** para entornos de producción y pre-producción en Kubernetes (Proxmox VE / K3s). Resuelve la brecha de desconexión montando directamente el PersistentVolumeClaim `pokedex-preprod-backup-pvc` (en pre-prod; `<release>-backup-pvc` genérico) en modo de solo lectura (`readOnly: true`) dentro de un pod de Rclone desacoplado y blindado.
 
 ### Manifiesto Declarativo en Helm
 
 El template [`infra/helm/pokedex/templates/backup-gdrive-cronjob.yaml`](../../infra/helm/pokedex/templates/backup-gdrive-cronjob.yaml) orquesta el ciclo de vida:
 
-1. **CronJob `pokedex-gdrive-sync`:**
+1. **CronJob `pokedex-preprod-gdrive-sync` (genérico `<release>-gdrive-sync`):**
    - **Horario:** Diario a las 03:00 UTC (1 hora posterior al snapshot local de K8s a las 02:00).
    - **Imagen:** `rclone/rclone` fijada por etiqueta y digest SHA-256 inmutable desde [`infra/helm/pokedex/values.yaml`](../../infra/helm/pokedex/values.yaml) (`backup.gdrive.image`).
    - **Volumen:** `claimName: pokedex-backup-pvc` montado en `/backups` con **`readOnly: true`** (garantiza inmutabilidad física del almacenamiento de copias).

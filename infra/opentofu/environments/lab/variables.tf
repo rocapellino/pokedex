@@ -58,6 +58,11 @@ variable "network_gateway" {
   description = "Dirección IPv4 del Gateway de la subred lab"
 }
 
+variable "cloud_image_file_id" {
+  type        = string
+  description = "ID de la imagen cloud base en el datastore de Proxmox (ej. local:iso/debian-12-genericcloud-amd64.qcow2)"
+}
+
 variable "proxmox_insecure" {
   type        = bool
   default     = false

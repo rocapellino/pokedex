@@ -134,6 +134,40 @@ void main() {
         ),
       );
     });
+
+    test(
+      'decodifica mensajes de error UTF-8 con acentos sin mojibake',
+      () async {
+        final utf8Bytes = utf8.encode(
+          jsonEncode({'detail': 'Pokémon inválido: configuración dañada'}),
+        );
+        final mockClient = MockClient((_) async {
+          return http.Response.bytes(
+            utf8Bytes,
+            422,
+            headers: const {'content-type': 'application/json'},
+          );
+        });
+
+        final api = PokedexApiClient(
+          baseUri: Uri.parse('http://localhost:3000'),
+          client: mockClient,
+        );
+
+        expect(
+          () => api.getPokemons(),
+          throwsA(
+            isA<PokedexApiException>()
+                .having((error) => error.statusCode, 'statusCode', 422)
+                .having(
+                  (error) => error.message,
+                  'message',
+                  'Pokémon inválido: configuración dañada',
+                ),
+          ),
+        );
+      },
+    );
   });
 
   group('AppConfig', () {

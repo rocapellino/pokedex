@@ -23,7 +23,7 @@ const NON_CANONICAL_AGY_WT_REGEX = /\.(?:gemini[\\/]+antigravity|claude)[\\/]+wo
 const DIRECT_GIT_WORKTREE_ADD_REGEX = /\bgit\b(?:[^\n;|&]*)\bworktree\s+add\b/i;
 const READONLY_SEARCH_CMD_REGEX = /^\s*(git\s+grep|grep|rg|Select-String)\b/i;
 const MUTATING_GIT_CMD_REGEX =
-  /\bgit\b(?:[^\n;|&]*)\b(commit|checkout|switch|merge|rebase|cherry-pick|push|pull|reset|stash|apply)\b/i;
+  /\bgit\b(?:[^\n;|&]*)\b(add|rm|mv|clean|restore|tag|branch|commit|checkout|switch|merge|rebase|cherry-pick|push|pull|reset|stash|apply|am)\b/i;
 const JUNCTION_CREATE_CMD_REGEX = /\b(mklink|New-Item\b[^\n;|&]*(Junction|SymbolicLink))\b/i;
 const FILE_WRITE_TOOLS = new Set([
   'write_file',

@@ -10,7 +10,7 @@ api:
   replicaCount: 1
   env:
     nodeEnv: "development"
-    corsOrigins: "http://localhost:3000,http://localhost:8080,http://127.0.0.1:8080,http://localhost:5000"
+    corsOrigins: "http://localhost:3000,http://localhost:8080,http://127.0.0.1:8080,http://localhost:5000,http://pokedex.local"
     otelEndpoint: "http://grafana-cloud-alloy.monitoring.svc.cluster.local:4317"
     otelServiceName: "pokedex-api-dev"
   autoscaling:
@@ -98,7 +98,10 @@ networkPolicies:
 ciliumNetworkPolicy:
   enabled: false
 
-# Desactivar cuotas y límites restrictivos en desarrollo local
+# Desactivar cuotas, límites restrictivos y PDB en desarrollo local
+podDisruptionBudget:
+  enabled: false
+
 limitRange:
   enabled: false
 

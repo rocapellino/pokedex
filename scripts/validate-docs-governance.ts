@@ -67,11 +67,16 @@ function getMarkdownFiles(dir: string): string[] {
   return files;
 }
 
+function stripFencedCodeBlocks(markdown: string): string {
+  return markdown.replace(/```[\s\S]*?```/g, '').replace(/~~~[\s\S]*?~~~/g, '');
+}
+
 /**
  * Extrae los destinos de enlaces markdown [texto](url) en tiempo lineal O(n)
  * sin retroceso (backtracking) ni expresiones regulares propensas a ReDoS.
  */
-function extractMarkdownLinkTargets(text: string): string[] {
+function extractMarkdownLinkTargets(markdown: string): string[] {
+  const text = stripFencedCodeBlocks(markdown);
   const targets: string[] = [];
   let pos = 0;
   while (pos < text.length) {

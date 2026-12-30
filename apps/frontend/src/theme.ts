@@ -21,6 +21,7 @@ export function getSavedThemePreference(): ThemeMode {
 
 export function resolveEffectiveTheme(preference: ThemeMode): 'light' | 'dark' {
   if (preference === 'system') {
+    if (typeof window.matchMedia !== 'function') return 'light';
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   return preference === 'light' ? 'light' : 'dark';
@@ -75,17 +76,19 @@ window.initTheme = initTheme;
 
 // Escuchar cambios de preferencia de color del sistema operativo
 try {
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-  const handleSystemChange = (e: MediaQueryListEvent) => {
-    const currentPref = getSavedThemePreference();
-    if (currentPref === 'system') {
-      const effective = e.matches ? 'dark' : 'light';
-      updateThemeUI('system', effective);
-    }
-  };
+  if (typeof window.matchMedia === 'function') {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemChange = (e: MediaQueryListEvent) => {
+      const currentPref = getSavedThemePreference();
+      if (currentPref === 'system') {
+        const effective = e.matches ? 'dark' : 'light';
+        updateThemeUI('system', effective);
+      }
+    };
 
-  if (mediaQuery.addEventListener) {
-    mediaQuery.addEventListener('change', handleSystemChange);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleSystemChange);
+    }
   }
 } catch (err) {
   console.warn('System color scheme listener not supported', err);

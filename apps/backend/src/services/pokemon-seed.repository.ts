@@ -10,6 +10,13 @@ import { pokedexEntries } from '../db/index.js';
 import { getDrizzleDb, isPgConnectedStatus, isPgConfigured } from './postgres.js';
 import { invalidateCache } from './cache.js';
 
+export class DatabaseUnavailableError extends Error {
+  constructor(message = 'Base de datos PostgreSQL temporalmente no disponible (Fail-Closed).') {
+    super(message);
+    this.name = 'DatabaseUnavailableError';
+  }
+}
+
 export interface MemoryMapAccess {
   keys(): IterableIterator<number>;
   entries(): IterableIterator<[number, Pokemon]>;
@@ -66,7 +73,9 @@ export function createSeedRepository(memoryMap: MemoryMapAccess) {
   async function setPokemonMegaEvolutions(id: number, megaevoluciones: MegaEvolution[]): Promise<boolean> {
     const drizzleDb = getDrizzleDb();
     if (isPgConfigured() && (!isPgConnectedStatus() || !drizzleDb)) {
-      throw new Error('Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.');
+      throw new DatabaseUnavailableError(
+        'Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.',
+      );
     }
 
     if (isPgConnectedStatus() && drizzleDb) {
@@ -119,7 +128,9 @@ export function createSeedRepository(memoryMap: MemoryMapAccess) {
   async function setPokemonClassification(id: number, clasificacion: PokemonClassification): Promise<boolean> {
     const drizzleDb = getDrizzleDb();
     if (isPgConfigured() && (!isPgConnectedStatus() || !drizzleDb)) {
-      throw new Error('Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.');
+      throw new DatabaseUnavailableError(
+        'Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.',
+      );
     }
 
     if (isPgConnectedStatus() && drizzleDb) {
@@ -190,7 +201,9 @@ export function createSeedRepository(memoryMap: MemoryMapAccess) {
 
     const drizzleDb = getDrizzleDb();
     if (isPgConfigured() && (!isPgConnectedStatus() || !drizzleDb)) {
-      throw new Error('Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.');
+      throw new DatabaseUnavailableError(
+        'Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.',
+      );
     }
 
     if (isPgConnectedStatus() && drizzleDb) {

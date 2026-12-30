@@ -73,7 +73,7 @@ Para evitar duplicidad de configuración, se aplica el patrón **Canónico Compa
        gitops/environments/proxmox-preprod/           values.prod.yaml + gitops/environments/cloud/
        (Overlay On-Premise Operativo)                 (Blueprint prod agnóstico, ADR-030)
        • Storage: Local-Path PV                       • Storage: StorageClass por defecto del clúster
-       • Ingress: Traefik / MetalLB                   • Ingress: className del proveedor + cert-manager
+       • Ingress: Traefik / MetalLB                   • Gateway API: cilium (ADR-016)
        • Secrets: Vault CE LXC + ESO                  • Secrets: ESO con cloud-secret-store (a elegir)
        • Reloader: false (Perfil Lean)                • Reloader: true (Auto-redeploy elástico)
        • Recursos: CPU/RAM fijos                      • Recursos: HPA v2 con escalado elástico
@@ -132,7 +132,7 @@ En cumplimiento estricto del [ADR-020](../decisions/ADR-020-unified-deployment-g
 El Taskfile centraliza la experiencia de desarrollo (DX). Para evitar comandos muertos, las tareas se clasifican en dos niveles:
 
 1. **Tareas de Uso Diario (Frecuentes):**
-   - `task dev`: Inicia el entorno full-stack local.
+   - `task dev:compose`: Inicia el entorno full-stack local.
    - `task test`: Ejecuta tests unitarios y validación de tipos.
    - `task lint`: Linting general del monorepo.
    - `task validate`: Batería completa obligatoria pre-PR (lint, typecheck, build, test, fuzzing).

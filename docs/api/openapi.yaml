@@ -1,13 +1,14 @@
 openapi: "3.1.0"
 info:
   title: Pokédex Public API
-  version: "1.122.0"
+  version: "1.125.1"
   description: >
     Contrato OpenAPI 3.1 de los endpoints públicos consumidos por el cliente
     móvil multiplataforma Flutter (Android e iOS en apps/mobile), alineado con
     @pokedex/contracts (packages/contracts/src/pokemon.ts y api.ts) y gobernado
-    por ADR-032. El backoffice administrativo y las mutaciones o endpoints de IA
-    quedan excluidos de este contrato público.
+    por ADR-032. El backoffice administrativo, las mutaciones o endpoints de IA
+    y las sondas internas de Kubernetes/Nginx (/healthz y /readyz) quedan
+    excluidos de este contrato público.
 servers:
   - url: http://10.0.2.2:3000
     description: Emulador Android contra servidor local Express (debug)

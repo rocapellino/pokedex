@@ -282,16 +282,22 @@ export function runMcpScan(rootDir = ROOT_DIR): ScanReport {
   // 4. Auditoría de Clientes y Prevención de Fugas de Secretos en Git
   const gitignorePath = path.join(rootDir, '.gitignore');
   const gitignoreContent = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf-8') : '';
+  const gitignoreLines = new Set(
+    gitignoreContent
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
   const clientEntries = Object.entries(clients.clients || {});
 
   for (const [cliId, cliDef] of clientEntries) {
     if (cliDef.config_path) {
       const configRelPath = cliDef.config_path.replaceAll('\\', '/');
+      const parentDir = path.dirname(configRelPath).replaceAll('\\', '/');
       const isIgnored =
-        gitignoreContent.includes(configRelPath) ||
-        gitignoreContent.includes(`/${configRelPath}`) ||
-        gitignoreContent.includes(path.dirname(configRelPath)) ||
-        gitignoreContent.includes(path.basename(configRelPath));
+        gitignoreLines.has(configRelPath) ||
+        gitignoreLines.has(`/${configRelPath}`) ||
+        (parentDir !== '.' && (gitignoreLines.has(`${parentDir}/`) || gitignoreLines.has(`/${parentDir}/`)));
 
       if (!isIgnored) {
         findings.push({

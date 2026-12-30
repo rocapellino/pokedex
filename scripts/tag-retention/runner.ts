@@ -343,6 +343,11 @@ export async function applyTagRetention(options: TagRetentionOptions = {}): Prom
   const repoRoot = options.repoRoot || process.cwd();
   const fetchFn = options.fetchFn ?? fetch;
 
+  if (!dryRun && !simulate && !token && !options.fetchFn) {
+    throw new Error(
+      'Se requiere GITHUB_TOKEN para ejecutar tag-retention en modo destructivo (fail-closed). Use --dry-run o --simulate.',
+    );
+  }
   const effectiveSimulate = simulate || (!token && !options.fetchFn);
   const autoSimulated = effectiveSimulate && !simulate;
   const simulationLabel = resolveSimulationLabel(autoSimulated, effectiveSimulate);

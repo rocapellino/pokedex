@@ -59,6 +59,7 @@ export interface EnvironmentDigestResult {
 
 export interface VerificationOptions {
   publishedDigest?: string;
+  publishedWebDigest?: string;
   chartPath?: string;
   environments?: { name: string; file: string }[];
   strict?: boolean;
@@ -100,6 +101,7 @@ function getChartMtime(chartDir: string): number {
       path.join(chartDir, 'Chart.yaml'),
       path.join(chartDir, 'values.yaml'),
       path.join(chartDir, 'templates/api-deployment.yaml'),
+      path.join(chartDir, 'templates/web-deployment.yaml'),
     ];
     let max = 0;
     for (const f of files) {
@@ -332,13 +334,25 @@ export function verifyImageDigestParity(options: VerificationOptions = {}): Envi
   // 2. Si se provee digest publicado en CI, validar que coincida con los manifiestos
   if (options.publishedDigest) {
     const expected = options.publishedDigest.trim();
-    console.log(`   - Digest Publicado (CI): ${expected}`);
+    console.log(`   - Digest Publicado (CI API): ${expected}`);
     if (baseResult.digest !== expected) {
       throw new Error(
         `❌ Discrepancia entre la imagen publicada en CI y los manifiestos GitOps:\n` +
           `   Digest Publicado (CI): ${expected}\n` +
           `   Digest GitOps / Helm:  ${baseResult.digest}\n` +
           `Los manifiestos GitOps deben sincronizarse con la imagen recién publicada antes de firmar el release.`,
+      );
+    }
+  }
+  if (options.publishedWebDigest) {
+    const expectedWeb = options.publishedWebDigest.trim();
+    console.log(`   - Digest Publicado (CI Web): ${expectedWeb}`);
+    if (webResults[0].digest !== expectedWeb) {
+      throw new Error(
+        `❌ Discrepancia entre la imagen web publicada en CI y los manifiestos GitOps:\n` +
+          `   Digest Web Publicado (CI): ${expectedWeb}\n` +
+          `   Digest Web GitOps / Helm:  ${webResults[0].digest}\n` +
+          `Los manifiestos GitOps deben sincronizarse con la imagen web recién publicada antes de firmar el release.`,
       );
     }
   }
@@ -353,18 +367,22 @@ export function verifyImageDigestParity(options: VerificationOptions = {}): Envi
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('verify-image-digest-parity.ts')) {
   try {
     let publishedDigest: string | undefined;
+    let publishedWebDigest: string | undefined;
     let strict = process.env.STRICT_HELM === 'true';
     const args = process.argv.slice(2);
     for (let i = 0; i < args.length; i++) {
       if (args[i] === '--published-digest' && args[i + 1]) {
         publishedDigest = args[i + 1];
         i++;
+      } else if (args[i] === '--published-web-digest' && args[i + 1]) {
+        publishedWebDigest = args[i + 1];
+        i++;
       } else if (args[i] === '--strict' || args[i] === '--require-helm') {
         strict = true;
       }
     }
 
-    verifyImageDigestParity({ publishedDigest, strict });
+    verifyImageDigestParity({ publishedDigest, publishedWebDigest, strict });
     console.log('✅ Validación de consistencia superada con éxito.');
     process.exit(0);
   } catch (err: unknown) {

@@ -49,11 +49,6 @@ export interface ValidationReport {
 }
 
 const ROOT_DIR = process.cwd();
-const MCP_DIR = path.join(ROOT_DIR, '.mcp');
-const REGISTRY_PATH = path.join(MCP_DIR, 'registry.yaml');
-const POLICIES_PATH = path.join(MCP_DIR, 'policies.yaml');
-const CLIENTS_PATH = path.join(MCP_DIR, 'clients.yaml');
-const SCHEMA_PATH = path.join(MCP_DIR, 'schema.json');
 
 const SUSPICIOUS_SECRET_PATTERNS = [
   /\bghp_\w{36,}\b/,
@@ -72,12 +67,12 @@ const VALID_CLIENT_FORMATS = [
   'standard-mcp-json',
 ];
 
-function checkRequiredFiles(issues: ValidationIssue[]): void {
+function checkRequiredFiles(mcpDir: string, issues: ValidationIssue[]): void {
   const requiredFiles = [
-    { name: 'schema.json', path: SCHEMA_PATH },
-    { name: 'policies.yaml', path: POLICIES_PATH },
-    { name: 'registry.yaml', path: REGISTRY_PATH },
-    { name: 'clients.yaml', path: CLIENTS_PATH },
+    { name: 'schema.json', path: path.join(mcpDir, 'schema.json') },
+    { name: 'policies.yaml', path: path.join(mcpDir, 'policies.yaml') },
+    { name: 'registry.yaml', path: path.join(mcpDir, 'registry.yaml') },
+    { name: 'clients.yaml', path: path.join(mcpDir, 'clients.yaml') },
   ];
 
   for (const req of requiredFiles) {
@@ -373,13 +368,18 @@ function validateSingleServer(
 }
 
 function isClientPathGitignored(configRelPath: string, gitignoreContent: string): boolean {
-  const parentDir = path.dirname(configRelPath).replaceAll('\\', '/');
+  const normalized = configRelPath.replaceAll('\\', '/');
+  const parentDir = path.dirname(normalized).replaceAll('\\', '/');
+  const lines = new Set(
+    gitignoreContent
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
   return (
-    gitignoreContent.includes(configRelPath) ||
-    gitignoreContent.includes(`/${configRelPath}`) ||
-    (parentDir !== '.' && gitignoreContent.includes(`${parentDir}/`)) ||
-    (parentDir !== '.' && gitignoreContent.includes(`/${parentDir}/`)) ||
-    gitignoreContent.includes(path.basename(configRelPath))
+    lines.has(normalized) ||
+    lines.has(`/${normalized}`) ||
+    (parentDir !== '.' && (lines.has(`${parentDir}/`) || lines.has(`/${parentDir}/`)))
   );
 }
 
@@ -435,11 +435,15 @@ function validateClientsSection(
   }
 }
 
-export function validateMcpArchitecture(): ValidationReport {
+export function validateMcpArchitecture(rootDir = ROOT_DIR): ValidationReport {
   const issues: ValidationIssue[] = [];
+  const mcpDir = path.join(rootDir, '.mcp');
+  const policiesPath = path.join(mcpDir, 'policies.yaml');
+  const registryPath = path.join(mcpDir, 'registry.yaml');
+  const clientsPath = path.join(mcpDir, 'clients.yaml');
 
   // 1. Verificación de existencia de archivos
-  checkRequiredFiles(issues);
+  checkRequiredFiles(mcpDir, issues);
   if (issues.length > 0) {
     return {
       valid: false,
@@ -452,9 +456,9 @@ export function validateMcpArchitecture(): ValidationReport {
   }
 
   // 2. Parseo de archivos
-  const policiesData = loadAndScanYamlFile<McpPoliciesSpec>('.mcp/policies.yaml', POLICIES_PATH, issues);
-  const registryData = loadAndScanYamlFile<McpRegistrySpec>('.mcp/registry.yaml', REGISTRY_PATH, issues);
-  const clientsData = loadAndScanYamlFile<McpClientsSpec>('.mcp/clients.yaml', CLIENTS_PATH, issues);
+  const policiesData = loadAndScanYamlFile<McpPoliciesSpec>('.mcp/policies.yaml', policiesPath, issues);
+  const registryData = loadAndScanYamlFile<McpRegistrySpec>('.mcp/registry.yaml', registryPath, issues);
+  const clientsData = loadAndScanYamlFile<McpClientsSpec>('.mcp/clients.yaml', clientsPath, issues);
 
   // 3. Validación de Políticas
   const profiles: Record<string, McpProfileDefinition> = policiesData?.profiles ?? {};
@@ -473,7 +477,7 @@ export function validateMcpArchitecture(): ValidationReport {
 
   // 5. Validación de Clientes
   const clients: Record<string, McpClientDefinition> = clientsData?.clients ?? {};
-  const gitignorePath = path.join(ROOT_DIR, '.gitignore');
+  const gitignorePath = path.join(rootDir, '.gitignore');
   const gitignoreContent = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf-8') : '';
   validateClientsSection(clients, gitignoreContent, issues);
 

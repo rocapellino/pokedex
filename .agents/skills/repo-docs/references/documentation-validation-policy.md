@@ -52,6 +52,7 @@ docs/audits/<fecha>/documentation-lifecycle.md
 # 📚 Reporte de Ciclo de Vida Documental (Documentation Lifecycle Audit)
 
 > **Fecha:** AAAA-MM-DD
+> **Estado:** Histórico
 > **Estado Evaluado:** HEAD de main (Commit <sha>)
 > **Entregable:** docs/audits/<fecha>/documentation-lifecycle.md
 > **Quality Gate:** Markdown Quality Gate verificado (0 errores MDxxx)

@@ -75,7 +75,7 @@ De acuerdo con **[ADR-030](../decisions/ADR-030-environment-model-local-dev-prox
        ↓
     pokemon-secrets (K8s Secret nativo consumido vía envFrom)
        ↓
-    Deployment Pods (pokemon-api / pokemon-web)
+    Deployment Pods (pokemon-api / pokedex-preprod-web)
     ```
 
   - **Instancia de Vault en Proxmox:** Desplegada en un contenedor LXC dedicado (ID `810`, IP `10.10.13.110`, hostname `vault`) gestionado por OpenTofu y configurado por Ansible.
@@ -86,7 +86,7 @@ De acuerdo con **[ADR-030](../decisions/ADR-030-environment-model-local-dev-prox
 
 **SÍ, ES ESTRICTAMENTE NECESARIO.** Las razones arquitectónicas y técnicas son:
 
-1. **Snapshot de Variables de Entorno en Linux (`execve`):** Los servicios Node.js (`pokemon-api`, `pokemon-web`) leen sus credenciales desde `process.env` (inyectadas vía `envFrom: secretRef: name: pokemon-secrets`). En sistemas operativos basados en Linux, las variables de entorno se copian al espacio de memoria del proceso en el momento exacto de su ejecución inicial (`execve()`). Las modificaciones en Secrets de Kubernetes **no mutan** el entorno de procesos ya en ejecución.
+1. **Snapshot de Variables de Entorno en Linux (`execve`):** El servicio backend Node.js (`pokemon-api`) lee sus credenciales desde `process.env` (inyectadas vía `envFrom: secretRef: name: pokemon-secrets`). El frontend (`pokedex-preprod-web` en pre-prod) corre Nginx y solo sustituye variables de entorno públicas de plantilla (`envsubst`) al iniciar el contenedor. En sistemas operativos basados en Linux, las variables de entorno se copian al espacio de memoria del proceso en el momento exacto de su ejecución inicial (`execve()`). Las modificaciones en Secrets de Kubernetes **no mutan** el entorno de procesos ya en ejecución.
 2. **Ausencia Intencional de Stakater Reloader en Proxmox:** Conforme al ADR-030 (perfil Lean de pre-prod), el controlador de Stakater Reloader está expresamente **desactivado** (`reloader.enabled: false`) en Proxmox para ahorrar recursos (CPU/RAM y overhead de RBAC), por lo que el chart omite la anotación `reloader.stakater.com/auto: "true"` en los Deployments ([ADR-005](../decisions/ADR-005-secret-management.md)). Por ende, no existe ningún proceso automático forzando reinicios ante mutaciones de Secrets externos.
 3. **Invisibilidad del Hash `checksum/config`:** El mecanismo nativo de Helm `checksum/config` calcula únicamente el hash de ConfigMaps renderizados estáticamente durante `helm upgrade`. No tiene visibilidad sobre cambios asíncronos generados por ESO en el Secret `pokemon-secrets`.
 4. **Garantía Zero-Downtime:** El reinicio progresivo (`kubectl rollout restart`) asegura que los nuevos pods carguen las credenciales frescas de Vault pasando exitosamente las sondas de salud (`liveness` y `readiness`) antes de terminar los pods antiguos, garantizando cero tiempo de inactividad.

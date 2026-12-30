@@ -66,7 +66,7 @@ metadata:
 spec:
   refreshInterval: "1h"
   secretStoreRef:
-    name: vault-backend
+    name: vault-backend-preprod
     kind: ClusterSecretStore
   target:
     name: backup-offsite-creds
@@ -74,15 +74,15 @@ spec:
   data:
     - secretKey: AWS_ACCESS_KEY_ID
       remoteRef:
-        key: pokedex/prod/backup-offsite
+        key: pokedex/preprod/backup-offsite
         property: AWS_ACCESS_KEY_ID
     - secretKey: AWS_SECRET_ACCESS_KEY
       remoteRef:
-        key: pokedex/prod/backup-offsite
+        key: pokedex/preprod/backup-offsite
         property: AWS_SECRET_ACCESS_KEY
     - secretKey: OFFSITE_ENDPOINT
       remoteRef:
-        key: pokedex/prod/backup-offsite
+        key: pokedex/preprod/backup-offsite
         property: OFFSITE_ENDPOINT
 ```
 
@@ -94,7 +94,8 @@ spec:
 2. **Cargar Credenciales en HashiCorp Vault:**
 
    ```bash
-   vault kv put secret/pokedex/prod/backup-offsite \
+   # Ruta operativa de pre-prod (para blueprint prod cloud inactivo usar secret/pokedex/prod/backup-offsite):
+   vault kv put secret/pokedex/preprod/backup-offsite \
      AWS_ACCESS_KEY_ID="<ACCESS_KEY>" \
      AWS_SECRET_ACCESS_KEY="<SECRET_KEY>" \
      OFFSITE_ENDPOINT="https://<account_id>.r2.cloudflarestorage.com"

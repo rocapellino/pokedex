@@ -39,7 +39,7 @@ Para cada funcionalidad relevante del repositorio, se evalúa su estado real a t
    - El tag referenciado debe contener los manifiestos Helm y valores requeridos por la versión declarada.
 2. **Paridad de Imágenes y Digests OCI:**
    - El digest declarado en GitOps debe coincidir con la imagen compilada y firmada en el release.
-   - En producción, debe cumplirse la paridad 1:1 entre entornos (`Cloud == Proxmox == Helm Prod`).
+   - En producción, debe cumplirse la paridad 1:1 de digests OCI y `targetRevision` entre `Proxmox Pre-prod`, `Cloud (blueprint)` y `Helm Prod`.
 3. **Contratos de Secretos y Configuración:**
    - La clave de Vault o SecretStore apuntada en GitOps (`pokedex/preprod` en el entorno operativo; `pokedex/prod` solo en el blueprint prod cloud inactivo, ADR-030) debe existir en la infraestructura y ser compatible con la versión de la aplicación desplegada.
 

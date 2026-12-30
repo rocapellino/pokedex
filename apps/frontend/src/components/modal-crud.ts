@@ -48,14 +48,14 @@ export function openEditModal(id: number, catalog: Pokemon[]): Pokemon | null {
     if (tipo) tipo.value = p.tipo;
 
     const fuerza = document.getElementById('fuerza') as HTMLInputElement | null;
-    if (fuerza) fuerza.value = String(p.fuerza || 50);
+    if (fuerza) fuerza.value = String(p.fuerza ?? 50);
 
     const car = p.caracteristicas || {};
     const peso = document.getElementById('peso') as HTMLInputElement | null;
-    if (peso) peso.value = String(car.peso || 6.0);
+    if (peso) peso.value = String(car.peso ?? 6.0);
 
     const altura = document.getElementById('altura') as HTMLInputElement | null;
-    if (altura) altura.value = String(car.altura || 0.4);
+    if (altura) altura.value = String(car.altura ?? 0.4);
 
     const habitat = document.getElementById('habitat') as HTMLInputElement | null;
     if (habitat) habitat.value = String(car.habitat || 'Kanto');

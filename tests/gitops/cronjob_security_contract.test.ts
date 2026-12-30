@@ -52,6 +52,9 @@ const TARGET_ENVIRONMENTS = [
 for (const env of TARGET_ENVIRONMENTS) {
   test(`🛡️ AUD-INF-CRONSEC-001: CronJobs renderizados en ${env.name} configuran seccompProfile RuntimeDefault`, (t) => {
     if (!isHelmAvailable()) {
+      if (process.env.CI === 'true') {
+        assert.fail('helm debe estar disponible en CI para validar los CronJobs renderizados (fail-closed)');
+      }
       t.skip('helm no disponible en el host local; verificación estática de templates aprobada');
       return;
     }

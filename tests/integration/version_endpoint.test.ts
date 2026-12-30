@@ -2,20 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { app } from '../../apps/backend/server.js';
+import { startApp } from '../helpers/http-app.js';
 import { ROOT_DIR } from '../helpers/repo.js';
 
 const PKG_VERSION = (JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf-8')) as { version: string })
   .version;
 
 test('📦 Endpoint /version expone metadata segura de la aplicación y base de datos', async () => {
-  // Crear un mock de request para Express app
-  const server = app.listen(0);
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 3000;
+  const running = await startApp();
 
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/version`);
+    const res = await fetch(`${running.baseUrl}/version`);
     assert.equal(res.status, 200);
 
     const data = await res.json();
@@ -29,20 +26,19 @@ test('📦 Endpoint /version expone metadata segura de la aplicación y base de 
     assert.ok(['normal', 'degraded'].includes(data.database.mode));
 
     // Validar alias /api/v1/version
-    const resAlias = await fetch(`http://127.0.0.1:${port}/api/v1/version`);
+    const resAlias = await fetch(`${running.baseUrl}/api/v1/version`);
     assert.equal(resAlias.status, 200);
     const dataAlias = await resAlias.json();
     assert.equal(dataAlias.app, 'pokedex');
   } finally {
-    server.close();
+    await running.close();
   }
 });
 
 test('🏷️ VER-002: /version expone la versión semántica real de la SSOT, no un SHA', async () => {
-  const prevEnv = { ...process.env };
-  const server = app.listen(0);
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 3000;
+  const prevAppVersion = process.env.APP_VERSION;
+  const prevGitSha = process.env.GIT_SHA;
+  const running = await startApp();
 
   try {
     // Simula el runtime de producción: APP_VERSION y GIT_SHA son independientes.
@@ -50,7 +46,7 @@ test('🏷️ VER-002: /version expone la versión semántica real de la SSOT, n
     process.env.APP_VERSION = PKG_VERSION;
     process.env.GIT_SHA = fakeSha;
 
-    const res = await fetch(`http://127.0.0.1:${port}/version`);
+    const res = await fetch(`${running.baseUrl}/version`);
     assert.equal(res.status, 200);
     const data = await res.json();
 
@@ -72,16 +68,19 @@ test('🏷️ VER-002: /version expone la versión semántica real de la SSOT, n
       '/version.version y /version.git_sha no deben exponer el mismo valor (conflación de metadatos)',
     );
   } finally {
-    process.env = prevEnv;
-    server.close();
+    if (prevAppVersion === undefined) delete process.env.APP_VERSION;
+    else process.env.APP_VERSION = prevAppVersion;
+    if (prevGitSha === undefined) delete process.env.GIT_SHA;
+    else process.env.GIT_SHA = prevGitSha;
+    await running.close();
   }
 });
 
 test('🏷️ VER-002: /version degrada a "unknown" en lugar de anunciar una versión ficticia', async () => {
-  const prevEnv = { ...process.env };
-  const server = app.listen(0);
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 3000;
+  const prevAppVersion = process.env.APP_VERSION;
+  const prevGitSha = process.env.GIT_SHA;
+  const prevCommitSha = process.env.COMMIT_SHA;
+  const running = await startApp();
 
   try {
     // Sin metadatos de build (build local sin --build-arg).
@@ -89,7 +88,7 @@ test('🏷️ VER-002: /version degrada a "unknown" en lugar de anunciar una ver
     delete process.env.GIT_SHA;
     delete process.env.COMMIT_SHA;
 
-    const res = await fetch(`http://127.0.0.1:${port}/version`);
+    const res = await fetch(`${running.baseUrl}/version`);
     assert.equal(res.status, 200);
     const data = await res.json();
 
@@ -101,7 +100,12 @@ test('🏷️ VER-002: /version degrada a "unknown" en lugar de anunciar una ver
       'El endpoint no debe anunciar una versión semántica ficticia cuando no dispone de APP_VERSION',
     );
   } finally {
-    process.env = prevEnv;
-    server.close();
+    if (prevAppVersion === undefined) delete process.env.APP_VERSION;
+    else process.env.APP_VERSION = prevAppVersion;
+    if (prevGitSha === undefined) delete process.env.GIT_SHA;
+    else process.env.GIT_SHA = prevGitSha;
+    if (prevCommitSha === undefined) delete process.env.COMMIT_SHA;
+    else process.env.COMMIT_SHA = prevCommitSha;
+    await running.close();
   }
 });

@@ -19,6 +19,16 @@ export interface EvolutionNode {
   evoluciones?: EvolutionNode[];
 }
 
+export const ALLOWED_EVOLUTION_KEYS = [
+  'id',
+  'nombre',
+  'etapa',
+  'metodo',
+  'imagen',
+  'evolves_to',
+  'evoluciones',
+] as const;
+
 export function validateEvolutionNodeZod(node: unknown, depth = 0): { valid: boolean; error?: string } {
   if (depth > 5) {
     return { valid: false, error: 'El árbol de evoluciones excede la profundidad máxima permitida de 5 niveles' };
@@ -27,6 +37,12 @@ export function validateEvolutionNodeZod(node: unknown, depth = 0): { valid: boo
     return { valid: false, error: 'Cada nodo de evolución debe ser un objeto' };
   }
   const n = node as Record<string, unknown>;
+
+  for (const key of Object.keys(n)) {
+    if (!(ALLOWED_EVOLUTION_KEYS as readonly string[]).includes(key)) {
+      return { valid: false, error: `El nodo de evolución contiene una clave no permitida: '${key}'` };
+    }
+  }
 
   if (n.id !== undefined) {
     let id: number | null = null;

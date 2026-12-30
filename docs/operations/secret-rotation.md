@@ -24,7 +24,7 @@ Actualizar el valor de la clave correspondiente en el almacén de secretos (Hash
 ### Paso 2: Forzar sincronización en External Secrets Operator
 
 ```bash
-kubectl annotate es pokedex-secrets -n pokemon-app force-sync=$(date +%s) --overwrite
+kubectl annotate es pokedex-external-secrets -n pokemon-app force-sync=$(date +%s) --overwrite
 ```
 
 ### Paso 3: Propagación y Rolling Restart
@@ -44,7 +44,7 @@ El mecanismo de propagación depende del entorno de ejecución:
     task k8s:rollout-restart -- --live
 
     # O directamente vía kubectl:
-    kubectl rollout restart deployment/pokemon-api deployment/pokemon-web -n pokemon-app
+    kubectl rollout restart deployment/pokemon-api deployment/pokedex-preprod-web -n pokemon-app
     ```
 
 Monitorear el estado del despliegue:

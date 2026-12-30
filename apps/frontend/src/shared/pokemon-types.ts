@@ -25,13 +25,28 @@ export const TYPE_WEAKNESSES: Record<string, string[]> = {
   Hada: ['Veneno', 'Acero'],
 };
 
+const NORMALIZED_TYPE_WEAKNESSES: Record<string, string[]> = Object.fromEntries(
+  Object.entries(TYPE_WEAKNESSES).map(([key, value]) => [
+    key
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase(),
+    value,
+  ]),
+);
+
 /**
  * Calcula el conjunto unificado de debilidades elementales para uno o más tipos.
  */
 export function calculateWeaknesses(types: string[]): string[] {
   const weakSet = new Set<string>();
   types.forEach((t) => {
-    const list = TYPE_WEAKNESSES[t] || [];
+    const key = t
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    const list = TYPE_WEAKNESSES[t] || NORMALIZED_TYPE_WEAKNESSES[key] || [];
     list.forEach((w) => {
       weakSet.add(w);
     });
