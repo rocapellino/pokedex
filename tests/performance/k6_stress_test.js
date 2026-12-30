@@ -88,7 +88,9 @@ function record(res, passed) {
  * ID inexistente responde 404 y no 500.
  */
 export function setup() {
-  const res = http.get(`${BASE_URL}/pokemons/999999`);
+  const res = http.get(`${BASE_URL}/pokemons/999999`, {
+    responseCallback: http.expectedStatuses(404),
+  });
   if (res.status !== 404) {
     throw new Error(
       `Contrato roto: /pokemons/<id-inexistente> devolvió ${res.status} y se esperaba 404`

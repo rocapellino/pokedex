@@ -10,11 +10,22 @@
  * frontend; los clientes sin navegador usan Bearer o API key, que no son cookie.
  */
 
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Request, Response } from 'express';
 import { verifyAdmin } from '../../../apps/backend/src/middleware/auth.js';
 import { generateSessionToken } from '../../../apps/backend/src/services/auth.js';
+
+const ENV_KEYS = ['ADMIN_API_KEY', 'REDIS_URL', 'CORS_ORIGINS'] as const;
+const prevEnv: Record<string, string | undefined> = {};
+for (const k of ENV_KEYS) prevEnv[k] = process.env[k];
+
+after(() => {
+  for (const k of ENV_KEYS) {
+    if (prevEnv[k] === undefined) delete process.env[k];
+    else process.env[k] = prevEnv[k];
+  }
+});
 
 process.env.ADMIN_API_KEY = 'test-admin-api-key-csrf-0123456789abcdef';
 delete process.env.REDIS_URL;
