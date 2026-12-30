@@ -45,7 +45,6 @@ La infraestructura activa en Proxmox VE opera bajo un **Perfil Lean** ([ADR-030]
 
   ```bash
   task k8s:rollout-restart -- --live
-  # (o el alias: task k8s:restart -- --live)
   ```
 
 ### 3. Cloud Blueprint Inactivo (ADR-030)

@@ -89,3 +89,8 @@ evidencia estaban en `docs/audits/2026-10-07/remediation-plan.md`, podado al con
 - [TypeScript Native Port Announcement](https://devblogs.microsoft.com/typescript/)
 - [HAL-6 — Auditoría de seguridad y calidad, sept. 2026]
 - [ADR-008 — Supply Chain Security](./ADR-008-supply-chain-security.md)
+
+## Enmienda 2026-12-30: Versión Vigente y Workspaces del Monorepo (`AUD-DOC-ADR-001`)
+
+El monorepo incorporó un tercer workspace (`@pokedex/contracts` junto a `@pokedex/backend` y `@pokedex/frontend`)
+y la versión vigente de TypeScript pinneada en `package.json` es `~7.1.0` (frente al `~7.0.2` inicial de esta decisión).

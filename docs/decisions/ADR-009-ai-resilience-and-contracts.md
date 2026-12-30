@@ -72,3 +72,10 @@ posterior ofrezca una ventaja medible de costo o calidad en esos dos usos.
 
 El SDK `@google/genai` pasa de `2.21.0` a `2.28.0`. La suite de pruebas del subsistema de IA, que simula
 el SDK, pasa sin cambios.
+
+## Enmienda 2026-12-30: Símbolos y Esquemas Vigentes (`AUD-DOC-ADR-001`)
+
+Preservando la decisión histórica de este ADR, los contratos estructurados actuales se definen mediante
+esquemas **Zod 4** en `apps/backend/src/validation/ai-security.ts` (`AIDiagramResponseSchema` y
+`AIMockupResponseSchema`, devolviendo `{ html_code, framework, explanation }` en mockups). Los fallbacks
+deterministas locales residen en `apps/backend/src/services/ai.ts`.
