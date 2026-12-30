@@ -21,6 +21,20 @@ PokemonTypePalette pokemonTypePalette(String type) =>
     PokedexDesignTokensData.pokemonTypePalettes[type] ??
     PokedexDesignTokensData.pokemonTypePalettes['Normal']!;
 
+/// Devuelve el color de tier de una estadística base según los umbrales de la SSOT.
+Color statTierColor(int value) {
+  if (value < PokedexDesignTokensData.statTierLowMax) {
+    return PokedexDesignTokensData.statTierLowColor;
+  }
+  if (value < PokedexDesignTokensData.statTierMidMax) {
+    return PokedexDesignTokensData.statTierMidColor;
+  }
+  if (value < PokedexDesignTokensData.statTierHighMax) {
+    return PokedexDesignTokensData.statTierHighColor;
+  }
+  return PokedexDesignTokensData.statTierTopColor;
+}
+
 /// Extensión de tema con las superficies glassmorphism y tokens propios de Pokédex.
 @immutable
 final class PokedexDesignTokens extends ThemeExtension<PokedexDesignTokens> {

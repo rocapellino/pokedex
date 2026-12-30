@@ -235,6 +235,22 @@ final class Pokemon {
   /// Identificador formateado con cuatro dígitos (`#0001`).
   String get formattedId => '#${id.toString().padLeft(4, '0')}';
 
+  /// Generación Pokémon (1 a 9) según los límites del catálogo web.
+  int get generation {
+    if (id <= 151) return 1;
+    if (id <= 251) return 2;
+    if (id <= 386) return 3;
+    if (id <= 493) return 4;
+    if (id <= 649) return 5;
+    if (id <= 721) return 6;
+    if (id <= 809) return 7;
+    if (id <= 905) return 8;
+    return 9;
+  }
+
+  /// Indica si la especie posee al menos una megaevolución registrada.
+  bool get hasMegaEvolution => megaEvolutions.isNotEmpty;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
