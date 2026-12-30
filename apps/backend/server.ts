@@ -197,51 +197,35 @@ app.get('/{*splat}', (_req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const traceId = req.traceId || (req.headers['x-request-id'] as string) || undefined;
+  const sendError = (status: number, error: string, code: string) => {
+    if (!res.headersSent) res.status(status).json({ error, code, requestId: traceId });
+  };
   if (err instanceof DatabaseUnavailableError) {
     logger.error('Base de datos no disponible (Fail-Closed)', { path: req.path, traceId });
-    if (!res.headersSent) {
-      res.status(503).json({
-        error: 'Servicio temporalmente no disponible: la base de datos relacional no responde (Fail-Closed).',
-        code: 'DATABASE_UNAVAILABLE',
-        requestId: traceId,
-      });
-    }
-    return;
+    return sendError(
+      503,
+      'Servicio temporalmente no disponible: la base de datos relacional no responde (Fail-Closed).',
+      'DATABASE_UNAVAILABLE',
+    );
   }
   if (err instanceof CorsOriginRejectedError) {
     logger.warn('Petición rechazada por la política CORS', { origin: req.headers.origin, path: req.path, traceId });
-    if (!res.headersSent) {
-      res.status(403).json({
-        error: 'Origen no permitido por la política CORS.',
-        code: 'CORS_ORIGIN_REJECTED',
-        requestId: traceId,
-      });
-    }
-    return;
+    return sendError(403, 'Origen no permitido por la política CORS.', 'CORS_ORIGIN_REJECTED');
   }
   if (err instanceof SyntaxError && (err as { status?: number }).status === 400 && 'body' in err) {
     logger.warn('Cuerpo JSON inválido recibido', { path: req.path, traceId });
-    if (!res.headersSent) {
-      res.status(400).json({
-        error: 'El cuerpo de la petición no es un objeto JSON válido.',
-        code: 'INVALID_JSON',
-        requestId: traceId,
-      });
-    }
-    return;
+    return sendError(400, 'El cuerpo de la petición no es un objeto JSON válido.', 'INVALID_JSON');
   }
   logger.error('Error no controlado en el servidor Express', {
     error: errorMessage(err),
     stack: err instanceof Error ? err.stack : undefined,
     traceId,
   });
-  if (!res.headersSent) {
-    res.status(500).json({
-      error: 'Error interno del servidor. La solicitud no pudo ser procesada de forma segura.',
-      code: 'INTERNAL_SERVER_ERROR',
-      requestId: traceId,
-    });
-  }
+  sendError(
+    500,
+    'Error interno del servidor. La solicitud no pudo ser procesada de forma segura.',
+    'INTERNAL_SERVER_ERROR',
+  );
 });
 
 // ---------------------------------------------------------------------------

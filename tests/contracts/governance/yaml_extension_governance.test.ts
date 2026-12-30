@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
@@ -72,19 +73,21 @@ test('📐 Extension Governance: toda la deuda .yml del repositorio está declar
 });
 
 test('📐 Extension Governance: el gate es fail-closed ante un .yml trackeado no declarado', () => {
-  const probePath = path.join(ROOT_DIR, 'tmp-yaml-governance-probe.yml');
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'pokedex-yaml-gov-'));
   const relativeProbe = 'tmp-yaml-governance-probe.yml';
+  const probePath = path.join(tmpRepo, relativeProbe);
 
   try {
+    execSync('git init', { cwd: tmpRepo, stdio: 'ignore' });
     fs.writeFileSync(probePath, 'probe: true\n', 'utf-8');
-    execSync(`git add "${relativeProbe}"`, { cwd: ROOT_DIR, stdio: 'ignore' });
+    execSync(`git add "${relativeProbe}"`, { cwd: tmpRepo, stdio: 'ignore' });
 
     const scriptPath = path.join(ROOT_DIR, 'scripts/check-yaml-extension.ts');
     let failed = false;
     let report: { undeclared: string[] } | null = null;
 
     try {
-      report = JSON.parse(execSync(`npx tsx "${scriptPath}" --json`, { cwd: ROOT_DIR, encoding: 'utf-8' }));
+      report = JSON.parse(execSync(`npx tsx "${scriptPath}" --json`, { cwd: tmpRepo, encoding: 'utf-8' }));
     } catch (error) {
       // El gate debe terminar con código de error (fail-closed) y aún reportar el archivo.
       failed = true;
@@ -99,12 +102,7 @@ test('📐 Extension Governance: el gate es fail-closed ante un .yml trackeado n
       `El reporte debe señalar ${relativeProbe} como .yml no declarado`,
     );
   } finally {
-    try {
-      execSync(`git rm --cached -f "${relativeProbe}"`, { cwd: ROOT_DIR, stdio: 'ignore' });
-    } catch {
-      // El índice puede no contener el archivo si el flujo falló antes del add.
-    }
-    if (fs.existsSync(probePath)) fs.rmSync(probePath, { force: true });
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
   }
 });
 

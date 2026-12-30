@@ -250,7 +250,7 @@ export function detectContainerRuntime(
     if (!bin) continue;
 
     // Verificar si el daemon/runtime está operativo
-    const testRes = deps.execSyncFn(bin, ['info'], { timeout: 5000 });
+    const testRes = deps.execSyncFn(bin, ['info'], { timeout: 15000 });
     if (testRes.status === 0) {
       return { runtime: c, binary: bin };
     }

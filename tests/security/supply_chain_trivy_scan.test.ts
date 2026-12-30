@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as yaml from 'js-yaml';
 import { ROOT_DIR } from '../helpers/repo.js';
 
 /**
@@ -13,19 +14,16 @@ function canonicalImageRef(repository: string, tag: string, digest?: string): st
   return found ? `${repository}:${cleanTag}@${found}` : `${repository}:${cleanTag}`;
 }
 
-/** Extrae `repository` + `tag` del bloque de una clave en values.yaml. */
-function readDeployedImage(yaml: string, key: string): string | null {
-  const start = yaml.indexOf(`\n${key}:`);
-  if (start === -1) return null;
-  const rest = yaml.slice(start + 1);
-  const nextKey = rest.slice(1).search(/\n[a-z_]+:\s*$/m);
-  const block = nextKey === -1 ? rest : rest.slice(0, nextKey + 1);
-
-  const repository = block.match(/repository:\s*(\S+)/)?.[1];
-  const rawTag = block.match(/tag:\s*"?([^"\n]+)"?/)?.[1];
-  const digest = block.match(/digest:\s*"([^"\n]*)"/)?.[1];
-  if (!repository || !rawTag) return null;
-  return canonicalImageRef(repository, rawTag, digest);
+/** Extrae `repository` + `tag` + `digest` de una ruta de objeto en values.yaml. */
+function readDeployedImage(values: Record<string, any>, pathParts: string[]): string | null {
+  let node: any = values;
+  for (const part of pathParts) {
+    node = node?.[part];
+    if (!node) return null;
+  }
+  const img = node.image;
+  if (!img?.repository || !img?.tag) return null;
+  return canonicalImageRef(String(img.repository), String(img.tag), img.digest ? String(img.digest) : undefined);
 }
 
 /** Extrae las referencias del matrix `image:` del workflow de Trivy. */
@@ -38,19 +36,23 @@ function readScannedImages(workflow: string): string[] {
 }
 
 test('🚨 WF-001: el scan de Trivy cubre exactamente las imágenes que el Chart despliega', () => {
-  const values = fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml'), 'utf-8');
+  const values = yaml.load(fs.readFileSync(path.join(ROOT_DIR, 'infra/helm/pokedex/values.yaml'), 'utf-8')) as Record<
+    string,
+    any
+  >;
   const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/security-trivy.yaml'), 'utf-8');
 
   // `backup` es la imagen de los CronJobs de backup y DR Verify (`backup.image`):
   // difiere de `postgresql.image` porque necesita el CLI openssl.
-  const deployed = ['postgresql', 'redis', 'pgbouncer', 'backup']
-    .map((k) => readDeployedImage(values, k))
+  // `backup.gdrive` es la imagen de rclone para sincronización off-site.
+  const deployed = [['postgresql'], ['redis'], ['pgbouncer'], ['backup'], ['backup', 'gdrive']]
+    .map((parts) => readDeployedImage(values, parts))
     .filter((v): v is string => v !== null);
 
-  assert.equal(deployed.length, 4, 'values.yaml debe declarar las 4 imágenes de infraestructura');
+  assert.equal(deployed.length, 5, 'values.yaml debe declarar las 5 imágenes de infraestructura');
 
   const scanned = readScannedImages(workflow);
-  assert.equal(scanned.length, 4, 'El matrix de Trivy debe escanear las 4 imágenes');
+  assert.equal(scanned.length, 5, 'El matrix de Trivy debe escanear las 5 imágenes');
 
   for (const image of deployed) {
     assert.ok(
@@ -70,7 +72,7 @@ test('🚨 WF-001: las imágenes escaneadas están fijadas por digest inmutable'
   const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/security-trivy.yaml'), 'utf-8');
   const scanned = readScannedImages(workflow);
 
-  assert.equal(scanned.length, 4);
+  assert.equal(scanned.length, 5);
   for (const image of scanned) {
     assert.match(
       image,

@@ -72,7 +72,7 @@ export function readRepositoryState(root = process.cwd()): RepositoryState {
     chartVersion: read('infra/helm/pokedex/Chart.yaml').match(/^version:\s*"?([^"\s]+)"?/m)?.[1] ?? '',
     gitOpsRevisions: fs
       .readdirSync(appsDir)
-      .filter((file) => file.endsWith('.yaml'))
+      .filter((file) => file.endsWith('.yaml') && file !== 'root-application.yaml')
       .flatMap((file) => [...read(`gitops/apps/${file}`).matchAll(/targetRevision:\s*"?([^"\s]+)"?/g)].map((m) => m[1])),
   };
 }
