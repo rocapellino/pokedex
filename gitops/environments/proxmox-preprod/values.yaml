@@ -24,7 +24,7 @@ api:
   podAnnotations: {}
   image:
     repository: ghcr.io/rocapellino/pokedex-api
-    digest: "sha256:a91ab7d8cf56039c788df6cc8c7e4f869db74ebf2609a65f99e08f3a36e6a497" # SHA256 digest pinning inmutable (SSOT)
+    digest: "sha256:be976569e8115c17bd0a856715970f5bec5eeb716ad749baef9d65264b07b444" # SHA256 digest pinning inmutable (SSOT)
     pullPolicy: IfNotPresent
   resources:
     limits:
@@ -48,7 +48,7 @@ web:
   podAnnotations: {}
   image:
     repository: ghcr.io/rocapellino/pokedex-web
-    digest: "sha256:a9894ed378677c71ab300009da5ea986c5b2ed1a8382ae3efe609bbacf22e61a" # SHA256 digest pinning inmutable (SSOT)
+    digest: "sha256:e88aea3418ebf2c30f341284f97e5f047d22863c0191fda857642d9313972aa8" # SHA256 digest pinning inmutable (SSOT)
     pullPolicy: IfNotPresent
   resources:
     limits:
