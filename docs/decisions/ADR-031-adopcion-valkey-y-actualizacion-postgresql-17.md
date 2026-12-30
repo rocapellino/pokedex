@@ -67,3 +67,11 @@ Para mantener la plataforma completamente alineada con los estándares abiertos,
 ### Consideraciones Operativas
 
 - **Incompatibilidad de Directorio de Datos ($PGDATA):** Los clústeres preexistentes con volúmenes de PostgreSQL 16 requieren exportación lógica previa (`pg_dumpall`) o recreación de datos mediante el K8s Seed Job / `npm run seed`, ya que el formato de almacenamiento de PostgreSQL 17 no es compatible hacia atrás a nivel de bloques de disco sin ejecutar `pg_upgrade`.
+
+## Enmienda 2026-12-30: Digests Vigentes y Matriz Trivy (`AUD-DOC-ADR-001`)
+
+Los digests SHA-256 citados en las secciones 1 y 2 corresponden al snapshot inicial de adopción. La fuente
+única de verdad viva de los digests mantenidos por Renovate reside en `infra/helm/pokedex/values.yaml` y
+`docker-compose.yaml`. La matriz de `.github/workflows/security-trivy.yaml` escanea actualmente **5 imágenes**
+de infraestructura (`postgres:17-alpine`, `postgres:17-bookworm`, `valkey/valkey:8-alpine`,
+`pgbouncer/pgbouncer:1.25.2` y `rclone/rclone:1.76.1`).

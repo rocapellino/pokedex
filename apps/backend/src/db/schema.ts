@@ -2,7 +2,7 @@ import { pgTable, integer, varchar, jsonb, timestamp, index, pgSequence } from '
 import { sql } from 'drizzle-orm';
 import type { Pokemon } from '../types.js';
 
-// Secuencia para autoincremento continuo compatible con seed inicial
+// Baseline inmutable de la migración 0000; syncPokedexIdSequence() eleva el piso a >= 1025 en arranque/seed.
 export const pokedexIdSeq = pgSequence('pokedex_id_seq', {
   startWith: 1009,
 });

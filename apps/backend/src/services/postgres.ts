@@ -23,7 +23,7 @@ export function getDirectDatabaseUrl(): string | undefined {
 }
 
 const POKEDEX_ID_SEQUENCE_SYNC_SQL =
-  "SELECT setval('pokedex_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1008) FROM pokedex_entries), 1008), true)";
+  "SELECT setval('pokedex_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1025) FROM pokedex_entries), 1025), true)";
 
 let pgPool: pg.Pool | null = null;
 let drizzleDb: AppDatabase | null = null;
@@ -243,7 +243,7 @@ export function decrementPgCount(): void {
  * Si PostgreSQL no está conectado, retorna null.
  */
 /**
- * Alinea `pokedex_id_seq` con el mayor ID persistido (mínimo 1008).
+ * Alinea `pokedex_id_seq` con el mayor ID persistido (mínimo 1025 para cubrir el catálogo completo).
  *
  * `connectPg()` la ejecuta al arrancar, pero el seed job inserta IDs explícitos
  * después de conectarse: con el catálogo completo (IDs hasta 1025) la secuencia

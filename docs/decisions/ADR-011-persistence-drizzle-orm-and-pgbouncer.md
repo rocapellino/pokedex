@@ -156,3 +156,8 @@ Contratos: `tests/gitops/migrate_job_contract.test.ts`, `tests/unit/postgres_fai
 ## Trazabilidad y Decisiones Consolidadas
 
 - **ADR-029 (Database Schema Unification and init.sql Retirement)**: Absorbido íntegramente en esta decisión. ADR-029 formalizó el retiro de los scripts estáticos `init.sql` en Compose y el ConfigMap de Helm, estableciendo a Drizzle ORM y sus migraciones versionadas como la única fuente de verdad (SSOT) del esquema de base de datos.
+
+## Enmienda 2026-12-30: Módulos de Persistencia, Dataset Muestra y Secuencia (`AUD-DOC-ADR-001`)
+
+- El repositorio y fallback en memoria (`memoryMap`) se separaron desde `db.ts` hacia `apps/backend/src/services/pokemon.repository.ts` y `apps/backend/src/services/postgres.ts`.
+- El dataset `sample` embebido en memoria contiene `35` Pokémon (el catálogo completo `full` alcanza el ID `1025`); `syncPokedexIdSequence()` en `postgres.ts` alinea `pokedex_id_seq` a un piso mínimo de `1025` sobre el baseline inmutable `START WITH 1009` de la migración `0000_greedy_luckman.sql`.
