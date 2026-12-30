@@ -44,6 +44,7 @@ resource "proxmox_virtual_environment_vm" "lab_k8s_nodes" {
 
   disk {
     datastore_id = "local-lvm"
+    file_id      = var.cloud_image_file_id
     file_format  = "raw"
     size         = 20
     interface    = "scsi0"
@@ -62,7 +63,7 @@ resource "proxmox_virtual_environment_vm" "lab_k8s_nodes" {
       }
     }
     user_account {
-      username = "root"
+      username = "pokedex"
       keys     = [var.ssh_public_key]
     }
   }

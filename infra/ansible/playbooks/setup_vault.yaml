@@ -261,6 +261,7 @@
         content: |
           [Service]
           CapabilityBoundingSet=CAP_SYSLOG
+      notify: Reiniciar Vault
 
     - name: Generar archivo de configuración /etc/vault.d/vault.hcl endurecido
       ansible.builtin.copy:
@@ -293,12 +294,13 @@
           # LXC sin privilegios no se puede elevar RLIMIT_MEMLOCK. El riesgo de swap se
           # mitiga con swap acotado en el LXC (OpenTofu) y disco cifrado del host.
           disable_mlock = true
+      notify: Reiniciar Vault
 
     - name: Iniciar y habilitar el servicio de HashiCorp Vault
       ansible.builtin.systemd:
         name: vault
         enabled: true
-        state: restarted
+        state: started
         daemon_reload: true
 
     # --------------------------------------------------------------------------
@@ -394,11 +396,15 @@
     # 8. Desbloqueo (Unseal) Multipartito en Memoria
     # --------------------------------------------------------------------------
     - name: Desbloquear Vault aplicando el umbral de llaves Shamir en memoria (Primer Arranque)
-      ansible.builtin.command:
-        cmd: "vault operator unseal {{ item }}"
-      environment:
-        VAULT_ADDR: "https://127.0.0.1:8200"
-        VAULT_CACERT: "{{ vault_tls_dir }}/vault-ca.crt"
+      ansible.builtin.uri:
+        url: https://127.0.0.1:8200/v1/sys/unseal
+        method: POST
+        body_format: json
+        body:
+          key: "{{ item }}"
+        ca_path: "{{ vault_tls_dir }}/vault-ca.crt"
+        status_code:
+          - 200
       loop:
         - "{{ vault_master_creds.unseal_keys_b64[0] }}"
         - "{{ vault_master_creds.unseal_keys_b64[1] }}"
@@ -422,7 +428,9 @@
       when: vault_init_raw is defined and vault_init_raw.changed
       no_log: true
       register: kv_enable
-      failed_when: false
+      failed_when:
+        - kv_enable.rc != 0
+        - "'path is already in use' not in (kv_enable.stderr | default(''))"
       changed_when: kv_enable.rc == 0
 
     - name: Generar política pokedex-preprod-policy (Aislamiento Lógico Pre-prod)
@@ -467,7 +475,9 @@
       when: vault_init_raw is defined and vault_init_raw.changed
       no_log: true
       register: k8s_auth_enable
-      failed_when: false
+      failed_when:
+        - k8s_auth_enable.rc != 0
+        - "'path is already in use' not in (k8s_auth_enable.stderr | default(''))"
       changed_when: k8s_auth_enable.rc == 0
 
     # ESO autentica con el JWT de su ServiceAccount. Vault valida ese JWT contra el
@@ -521,13 +531,21 @@
       when: vault_init_raw is defined and vault_init_raw.changed
       no_log: true
       register: preprod_role_write
-      failed_when: false
+      failed_when: preprod_role_write.rc != 0
       changed_when: preprod_role_write.rc == 0
 
     - name: Obtener certificado público de la CA de Vault para configuración de ESO en K8s
       ansible.builtin.slurp:
         src: "{{ vault_tls_dir }}/vault-ca.crt"
       register: vault_ca_public_cert
+
+    - name: Asegurar directorio local tmp/ antes de exportar la CA de Vault
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../../../tmp"
+        state: directory
+        mode: '0750'
+      delegate_to: localhost
+      become: false
 
     - name: Guardar copia del certificado público de CA en tmp/vault-ca.crt
       ansible.builtin.copy:
@@ -564,3 +582,9 @@
     - name: Actualizar certificados del sistema
       ansible.builtin.command:
         cmd: update-ca-certificates
+
+    - name: Reiniciar Vault
+      ansible.builtin.systemd:
+        name: vault
+        state: restarted
+        daemon_reload: true

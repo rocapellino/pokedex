@@ -11,9 +11,11 @@ results:
     kind: Pod
     resources:
       - pod-valid
+      - pod-digest
     result: pass
   - policy: disallow-latest-tag
     kind: Pod
     resources:
       - pod-invalid
+      - pod-untagged
     result: fail

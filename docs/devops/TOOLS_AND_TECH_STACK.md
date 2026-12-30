@@ -55,12 +55,12 @@ flowchart LR
         GHCR["📦 GitHub Packages\n(ghcr.io)"]
         ARGO["☸️ ArgoCD"]
         HELM["⎈ Helm 4.3"]
-        KYVERNO["🛡️ Kyverno Enforcer"]
+        KYVERNO["🛡️ Kyverno 1.20+ Enforcer"]
         ESO["🔐 External Secrets Operator\n& HashiCorp Vault CE"]
     end
 
     subgraph RUNTIME["5. Runtime & Observe"]
-        K8S["☸️ K8s 1.30+ / Proxmox"]
+        K8S["☸️ K8s 1.36+ / K3s"]
         PGB["🛡️ PgBouncer 1.25.2"]
         PG["🗄️ PostgreSQL 17"]
         REDIS["⚡ Valkey 8"]
@@ -134,7 +134,7 @@ flowchart LR
 | Herramienta | Versión | Rol Arquitectónico | Archivo / Configuración |
 | :--- | :--- | :--- | :--- |
 | **Cosign (Sigstore)** | `2.x+` | Firmado criptográfico Keyless de imágenes OCI mediante OIDC de GitHub Actions | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) |
-| **Kyverno** | `1.12+` | Control de admisión en Kubernetes para exigir imágenes firmadas válidas | [`infra/k8s/kyverno-cosign-policy.yaml`](../../infra/k8s/kyverno-cosign-policy.yaml) |
+| **Kyverno** | `1.20+` | Control de admisión en Kubernetes para exigir imágenes firmadas válidas | [`infra/k8s/kyverno-cosign-policy.yaml`](../../infra/k8s/kyverno-cosign-policy.yaml) |
 | **Trivy SBOM (Aqua Security)** | Latest | Generación automatizada de SBOM en estándar CycloneDX y atestación OCI | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml) |
 | **Gitleaks** | `8.x` | Detección preventiva de credenciales y tokens en commits y PRs | [`.gitleaks.toml`](../../.gitleaks.toml), [`.github/workflows/security-gitleaks.yaml`](../../.github/workflows/security-gitleaks.yaml) |
 | **Semgrep / njsscan / Hadolint** | Varios | Análisis estático SAST de código, Node.js y Dockerfiles (SARIF) | [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml), [`.github/workflows/security-code-scanning.yaml`](../../.github/workflows/security-code-scanning.yaml) |
@@ -151,7 +151,7 @@ flowchart LR
 | **Docker & Buildx** | `27+` | Compilación multi-stage en Alpine con usuarios no-root (`10001:10001` API / `101:101` Web) | [`apps/backend/Dockerfile`](../../apps/backend/Dockerfile), [`apps/frontend/Dockerfile`](../../apps/frontend/Dockerfile) |
 | **Docker Compose** | `v2` | Orquestación local multicontenedor (Web, API, Postgres, Valkey) | [`docker-compose.yaml`](../../docker-compose.yaml) |
 | **Helm** | `4.3.3` | Empaquetado y parametrización de despliegue en Kubernetes (`.tool-versions`) | [`infra/helm/pokedex/`](../../infra/helm/pokedex) |
-| **Argo CD** | Latest | Motor GitOps para sincronización declarativa continua en clúster | [`gitops/apps/`](../../gitops/apps) |
+| **Argo CD** | `v3.5.3` | Motor GitOps para sincronización declarativa continua en clúster | [`gitops/apps/`](../../gitops/apps) |
 
 ### 2.8. Infraestructura como Código (IaC) & Virtualización
 

@@ -141,7 +141,7 @@
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["aquasec/trivy", "bridgecrew/checkov", "koalaman/shellcheck", "sonarsource/sonar-scanner-cli"],
       "automerge": false,
-      "labels": ["infra-supply-chain-review"],
+      "addLabels": ["infra-supply-chain-review"],
       "minimumReleaseAge": "7 days"
     },
     {
@@ -159,19 +159,19 @@
       "description": "Actualizaciones que requieren revisión manual obligatoria (minor, major, pins, digests)",
       "matchUpdateTypes": ["minor", "major", "pin", "digest"],
       "automerge": false,
-      "labels": ["manual-review-required"]
+      "addLabels": ["manual-review-required"]
     },
     {
       "description": "Ecosistemas críticos de infraestructura y supply chain requieren revisión humana obligatoria",
       "matchManagers": ["docker-compose", "dockerfile", "github-actions", "helmv3", "helm-values", "terraform", "custom.regex"],
       "automerge": false,
-      "labels": ["infra-supply-chain-review"]
+      "addLabels": ["infra-supply-chain-review"]
     },
     {
       "description": "Gestor npm: prefijo semántico chore(deps) y etiquetas de stack",
       "matchManagers": ["npm"],
       "commitMessagePrefix": "chore(deps):",
-      "labels": ["dependencies", "nodejs", "javascript"]
+      "addLabels": ["dependencies", "nodejs", "javascript"]
     },
     {
       "description": "Excepción de seguridad justificada para extract-zip (dependencia de desarrollo transitiva sin parche disponible)",
@@ -183,13 +183,13 @@
       "description": "Gestor GitHub Actions: prefijo chore(ci) y etiquetas de CI/CD",
       "matchManagers": ["github-actions"],
       "commitMessagePrefix": "chore(ci):",
-      "labels": ["dependencies", "ci-cd", "github-actions"]
+      "addLabels": ["dependencies", "ci-cd", "github-actions"]
     },
     {
       "description": "Gestor docker-compose: imágenes de los stacks local y de desarrollo (tag y digest fijados), prefijo chore(docker) y etiquetas de contenedor",
       "matchManagers": ["docker-compose"],
       "commitMessagePrefix": "chore(docker):",
-      "labels": ["dependencies", "docker"]
+      "addLabels": ["dependencies", "docker"]
     },
     {
       "description": "rclone: la imagen se declara en docker-compose.dev.yaml y en el chart de Helm (tag y digest en values.yaml); se agrupan en un solo PR para que no diverjan. El gestor custom.regex cambia tag y digest del chart y docker-compose los del compose; tests/security/dr_backup_security.test.ts sigue exigiendo que coincidan",
@@ -225,27 +225,27 @@
       "description": "Gestor Dockerfile: prefijo chore(docker) y etiquetas de contenedor",
       "matchManagers": ["dockerfile"],
       "commitMessagePrefix": "chore(docker):",
-      "labels": ["dependencies", "docker"],
+      "addLabels": ["dependencies", "docker"],
       "matchFileNames": ["apps/**/Dockerfile"]
     },
     {
       "description": "Dockerfile Frontend Web Nginx: etiquetas adicionales para web",
       "matchManagers": ["dockerfile"],
       "matchFileNames": ["apps/frontend/**"],
-      "labels": ["dependencies", "docker", "web"]
+      "addLabels": ["dependencies", "docker", "web"]
     },
     {
       "description": "Escanear y mantener proveedores y módulos de OpenTofu / Terraform",
       "matchManagers": ["terraform"],
       "commitMessagePrefix": "chore(iac):",
-      "labels": ["dependencies", "iac", "opentofu"],
+      "addLabels": ["dependencies", "iac", "opentofu"],
       "matchFileNames": ["infra/opentofu/**"]
     },
     {
       "description": "Escanear dependencias de Helm Charts",
       "matchManagers": ["helmv3", "helm-values", "custom.regex"],
       "commitMessagePrefix": "chore(helm):",
-      "labels": ["dependencies", "iac", "helm"],
+      "addLabels": ["dependencies", "iac", "helm"],
       "matchFileNames": ["infra/helm/**", "gitops/environments/**"]
     },
     {
@@ -253,7 +253,7 @@
       "matchManagers": ["dockerfile", "custom.regex"],
       "matchPackageNames": ["node", "nginx"],
       "commitMessagePrefix": "chore(docker):",
-      "labels": ["dependencies", "docker"],
+      "addLabels": ["dependencies", "docker"],
       "minimumReleaseAge": "7 days"
     },
     {
@@ -261,7 +261,7 @@
       "matchManagers": ["docker-compose", "github-actions", "custom.regex"],
       "matchPackageNames": ["postgres", "valkey/valkey", "pgbouncer/pgbouncer"],
       "commitMessagePrefix": "chore(docker):",
-      "labels": ["dependencies", "docker", "helm"],
+      "addLabels": ["dependencies", "docker", "helm"],
       "minimumReleaseAge": "7 days"
     },
     {
@@ -270,7 +270,7 @@
       "matchUpdateTypes": ["major"],
       "enabled": false,
       "minimumReleaseAge": "7 days",
-      "labels": ["typescript-major-manual-review"]
+      "addLabels": ["typescript-major-manual-review"]
     },
     {
       "description": "RENOVATE-007: Deshabilitar completamente las actualizaciones automáticas sobre bloques de overrides npm para prevenir fallos EOVERRIDE y desincronización de package-lock.json",

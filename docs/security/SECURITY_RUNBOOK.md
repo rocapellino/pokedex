@@ -71,14 +71,14 @@ graph TD
    Para limpiar claves huérfanas de revocación de forma no destructiva (preservando contadores de rate limiting distribuido y cuotas de IA):
 
    ```bash
-   # Limpieza granular selectiva (NO usar FLUSHDB para evitar pérdida de métricas/rate-limits):
-   kubectl exec -it deployment/redis -n pokemon-app -- sh -c "redis-cli --scan --pattern 'revoked:*' | xargs -r redis-cli del"
+   # Limpieza granular selectiva sobre Valkey 8 (deployment/redis, NO usar FLUSHDB):
+   kubectl exec -it deployment/redis -n pokemon-app -- sh -c "valkey-cli -a \"\$REDIS_PASSWORD\" --scan --pattern 'revoked:*' | xargs -r valkey-cli -a \"\$REDIS_PASSWORD\" del"
    ```
 
-4. **Reiniciar los Pods de la API para cargar las nuevas credenciales:**
+4. **Reiniciar los Pods de la API y Web para cargar las nuevas credenciales:**
 
    ```bash
-   kubectl rollout restart deployment/pokemon-api -n pokemon-app
+   kubectl rollout restart deployment/pokemon-api deployment/pokedex-preprod-web -n pokemon-app
    kubectl rollout status deployment/pokemon-api -n pokemon-app
    ```
 
@@ -104,8 +104,8 @@ graph TD
 2. **Inyectar la revocación forzada directamente en Redis con TTL correspondiente:**
 
    ```bash
-   # Si el token expira en 900 segundos:
-   kubectl exec -it deployment/redis -n pokemon-app -- redis-cli SETEX "revoked:<JTI>" 900 "1"
+   # Si el token expira en 900 segundos (Valkey 8 / deployment/redis):
+   kubectl exec -it deployment/redis -n pokemon-app -- sh -c "valkey-cli -a \"\$REDIS_PASSWORD\" SETEX 'revoked:<JTI>' 900 '1'"
    ```
 
 3. **Verificar revocación:**
@@ -146,10 +146,10 @@ graph TD
      kubectl rollout restart deployment/redis -n pokemon-app
      ```
 
-4. **Validar retorno a la normalidad:**
+4. **Validar retorno a la normalidad (sonda interna, no expuesta en Ingress público):**
 
    ```bash
-   curl -s http://<API_URL>/readyz | jq .redis_connected
+   kubectl exec -n pokemon-app deploy/pokemon-api -- wget -qO- http://127.0.0.1:3000/readyz | jq .redis_connected
    # Debe responder true y HTTP 200
    ```
 

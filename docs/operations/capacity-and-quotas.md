@@ -1,6 +1,6 @@
 # ⚖️ Planificación de Capacidad, Cuotas de Recursos y Presupuesto HPA
 
-Este documento formaliza el dimensionamiento de recursos computacionales, los límites de espacio de nombres (**`ResourceQuota`**), las restricciones por pod (**`LimitRange`**) y su compatibilidad matemática con el autoescalado horizontal de pods (**`HPA v2`**) configurado para producción en [`infra/helm/pokedex/values.prod.yaml`](../../infra/helm/pokedex/values.prod.yaml).
+Este documento formaliza el dimensionamiento de recursos computacionales, los límites de espacio de nombres (**`ResourceQuota`**), las restricciones por pod (**`LimitRange`**) y su compatibilidad matemática con el autoescalado horizontal de pods (**`HPA v2`**) configurado para la base del **blueprint prod cloud inactivo** en [`infra/helm/pokedex/values.prod.yaml`](../../infra/helm/pokedex/values.prod.yaml) (nota: el overlay `gitops/environments/cloud/values.yaml` eleva el rango HPA a API `3-10` y Web `2-6`).
 
 ---
 

@@ -64,7 +64,7 @@ Responde tres preguntas:
 ### 2.3. Cilium: manifiesto renderizado frente a CNI real
 
 - **Render de cloud y del perfil por defecto:** con `ciliumNetworkPolicy.enabled: true` se renderizan
-  `pokedex-api-cilium-l7-policy` y `pokedex-gdrive-sync-cilium-l7-policy` (allowlist FQDN L7).
+  `pokedex-api-cilium-l7-policy`, `pokedex-web-cilium-l7-policy` y `pokedex-gdrive-sync-cilium-l7-policy` (allowlist FQDN L7).
 - **Pre-prod:** el K3s del LXC 800 corre Flannel. Sin el CRD `CiliumNetworkPolicy` el sync de ArgoCD fallaría, por
   eso `ciliumNetworkPolicy.enabled: false` y el egreso usa el fallback L4 con exclusiones anti-SSRF
   ([ADR-013](../decisions/ADR-013-zero-trust-network-architecture.md), enmienda 2026-10-04).
@@ -89,7 +89,7 @@ Recursos comunes a ambos entornos:
 ├── ConfigMap (pokemon-config) y ExternalSecret (pokedex-external-secrets)
 ├── PersistentVolumeClaim (redis-data, backup-pvc)
 ├── Service (pokemon-api-svc, api, pokemon-web-svc, postgres-service, pokemon-redis-svc)
-├── Deployment (pokemon-api, pokedex-web, redis) y StatefulSet (postgres)
+├── Deployment (pokemon-api, <release>-web, redis) y StatefulSet (postgres)
 ├── Job (db-migrate)
 ├── CronJob (db-backup, gdrive-sync, dr-restore-verify)
 └── Borde HTTP/HTTPS (Gateway API en Cloud / Ingress en Pre-prod)

@@ -236,7 +236,30 @@ test('🛡️ Contrato de Gobernanza en Skills: repo-pr y repo-lifecycle no albe
   assert.ok(fs.existsSync(templatePolicy));
   assert.ok(fs.existsSync(repoLifecycleSkill));
 
+  const prSkillContent = fs.readFileSync(repoPrSkill, 'utf-8');
+  const lifecycleSkillContent = fs.readFileSync(repoLifecycleSkill, 'utf-8');
   const policyContent = fs.readFileSync(templatePolicy, 'utf-8');
+
+  assert.ok(
+    prSkillContent.includes('validate-pr-body') || prSkillContent.includes('pr:validate'),
+    'repo-pr/SKILL.md debe referenciar el validador canónico validate-pr-body o pr:validate',
+  );
+  assert.equal(
+    prSkillContent.includes('# Plantilla de Pull Request'),
+    false,
+    'repo-pr/SKILL.md no debe albergar un template sintético de PR',
+  );
+  assert.ok(
+    lifecycleSkillContent.includes('validate-pr-body') ||
+      lifecycleSkillContent.includes('pr:validate') ||
+      lifecycleSkillContent.includes('repo-pr'),
+    'repo-lifecycle/SKILL.md debe delegar o referenciar el contrato de PR',
+  );
+  assert.equal(
+    lifecycleSkillContent.includes('# Plantilla de Pull Request'),
+    false,
+    'repo-lifecycle/SKILL.md no debe albergar un template sintético de PR',
+  );
   assert.ok(
     policyContent.includes('validate-pr-body') || policyContent.includes('pr:validate'),
     'pr-template-policy.md debe referenciar el validador canónico validate-pr-body o pr:validate',

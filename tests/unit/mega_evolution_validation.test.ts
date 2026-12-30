@@ -42,10 +42,12 @@ test('🧬 Mega: un Pokémon sin megaevoluciones sigue siendo válido (campo opc
 });
 
 test('🧬 Mega: rechaza claves fuera de la lista blanca (mass assignment), incluido un id propio', () => {
-  for (const extra of [{ id: 10034 }, { isAdmin: true }, { __proto__: { polluted: true }, poder: 9000 }]) {
+  const protoInjection = JSON.parse(`{${JSON.stringify(validMega).slice(1, -1)},"__proto__":{"polluted":true}}`);
+  for (const extra of [{ id: 10034 }, { isAdmin: true }, { poder: 9000 }]) {
     const result = validateMegaEvolutionZod({ ...validMega, ...extra });
     assert.equal(result.valid, false, JSON.stringify(extra));
   }
+  assert.equal(validateMegaEvolutionZod(protoInjection).valid, false, '__proto__ literal en JSON');
 });
 
 test('🧬 Mega: rechaza campos obligatorios ausentes o con tipo incorrecto', () => {

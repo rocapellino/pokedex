@@ -92,7 +92,10 @@ export function initFiltersControls(onToggleType: (type: string) => void): void 
 
   const list = byId('typeFilterList');
   const field = byId('typeFilterField');
-  byId('typeFilterToggle')?.addEventListener('click', () => setTypeListOpen(Boolean(list?.hidden)));
+  byId('typeFilterToggle')?.addEventListener('click', () => {
+    if (!list) return;
+    setTypeListOpen(supportsNativePopover(list) ? !isPopoverOpen(list) : Boolean(list.hidden));
+  });
 
   list?.addEventListener('change', (event) => {
     const box = event.target as HTMLInputElement | null;

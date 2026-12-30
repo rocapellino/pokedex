@@ -177,8 +177,9 @@ spec:
                       echo "✅ [DR Verify] Integridad de datos y relaciones validada con éxito."
                     fi
                   else
-                    echo "ℹ️ [DR Verify] Acceso DDL directo a Postgres no disponible; verificación sintáctica, criptográfica y DDL completada con éxito."
+                    echo "❌ [DR Verify] Error crítico: no se pudo crear la base de datos temporal aislada en PostgreSQL; certificación fallida (fail-closed)."
                     rm -f "${DECRYPTED_GZ}" "${DECRYPTED_SQL}"
+                    exit 1
                   fi
 
                   END_TIME=$(date +%s)
@@ -187,6 +188,7 @@ spec:
               volumeMounts:
                 - name: backup-storage
                   mountPath: /backups
+                  readOnly: true
                 - name: tmp
                   mountPath: /tmp
               resources:

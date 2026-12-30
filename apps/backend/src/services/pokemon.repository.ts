@@ -8,7 +8,9 @@ import { logger } from '../utils/logger.js';
 import { pokedexEntries } from '../db/index.js';
 import { getDrizzleDb, isPgConnectedStatus, isPgConfigured, incrementPgCount, decrementPgCount } from './postgres.js';
 import { invalidateCache, getRedisClient, isCacheConnected } from './cache.js';
-import { createSeedRepository } from './pokemon-seed.repository.js';
+import { createSeedRepository, DatabaseUnavailableError } from './pokemon-seed.repository.js';
+
+export { DatabaseUnavailableError };
 
 // Almacén en memoria sincronizado como fallback resiliente
 const memoryMap = new Map<number, Pokemon>();
@@ -16,13 +18,6 @@ for (const p of initialPokemons) {
   memoryMap.set(p.id, JSON.parse(JSON.stringify(p)));
 }
 let inMemorySequence = initialPokemons.reduce((max, p) => Math.max(max, p.id), 1008);
-
-export class DatabaseUnavailableError extends Error {
-  constructor(message = 'Base de datos PostgreSQL temporalmente no disponible (Fail-Closed).') {
-    super(message);
-    this.name = 'DatabaseUnavailableError';
-  }
-}
 
 export function getMemoryMapSize(): number {
   return memoryMap.size;
@@ -202,7 +197,9 @@ export async function savePokemon(pokemon: Pokemon): Promise<void> {
   // Fail-Closed: si PostgreSQL está configurado pero desconectado, rechazar la escritura para evitar pérdida de datos
   const drizzleDb = getDrizzleDb();
   if (isPgConfigured() && (!isPgConnectedStatus() || !drizzleDb)) {
-    throw new Error('Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.');
+    throw new DatabaseUnavailableError(
+      'Almacenamiento persistente (PostgreSQL) no disponible para escritura. Operación cancelada.',
+    );
   }
 
   // 1. Guardar primero en PostgreSQL vía Drizzle ORM (Source of Truth)
@@ -241,7 +238,9 @@ export async function deletePokemon(id: number): Promise<boolean> {
   // Fail-Closed: si PostgreSQL está configurado pero desconectado, rechazar eliminación
   const drizzleDb = getDrizzleDb();
   if (isPgConfigured() && (!isPgConnectedStatus() || !drizzleDb)) {
-    throw new Error('Almacenamiento persistente (PostgreSQL) no disponible para eliminación. Operación cancelada.');
+    throw new DatabaseUnavailableError(
+      'Almacenamiento persistente (PostgreSQL) no disponible para eliminación. Operación cancelada.',
+    );
   }
 
   let deleted = false;

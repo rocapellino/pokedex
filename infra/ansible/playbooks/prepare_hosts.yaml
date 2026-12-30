@@ -8,6 +8,8 @@
   roles:
     - role: ../roles/base_os
     - role: ../roles/kubernetes_prerequisites
+      when: "'k8s_cluster' in group_names"
     - role: ../roles/container_runtime
+      when: "'k8s_cluster' in group_names"
     - role: ../roles/firewall
     - role: ../roles/hardening

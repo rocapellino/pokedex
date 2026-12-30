@@ -729,7 +729,7 @@ test('🐛 AUD-CI-PIPE-001: ningún script run: encadena un productor con `grep 
   for (const file of workflowFiles()) {
     for (const script of scriptsOf(stepsOf(workflow(file)))) {
       // Une las continuaciones de línea para detectar también los comandos partidos con `\`
-      const joined = script.replaceAll(/\\r?\n\s*/g, ' ');
+      const joined = script.replaceAll(/\\\r?\n\s*/g, ' ');
       for (const line of joined.split('\n')) {
         if (PRODUCER_PIPED_INTO_GREP_Q.test(line)) offenders.push(`${file}: ${line.trim()}`);
       }

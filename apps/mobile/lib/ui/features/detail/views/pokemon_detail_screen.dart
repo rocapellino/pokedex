@@ -272,9 +272,8 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
     final seen = <int>{};
 
     void visit(EvolutionNode node) {
-      if (seen.add(node.id)) {
-        result.add(node);
-      }
+      if (!seen.add(node.id)) return;
+      result.add(node);
       for (final child in node.evolvesTo) {
         visit(child);
       }

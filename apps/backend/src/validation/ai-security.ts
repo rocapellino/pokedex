@@ -46,7 +46,7 @@ export function sanitizeAIHtml(rawHtml: string): string {
     ch.charCodeAt(0) > 0x1f && ch !== '\x7f' ? ch : '',
   ).join('');
   const pseudoProtoPattern =
-    /(?:href|src|action|formaction|xlink:href)\s*=\s*(?:["']\s*)?(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml))/i;
+    /(?:href|src|action|formaction|xlink:href)\s*=\s*(?:["'`]\s*)?(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml))/i;
   if (pseudoProtoPattern.test(trimmed) || pseudoProtoPattern.test(decodedAttr)) {
     logger.warn('[AI Security] Salida de IA rechazada: contiene pseudo-protocolos peligrosos.');
     return '';

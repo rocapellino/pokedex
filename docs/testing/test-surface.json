@@ -1330,6 +1330,28 @@
       "description": "Valida eventos de DOM, renderizado de tablas, modales interactivos y toasts en el backoffice usando entorno JSDOM."
     },
     {
+      "path": "tests/frontend/backoffice_css.test.ts",
+      "suite": "frontend",
+      "type": "Unit / CSS Contract",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Backoffice / Estilos y Contraste WCAG AA",
+      "targetArtifacts": [
+        "apps/frontend/src/styles/backoffice.css",
+        "apps/frontend/src/styles/10-modal-detail.css"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Verifica que backoffice.css cubra las clases reales de backoffice.html sin selectores muertos, y garantiza contraste WCAG AA en modo claro de botones de acción y modo oscuro de la tarjeta azul (AUD-FE-CSS-001, AUD-FE-A11Y-001)."
+    },
+    {
       "path": "tests/frontend/backoffice_env.ts",
       "suite": "frontend",
       "type": "Helper / Environment",

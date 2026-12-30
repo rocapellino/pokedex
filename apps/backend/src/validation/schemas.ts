@@ -36,7 +36,37 @@ export {
   validateMegaEvolutionZod,
 };
 
+export const ALLOWED_POKEMON_ROOT_KEYS = [
+  'id',
+  'nombre',
+  'tipo',
+  'tipos',
+  'imagen',
+  'peso',
+  'altura',
+  'fuerza',
+  'edad',
+  'habitat',
+  'caracteristicas',
+  'habilidades',
+  'stats',
+  'evoluciones',
+  'megaevoluciones',
+  'clasificacion',
+] as const;
+
 export const PokemonPayloadSchema = z.record(z.string(), z.unknown()).superRefine((body, ctx) => {
+  // 0. Lista blanca cerrada en la raíz (prevención de mass assignment y __proto__)
+  for (const key of Object.keys(body)) {
+    if (!(ALLOWED_POKEMON_ROOT_KEYS as readonly string[]).includes(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `El payload contiene una clave no permitida: '${key}'`,
+      });
+      return;
+    }
+  }
+
   // 1. Nombre
   if (typeof body.nombre !== 'string' || !body.nombre.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'El campo nombre es requerido y no puede estar vacío' });

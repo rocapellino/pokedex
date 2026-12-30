@@ -38,7 +38,7 @@
 .pokedex-notched-header {
   position: relative;
   background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-glass);
   padding: 0.85rem 1.5rem;
   border-radius: var(--radius-md);
   margin-bottom: 1.5rem;
@@ -287,6 +287,15 @@
   font-size: 1.25rem;
   font-weight: 700;
   color: #212121;
+}
+
+[data-theme="dark"] .pokedex-blue-card {
+  background: #0c4a6e;
+  box-shadow: 0 8px 20px rgba(12, 74, 110, 0.45);
+}
+
+[data-theme="dark"] .blue-card-label {
+  color: #bae6fd;
 }
 
 [data-theme="dark"] .blue-card-value {

@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { app } from '../../apps/backend/server.js';
+import { startApp } from '../helpers/http-app.js';
 
 test('🛡️ Seguridad Express: Middleware inyecta cabeceras CSP, Permissions-Policy, nosniff y Referrer-Policy', async () => {
-  const server = app.listen(0);
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 3000;
+  const running = await startApp();
 
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/version`);
+    const res = await fetch(`${running.baseUrl}/version`);
     assert.equal(res.status, 200);
 
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
@@ -20,30 +18,28 @@ test('🛡️ Seguridad Express: Middleware inyecta cabeceras CSP, Permissions-P
     assert.ok(res.headers.get('permissions-policy')?.includes('camera=()'));
     assert.ok(res.headers.get('x-request-id'));
   } finally {
-    server.close();
+    await running.close();
   }
 });
 
 test('🔍 Observabilidad: requestTracer genera y propaga X-Request-Id para correlación de trazas', async () => {
-  const server = app.listen(0);
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 3000;
+  const running = await startApp();
 
   try {
     // 1. Petición sin X-Request-Id genera un identificador UUID automático
-    const resAuto = await fetch(`http://127.0.0.1:${port}/healthz`);
+    const resAuto = await fetch(`${running.baseUrl}/healthz`);
     assert.equal(resAuto.status, 200);
     const autoId = resAuto.headers.get('x-request-id');
     assert.ok(autoId && autoId.length >= 16);
 
     // 2. Petición con X-Request-Id preexistente lo preserva y propaga
     const customTraceId = 'trace-corr-test-12345';
-    const resPropagated = await fetch(`http://127.0.0.1:${port}/healthz`, {
+    const resPropagated = await fetch(`${running.baseUrl}/healthz`, {
       headers: { 'X-Request-Id': customTraceId },
     });
     assert.equal(resPropagated.status, 200);
     assert.equal(resPropagated.headers.get('x-request-id'), customTraceId);
   } finally {
-    server.close();
+    await running.close();
   }
 });

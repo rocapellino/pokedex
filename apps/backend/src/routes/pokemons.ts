@@ -8,9 +8,6 @@ import { logger } from '../utils/logger.js';
 import { calculateETag } from '../utils/etag.js';
 import { sanitizeLogString, buildPokemonFromPayload, applyPokemonUpdates } from '../controllers/pokemon-mapper.js';
 
-// Re-exportar utilidades para retrocompatibilidad total
-export { calculateETag, sanitizeLogString, buildPokemonFromPayload, applyPokemonUpdates };
-
 export const pokemonsRouter = express.Router();
 
 export function parsePositivePokemonId(raw: unknown): number | null {
@@ -111,6 +108,10 @@ pokemonsRouter.put(
     const id = parsePositivePokemonId(req.params.id);
     if (id === null) {
       return res.status(400).json({ detail: 'ID inválido' });
+    }
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(422).json({ detail: 'El cuerpo de la petición debe ser un objeto JSON válido.' });
     }
 
     const existing = await getPokemonById(id);

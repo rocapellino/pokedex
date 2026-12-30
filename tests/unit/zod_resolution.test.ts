@@ -17,7 +17,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { ROOT_DIR } from '../helpers/repo.js';
 
-const SOURCE_DIRS = ['apps', 'scripts', 'tests'];
+const SOURCE_DIRS = ['apps', 'packages', 'scripts', 'tests'];
 const IMPORT_ZOD = /(?:from\s+|require\()\s*['"]zod(?:\/[^'"]*)?['"]/;
 
 function sourceFiles(dir: string): string[] {

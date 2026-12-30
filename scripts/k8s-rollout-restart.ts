@@ -33,7 +33,7 @@ function parseArgs(): RolloutOptions {
   const nsArg = args.find((a) => a.startsWith('--namespace='));
   const namespace = nsArg ? nsArg.split('=')[1] : 'pokemon-app';
   const depArg = args.find((a) => a.startsWith('--deployments='));
-  const deployments = depArg ? depArg.split('=')[1].split(',') : ['pokedex-api', 'pokedex-web'];
+  const deployments = depArg ? depArg.split('=')[1].split(',') : ['pokemon-api', 'pokedex-preprod-web'];
   const timeoutArg = args.find((a) => a.startsWith('--timeout='));
   const timeoutSeconds = timeoutArg ? Number.parseInt(timeoutArg.split('=')[1], 10) : 120;
 
@@ -89,23 +89,26 @@ export function validateProxmoxSecretArchitecture(rootDir: string): { valid: boo
   // 3. Validar Playbook de Ansible para Vault con Hardening
   if (fs.existsSync(setupVaultPlaybook)) {
     const content = fs.readFileSync(setupVaultPlaybook, 'utf-8');
-    if (!content.includes('vault operator init') || !content.includes('vault operator unseal')) {
-      reasons.push('setup_vault.yml debe incluir tareas para inicializar y desbloquear Vault');
+    if (
+      !content.includes('vault operator init') ||
+      (!content.includes('vault operator unseal') && !content.includes('/v1/sys/unseal'))
+    ) {
+      reasons.push('setup_vault.yaml debe incluir tareas para inicializar y desbloquear Vault');
     }
     if (!content.includes('tls_disable') || !content.includes('vault_tls_dir')) {
-      reasons.push('setup_vault.yml debe configurar infraestructura de certificados y listener TLS');
+      reasons.push('setup_vault.yaml debe configurar infraestructura de certificados y listener TLS');
     }
     if (!content.includes('storage "raft"')) {
-      reasons.push('setup_vault.yml debe configurar almacenamiento transaccional Raft');
+      reasons.push('setup_vault.yaml debe configurar almacenamiento transaccional Raft');
     }
     if (!content.includes('community.general.ufw')) {
-      reasons.push('setup_vault.yml debe configurar firewall perimetral UFW para puerto 8200');
+      reasons.push('setup_vault.yaml debe configurar firewall perimetral UFW para puerto 8200');
     }
     if (!content.includes('pokedex-preprod-policy') || !content.includes('pokedex-preprod-role')) {
-      reasons.push('setup_vault.yml debe configurar la política y el rol pokedex-preprod');
+      reasons.push('setup_vault.yaml debe configurar la política y el rol pokedex-preprod');
     }
     if (content.includes('pokedex-prod-policy') || content.includes('pokedex-prod-role')) {
-      reasons.push('setup_vault.yml no debe crear la política ni el rol de la prod Proxmox retirada (ADR-030)');
+      reasons.push('setup_vault.yaml no debe crear la política ni el rol de la prod Proxmox retirada (ADR-030)');
     }
     if (
       content.includes('auth/kubernetes/role/pokedex-role\n') ||
@@ -113,7 +116,7 @@ export function validateProxmoxSecretArchitecture(rootDir: string): { valid: boo
       content.includes('pokedex-policy.hcl')
     ) {
       reasons.push(
-        'setup_vault.yml no debe incluir rol o política comodín pokedex-role/pokedex-policy (violación de Least Privilege)',
+        'setup_vault.yaml no debe incluir rol o política comodín pokedex-role/pokedex-policy (violación de Least Privilege)',
       );
     }
   } else {
@@ -191,7 +194,9 @@ async function run() {
     console.log(
       '✅ 2. Backend de Secretos: HashiCorp Vault CE Endurecido en LXC (https://10.10.13.110:8200, TLS + Raft + Shamir 5/3 + UFW).',
     );
-    console.log('✅ 3. External Secrets Operator (ESO) configurado con ClusterSecretStore/vault-backend vía HTTPS.');
+    console.log(
+      '✅ 3. External Secrets Operator (ESO) configurado con ClusterSecretStore/vault-backend-preprod vía HTTPS.',
+    );
     console.log(
       '✅ 4. Contrato de Redeploy: Debido a que Node.js copia process.env al arrancar y Reloader está inactivo,',
     );

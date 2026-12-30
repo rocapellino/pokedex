@@ -84,6 +84,9 @@ test('🧪 Fuzzing [Mass Assignment / Object Pollution]: validatePokemonPayload 
     pollutedPayload[`malicious_key_${i}`] = `exploit_value_${i}`;
     pollutedPayload[`__proto__${i}`] = 'polluter';
   }
+  const resPayload = validatePokemonPayload(pollutedPayload);
+  assert.equal(resPayload.valid, false, 'Debe rechazar payload raíz con mass-assignment masivo');
+  assert.match(resPayload.error || '', /no permitid/i);
 
   // En stats
   const pollutedStats: Record<string, any> = { hp: 50 };
@@ -141,11 +144,11 @@ test('🧪 Fuzzing [Unicode & Caracteres de Control]: validatePokemonPayload man
 
 test('🧪 Fuzzing [Evoluciones Circulares y Profundidad Extrema]: validatePokemonPayload previene recursión destructiva', () => {
   // Construir árbol profundamente anidado (50 niveles)
-  let deepTree: any = { nombre: 'L50', nivel: 50 };
+  let deepTree: any = { nombre: 'L50', etapa: 'Fase 50' };
   for (let i = 49; i >= 1; i--) {
     deepTree = {
       nombre: `L${i}`,
-      nivel: i,
+      etapa: `Fase ${i}`,
       evoluciones: [deepTree],
     };
   }

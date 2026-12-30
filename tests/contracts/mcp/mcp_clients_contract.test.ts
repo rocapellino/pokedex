@@ -15,19 +15,24 @@ import { ROOT_DIR } from '../../helpers/repo.js';
 
 test('🛡️ MCP Contrato Clientes: Todas las rutas de configuración de clientes están protegidas en .gitignore', () => {
   const gitignoreContent = fs.readFileSync(path.join(ROOT_DIR, '.gitignore'), 'utf-8');
+  const gitignoreLines = new Set(
+    gitignoreContent
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#')),
+  );
   const clientsSpec: any = yaml.load(fs.readFileSync(path.join(ROOT_DIR, '.mcp', 'clients.yaml'), 'utf-8'));
   const clients = clientsSpec.clients || {};
 
   for (const [clientId, clientDef] of Object.entries<any>(clients)) {
-    const configPath = clientDef.config_path;
-    const parentDir = path.dirname(configPath).replace(/\\/g, '/');
+    const configPath = String(clientDef.config_path).replaceAll('\\', '/');
+    const parentDir = path.dirname(configPath).replaceAll('\\', '/');
 
-    // Debe estar ignorado el archivo específico o su directorio padre
+    // Coincidencia exacta por línea en .gitignore (archivo específico o directorio padre)
     const isIgnored =
-      gitignoreContent.includes(configPath) ||
-      gitignoreContent.includes(`${parentDir}/`) ||
-      gitignoreContent.includes(`/${parentDir}/`) ||
-      gitignoreContent.includes(path.basename(configPath));
+      gitignoreLines.has(configPath) ||
+      gitignoreLines.has(`/${configPath}`) ||
+      (parentDir !== '.' && (gitignoreLines.has(`${parentDir}/`) || gitignoreLines.has(`/${parentDir}/`)));
 
     assert.ok(
       isIgnored,

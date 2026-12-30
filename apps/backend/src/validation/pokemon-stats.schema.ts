@@ -146,7 +146,14 @@ export const CaracteristicasSchema = z.record(z.string(), z.unknown()).superRefi
   }
 
   if (data.descripcion !== undefined) {
-    const desc = String(data.descripcion);
+    if (typeof data.descripcion !== 'string') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La descripción debe ser una cadena de texto válida',
+      });
+      return;
+    }
+    const desc = data.descripcion;
     if (desc.length > 1000) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -164,7 +171,14 @@ export const CaracteristicasSchema = z.record(z.string(), z.unknown()).superRefi
   }
 
   if (data.categoria !== undefined) {
-    const cat = String(data.categoria);
+    if (typeof data.categoria !== 'string') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La categoría debe ser una cadena de texto válida',
+      });
+      return;
+    }
+    const cat = data.categoria;
     if (cat.length > 60) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -182,7 +196,14 @@ export const CaracteristicasSchema = z.record(z.string(), z.unknown()).superRefi
   }
 
   if (data.habitat !== undefined) {
-    const hab = String(data.habitat);
+    if (typeof data.habitat !== 'string') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'El hábitat debe ser una cadena de texto válida',
+      });
+      return;
+    }
+    const hab = data.habitat;
     if (hab.length > 50) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
