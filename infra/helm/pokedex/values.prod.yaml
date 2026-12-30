@@ -72,6 +72,9 @@ web:
       cpu: "100m"
       memory: "128Mi"
       ephemeral-storage: "128Mi"
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 6
   env:
     backofficeAllowedIp1: "10.42.0.1/32"
     backofficeAllowedIp2: "192.168.1.50/32"

@@ -72,8 +72,6 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 // Configured or dynamic CORS (Fail-closed en producción contra abusos)
-const isProduction = process.env.NODE_ENV === 'production';
-const configuredCorsOrigins = getConfiguredCorsOrigins();
 
 /**
  * Rechazo de un origen por la política CORS (AUD-SEC-CORS-002). El handler global
@@ -94,6 +92,8 @@ app.use(
         return callback(null, true);
       }
       // En producción, si no hay orígenes configurados explícitamente, denegar por defecto (fail-closed)
+      const isProduction = process.env.NODE_ENV === 'production';
+      const configuredCorsOrigins = getConfiguredCorsOrigins();
       if (!configuredCorsOrigins || configuredCorsOrigins.length === 0) {
         if (isProduction) {
           return callback(

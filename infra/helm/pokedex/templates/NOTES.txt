@@ -17,22 +17,22 @@
   - API Version:  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}/api/v1/version
 {{- end }}
 {{- else if contains "NodePort" .Values.web.service.type }}
-  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "pokedex.fullname" . }}-web-svc)
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services pokemon-web-svc)
   export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
   echo http://$NODE_IP:$NODE_PORT
 {{- else if contains "LoadBalancer" .Values.web.service.type }}
      NOTE: Puede tomar unos minutos hasta que la IP externa esté asignada.
            Puedes monitorear el estado con:
-           kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "pokedex.fullname" . }}-web-svc
-  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "pokedex.fullname" . }}-web-svc --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+           kubectl get --namespace {{ .Release.Namespace }} svc -w pokemon-web-svc
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} pokemon-web-svc --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
   echo http://$SERVICE_IP:{{ .Values.web.service.port }}
 {{- else if contains "ClusterIP" .Values.web.service.type }}
   Para acceder localmente usando port-forwarding:
   - Frontend:
-    kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "pokedex.fullname" . }}-web-svc 8080:{{ .Values.web.service.port }}
+    kubectl --namespace {{ .Release.Namespace }} port-forward svc/pokemon-web-svc 8080:{{ .Values.web.service.port }}
     Navegar a: http://localhost:8080/
   - API:
-    kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "pokedex.fullname" . }}-api-svc 3000:{{ .Values.api.service.port }}
+    kubectl --namespace {{ .Release.Namespace }} port-forward svc/pokemon-api-svc 3000:{{ .Values.api.service.port }}
     Navegar a: http://localhost:3000/healthz
 {{- end }}
 

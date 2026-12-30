@@ -23,20 +23,23 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+  {{- if and (or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled)) .Values.networkPolicies.ingressController }}
   ingress:
     # Permitir tráfico HTTP al frontend web únicamente desde el Ingress Controller / Gateway API configurado (AUD-INF-WEB-001)
-    - {{- if and (or .Values.ingress.enabled (and .Values.gatewayApi .Values.gatewayApi.enabled)) .Values.networkPolicies.ingressController }}
-      from:
+    - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ .Values.networkPolicies.ingressController.namespace | quote }}
           podSelector:
             matchLabels:
               {{- toYaml .Values.networkPolicies.ingressController.podLabels | nindent 14 }}
-      {{- end }}
       ports:
         - protocol: TCP
           port: {{ .Values.web.port }}
+  {{- else }}
+  # Fail-closed (AUD-INF-HELM-001): sin Ingress/Gateway API o ingressController, no abrir tráfico desde cualquier origen.
+  ingress: []
+  {{- end }}
   egress:
     # Permitir resolución DNS interna únicamente
     - to:
