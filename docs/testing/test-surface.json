@@ -341,6 +341,33 @@
       "description": "Valida compatibilidad estructural estricta entre las interfaces de tipos de backend y frontend."
     },
     {
+      "path": "tests/contracts/app/design_tokens_contract.test.ts",
+      "suite": "contracts",
+      "type": "Contract / Design Tokens",
+      "role": "TEST_FILE",
+      "runner": "node:test (tsx)",
+      "status": "ACTIVE",
+      "targetDomain": "Paridad Visual Web y Móvil (Design Tokens SSOT)",
+      "targetArtifacts": [
+        "docs/design/tokens.json",
+        "scripts/sync-design-tokens.ts",
+        "apps/frontend/src/styles/02-tokens.css",
+        "apps/frontend/src/styles/12-types.css",
+        "apps/frontend/src/shared/base-stats.ts",
+        "apps/mobile/lib/ui/core/theme/pokedex_tokens.g.dart"
+      ],
+      "npmCommands": [
+        "npm test",
+        "npm run test:all",
+        "npm run test:coverage",
+        "npm run test:contracts"
+      ],
+      "ciWorkflows": [
+        ".github/workflows/ci.yaml (sonarcloud)"
+      ],
+      "description": "Valida la paridad 1:1 y contraste WCAG AA entre la SSOT docs/design/tokens.json, los estilos web y los tokens generados para Flutter."
+    },
+    {
       "path": "tests/contracts/app/openapi_contract.test.ts",
       "suite": "contracts",
       "type": "Contract / API",

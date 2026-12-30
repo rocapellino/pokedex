@@ -32,25 +32,25 @@
   --accent-green: #10b981;
   --accent-purple: #8b5cf6;
 
-  /* Pokémon Types Colors */
-  --type-electrico: #f59e0b;
+  /* Pokémon Types Colors (sincronizado con docs/design/tokens.json y 12-types.css) */
+  --type-electrico: #eab308;
   --type-fuego: #ef4444;
   --type-agua: #3b82f6;
-  --type-planta: #10b981;
-  --type-psiquico: #ec4899;
-  --type-roca: #b45309;
+  --type-planta: #22c55e;
+  --type-psiquico: #f43f5e;
+  --type-roca: #78716c;
   --type-tierra: #d97706;
   --type-hielo: #06b6d4;
-  --type-fantasma: #8b5cf6;
-  --type-dragon: #6366f1;
-  --type-normal: #6b7280;
+  --type-fantasma: #7a54ec;
+  --type-dragon: #4f46e5;
+  --type-normal: #9ca3af;
   --type-lucha: #dc2626;
-  --type-veneno: #a855f7;
+  --type-veneno: #9840ee;
   --type-bicho: #84cc16;
-  --type-volador: #38bdf8;
-  --type-acero: #94a3b8;
-  --type-siniestro: #334155;
-  --type-hada: #f472b6;
+  --type-volador: #0ea5e9;
+  --type-acero: #64748b;
+  --type-siniestro: #1e293b;
+  --type-hada: #ec4899;
 
   /* UI Tokens */
   --radius-sm: 8px;

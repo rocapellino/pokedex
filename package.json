@@ -19,6 +19,8 @@
     "build:frontend": "npm run build --workspace=@pokedex/frontend",
     "seed": "npm run seed --workspace=@pokedex/backend",
     "catalog:generate": "tsx scripts/generate-pokemon-catalog.ts",
+    "design:tokens:generate": "tsx scripts/sync-design-tokens.ts",
+    "design:tokens:check": "tsx scripts/sync-design-tokens.ts --check",
     "start": "npm run start --workspace=@pokedex/backend",
     "typecheck": "tsc --noEmit",
     "lint:md": "tsx scripts/lint-markdown.ts",

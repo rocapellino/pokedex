@@ -62,6 +62,9 @@ const NOT_INDEXED: Record<string, string> = {
     'Los ADR si se indexan en el portal mediante el nodo "Indice de ADRs" ' +
     'en el diagrama, con el detalle individual en la tabla de la seccion 7. Enumerar 29 nodos ' +
     'mermaid no aporta navegabilidad, asi que no se exige que cada ADR aparezca por nombre.',
+  design:
+    'SSOT declarativa de design tokens en JSON (docs/design/tokens.json), sin documentos .md ' +
+    'sueltos; su paridad web/movil se valida con tests/contracts/app/design_tokens_contract.test.ts.',
 };
 
 function readPortal(): string {

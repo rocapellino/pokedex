@@ -90,6 +90,20 @@ export const FILE_METADATA_CATALOG: Record<string, FileMetadata> = {
     description:
       'Verifica la coherencia estructural entre el contrato público OpenAPI 3.1 y los tipos de @pokedex/contracts consumidos por apps/mobile (ADR-032).',
   },
+  'tests/contracts/app/design_tokens_contract.test.ts': {
+    type: 'Contract / Design Tokens',
+    targetDomain: 'Paridad Visual Web y Móvil (Design Tokens SSOT)',
+    targetArtifacts: [
+      'docs/design/tokens.json',
+      'scripts/sync-design-tokens.ts',
+      'apps/frontend/src/styles/02-tokens.css',
+      'apps/frontend/src/styles/12-types.css',
+      'apps/frontend/src/shared/base-stats.ts',
+      'apps/mobile/lib/ui/core/theme/pokedex_tokens.g.dart',
+    ],
+    description:
+      'Valida la paridad 1:1 y contraste WCAG AA entre la SSOT docs/design/tokens.json, los estilos web y los tokens generados para Flutter.',
+  },
   'tests/contracts/governance/test_surface_contract.test.ts': {
     type: 'Contract / Governance',
     targetDomain: 'Superficie de Pruebas (test-surface)',
