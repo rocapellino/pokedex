@@ -32,8 +32,9 @@ Proveer las instrucciones de emergencia para revertir de manera inmediata una ve
 Si el controlador de ArgoCD está inactivo:
 
 ```bash
-helm history pokedex -n pokemon-app
-helm rollback pokedex <REVISION_ID> -n pokemon-app
+# Release gestionado por ArgoCD en pre-prod: pokedex-preprod (`pokedex` solo en bootstrap/Kind local)
+helm history pokedex-preprod -n pokemon-app
+helm rollback pokedex-preprod <REVISION_ID> -n pokemon-app
 ```
 
 ### Escenario C: Reversión en Git (GitOps Puro)
