@@ -16,3 +16,9 @@
 *.jpg binary
 *.webp binary
 *.woff2 binary
+
+# Boilerplate nativo generado por Flutter (`flutter create`).
+# Evita que GitHub Linguist clasifique Kotlin/Swift como lenguajes de primer nivel
+# y dispare intentos fallidos de CodeQL Default Setup sobre stubs del SDK de Flutter.
+apps/mobile/android/** linguist-generated=true
+apps/mobile/ios/** linguist-generated=true
