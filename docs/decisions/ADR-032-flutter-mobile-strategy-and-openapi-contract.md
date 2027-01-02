@@ -65,3 +65,11 @@ Al incorporar un cliente compilado fuera del ecosistema TypeScript/Node.js apare
 
 - **Segundo ecosistema de dependencias (`pub` / `pubspec.lock`):** se suma el toolchain de Flutter/Dart al monorepo npm. *Mitigación:* dependencias mínimas (`http` en runtime), reglas estrictas de `flutter_lints`, validación automatizada en `.github/workflows/mobile.yaml` y adopción incremental de Renovate `pub` en el Hito 2.
 - **Sin importación directa de `@pokedex/contracts`:** Dart no consume paquetes TypeScript directamente. *Mitigación:* validación contractual automatizada entre `docs/api/openapi.yaml` y `@pokedex/contracts` mediante `tests/contracts/app/openapi_contract.test.ts`.
+
+### Enmienda 2027-01-02
+
+Estado actualizado de los ítems implementados desde la aceptación inicial (sin alterar la decisión original):
+
+- **Design Tokens SSOT y paridad visual web-móvil:** [`docs/design/tokens.json`](../design/tokens.json) genera `apps/mobile/lib/ui/core/theme/pokedex_tokens.g.dart` (`npm run design:tokens:generate` / `--check`), verificado por `tests/contracts/app/design_tokens_contract.test.ts`. Incluye fuentes autoalojadas (`Outfit` y `Space Grotesk`), backdrop, selector de tema persistido con `shared_preferences`, tarjetas, ficha de detalle modularizada, filtros en *bottom sheet*, ordenamiento y chips activos.
+- **Gestor `pub` en Renovate:** habilitado en [`renovate.json`](../../renovate.json) (`enabledManagers` incluye `"pub"`).
+- **Sincronización de versión OpenAPI:** `docs/api/openapi.yaml` (`info.version`) queda incorporado a la verificación `VER-001` (`tests/contracts/governance/version_consistency.test.ts`, `tests/contracts/app/openapi_contract.test.ts`) y a las fases `promote`/`tag` de [`.github/workflows/release-tag.yaml`](../../.github/workflows/release-tag.yaml).
