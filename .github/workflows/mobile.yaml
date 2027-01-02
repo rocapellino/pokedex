@@ -42,16 +42,16 @@ jobs:
       - name: 3. Instalar Dependencias Pub
         run: flutter pub get
 
-      - name: 5. Verificar Formato Dart
+      - name: 4. Verificar Formato Dart
         run: dart format --output=none --set-exit-if-changed lib test
 
-      - name: 6. Análisis Estático (flutter analyze)
+      - name: 5. Análisis Estático (flutter analyze)
         run: flutter analyze
 
-      - name: 7. Ejecutar Pruebas Unitarias y de Widgets
+      - name: 6. Ejecutar Pruebas Unitarias y de Widgets
         run: flutter test
 
-      - name: 8. Compilar APK Android (Debug)
+      - name: 7. Compilar APK Android (Debug)
         run: flutter build apk --debug
 
   build-ios:
@@ -75,5 +75,5 @@ jobs:
       - name: 3. Instalar Dependencias Pub
         run: flutter pub get
 
-      - name: 5. Compilar Proyecto iOS (Release sin firma)
+      - name: 4. Compilar Proyecto iOS (Release sin firma)
         run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://pokedex.example.invalid

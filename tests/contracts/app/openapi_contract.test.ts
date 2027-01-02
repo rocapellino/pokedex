@@ -36,6 +36,13 @@ test('📱 OpenAPI 3.1: docs/api/openapi.yaml existe y expone las rutas pública
   assert.equal(spec.openapi, '3.1.0', 'La especificación debe declarar OpenAPI 3.1.0');
   assert.ok(spec.info?.version, 'Debe declarar info.version');
 
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf-8')) as { version: string };
+  assert.equal(
+    spec.info.version,
+    pkg.version,
+    `docs/api/openapi.yaml info.version (${spec.info.version}) debe coincidir con package.json (${pkg.version})`,
+  );
+
   for (const route of ['/pokemons', '/pokemons/{id}', '/healthz', '/readyz', '/api/v1/version']) {
     assert.ok(spec.paths[route]?.get, `OpenAPI debe exponer GET ${route}`);
   }

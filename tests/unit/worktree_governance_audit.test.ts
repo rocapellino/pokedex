@@ -448,4 +448,48 @@ test('🌲 Worktree Governance: agy-hook.mjs bloquea llamadas no gobernadas y op
   );
   assert.equal(resReadPayloadCwd.decision, 'allow');
   assert.equal(resReadPayloadCwd.overwrite, undefined);
+
+  // 11. No confundir flags como `--branch` en comandos de lectura con el subcomando mutante `branch` (AUD-SCR-HOOK-002)
+  const resGitStatusBranchFlag = evaluatePreToolUse(
+    {
+      cwd: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat',
+      toolCall: {
+        name: 'run_command',
+        args: {
+          CommandLine: 'git status --short --branch',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resGitStatusBranchFlag.decision, 'allow');
+
+  // 12. Seguir bloqueando los subcomandos mutantes reales `git branch -D` y `git checkout -b`
+  const resGitBranchDelete = evaluatePreToolUse(
+    {
+      cwd: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat',
+      toolCall: {
+        name: 'run_command',
+        args: {
+          CommandLine: 'git branch -D foo',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resGitBranchDelete.decision, 'deny');
+
+  const resGitCheckoutNew = evaluatePreToolUse(
+    {
+      cwd: 'C:\\Users\\Dev\\.gemini\\antigravity\\worktrees\\pokedex\\some_chat',
+      toolCall: {
+        name: 'run_command',
+        args: {
+          CommandLine: 'git checkout -b bad',
+        },
+      },
+    },
+    { mainRepoRoot: fakeMainRoot },
+  );
+  assert.equal(resGitCheckoutNew.decision, 'deny');
 });
