@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex_mobile/data/services/pokedex_api_client.dart';
 import 'package:pokedex_mobile/domain/models/pokemon.dart';
@@ -303,4 +305,61 @@ void main() {
       expect(vm.items.map((p) => p.name), ['Charmander']);
     },
   );
+
+  test('selectType cancela un debounce de búsqueda pendiente evitando doble petición', () async {
+    final repo = _FakePokemonRepository(sample);
+    final vm = CatalogViewModel(
+      repository: repo,
+      searchDebounce: const Duration(milliseconds: 50),
+    );
+
+    await vm.loadInitial();
+    expect(repo.fetchCalls, 1);
+
+    vm.updateSearchQuery('pika');
+    await vm.selectType('Fuego');
+    expect(repo.fetchCalls, 2);
+
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(repo.fetchCalls, 2);
+    vm.dispose();
+  });
+
+  test(
+    'dispose con una petición pendiente no notifica ni lanza excepciones',
+    () async {
+      final completer = Completer<PokemonPage>();
+      final repo = _PendingRepository(completer);
+      final vm = CatalogViewModel(
+        repository: repo,
+        searchDebounce: Duration.zero,
+      );
+
+      final loadFuture = vm.loadInitial();
+      vm.dispose();
+      completer.complete(
+        const PokemonPage(items: [], total: 0, offset: 0, limit: 24),
+      );
+      await loadFuture;
+    },
+  );
+}
+
+class _PendingRepository implements PokemonRepository {
+  _PendingRepository(this._completer);
+
+  final Completer<PokemonPage> _completer;
+
+  @override
+  Future<PokemonPage> fetchPokemons({
+    String? type,
+    String? query,
+    int limit = 24,
+    int offset = 0,
+  }) => _completer.future;
+
+  @override
+  Future<Pokemon> fetchPokemonById(int id, {bool forceRefresh = false}) {
+    throw UnimplementedError();
+  }
 }

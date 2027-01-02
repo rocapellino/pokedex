@@ -305,14 +305,15 @@ jobs:
           LOCK_VERSION="$(node -e 'const l=require("./package-lock.json");process.stdout.write(l.packages[""].version)')"
           CHART_VERSION="$(grep -E '^version:' infra/helm/pokedex/Chart.yaml | head -n1 | awk '{print $2}' | tr -d '"')"
           CHART_APP_VERSION="$(grep -E '^appVersion:' infra/helm/pokedex/Chart.yaml | head -n1 | awk -F'"' '{print $2}')"
+          OPENAPI_VERSION="$(grep -E '^  version:' docs/api/openapi.yaml | head -n1 | awk -F'"' '{print $2}')"
           # ADR-003: la raíz sigue main; el tag del release lo fija la Application de pre-prod.
           GITOPS_TAG="$(grep -E 'targetRevision:' gitops/apps/app-proxmox-preprod.yaml | head -n1 | awk '{print $2}')"
 
           if [ "$PKG_VERSION" != "$VERSION" ] || [ "$LOCK_VERSION" != "$VERSION" ] || \
              [ "$CHART_VERSION" != "$VERSION" ] || [ "$CHART_APP_VERSION" != "$VERSION" ] || \
-             [ "$GITOPS_TAG" != "$NEW_TAG" ]; then
+             [ "$OPENAPI_VERSION" != "$VERSION" ] || [ "$GITOPS_TAG" != "$NEW_TAG" ]; then
             echo "❌ VER-001/REL-001: la metadata de versión no es coherente 1:1 con ${NEW_TAG}."
-            echo "   package.json=${PKG_VERSION} package-lock=${LOCK_VERSION} Chart.version=${CHART_VERSION} Chart.appVersion=${CHART_APP_VERSION} GitOps=${GITOPS_TAG}"
+            echo "   package.json=${PKG_VERSION} package-lock=${LOCK_VERSION} Chart.version=${CHART_VERSION} Chart.appVersion=${CHART_APP_VERSION} OpenAPI=${OPENAPI_VERSION} GitOps=${GITOPS_TAG}"
             exit 1
           fi
           node scripts/update-gitops-pin.ts --check
@@ -430,10 +431,11 @@ jobs:
           npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
           sed -i "s/^version: .*/version: ${VERSION}/" infra/helm/pokedex/Chart.yaml
           sed -i "s/^appVersion: .*/appVersion: \"${VERSION}\"/" infra/helm/pokedex/Chart.yaml
+          sed -i "s/^  version: .*/  version: \"${VERSION}\"/" docs/api/openapi.yaml
           node scripts/update-gitops-pin.ts --tag="${NEW_TAG}"
           # Imágenes publicadas y firmadas por ci.yaml para este commit (paso 8b).
           node scripts/update-image-digests.ts --api "${API_DIGEST}" --web "${WEB_DIGEST}"
-          git add package.json package-lock.json infra/helm/pokedex/Chart.yaml gitops/apps/ gitops/environments/ infra/helm/pokedex/values.prod.yaml
+          git add package.json package-lock.json infra/helm/pokedex/Chart.yaml gitops/apps/ gitops/environments/ infra/helm/pokedex/values.prod.yaml docs/api/openapi.yaml
           if git diff --cached --quiet; then
             echo "✅ Release y GitOps ya están sincronizados con ${NEW_TAG}."
             exit 0
@@ -505,6 +507,7 @@ jobs:
           - \`package.json\` (\`version\`)
           - \`package-lock.json\` (versión raíz)
           - \`infra/helm/pokedex/Chart.yaml\` (\`version\` y \`appVersion\`)
+          - \`docs/api/openapi.yaml\` (\`info.version\`)
           - \`gitops/apps/app-proxmox-preprod.yaml\`
           - \`gitops/apps/app-cloud.yaml\`
           - \`gitops/environments/*/values.yaml\` e \`infra/helm/pokedex/values.prod.yaml\` (digests verificados con Cosign)

@@ -1,6 +1,6 @@
 # 🎨 Maquetación y Sistema de Diseño de la Interfaz (UI/UX)
 
-Este documento describe la arquitectura visual, estructura de componentes, esquemas de distribución (wireframes) y lineamientos de diseño de usuario para la aplicación **Pokédex**, abarcando tanto el catálogo público como el panel administrativo (Backoffice) y los modales de detalle implementados en [`apps/frontend/public/`](../../apps/frontend/public).
+Este documento describe la arquitectura visual, estructura de componentes, esquemas de distribución (wireframes) y lineamientos de diseño de usuario para la aplicación **Pokédex**, abarcando tanto el catálogo público como el panel administrativo (Backoffice) y los modales de detalle implementados en [`apps/frontend/src/styles/`](../../apps/frontend/src/styles), sincronizados con la Fuente Única de Verdad [`docs/design/tokens.json`](../design/tokens.json).
 
 ---
 
@@ -99,16 +99,17 @@ El panel Backoffice proporciona control operativo completo para la gestión del 
 
 ## 2. Sistema de Tokens de Diseño
 
+Fuente única de verdad: [`docs/design/tokens.json`](../design/tokens.json) (verificada contra `apps/frontend/src/styles/02-tokens.css`, `12-types.css` y `apps/mobile/lib/ui/core/theme/pokedex_tokens.g.dart` mediante `npm run design:tokens:check`).
+
 | Token | Propósito | Valor Modo Oscuro | Valor Modo Claro |
 | :--- | :--- | :--- | :--- |
-| `color-bg-canvas` | Fondo base de la aplicación | `#0b0f19` | `#f8fafc` |
-| `color-bg-surface` | Contenedores y tarjetas | `#1f2937` | `#ffffff` |
-| `color-border-subtle` | Delimitadores y bordes | `#374151` | `#e2e8f0` |
-| `color-text-primary` | Texto principal y encabezados | `#ffffff` | `#0f172a` |
-| `color-text-secondary` | Subtítulos y etiquetas | `#9ca3af` | `#64748b` |
-| `color-brand-primary` | Acentos y acción primaria | `#ef4444` (Pokéball Red) | `#dc2626` |
-| `color-status-success` | Éxito / Estado saludable | `#10b981` | `#059669` |
-| `color-status-warning` | Advertencia / Atención | `#f59e0b` | `#d97706` |
+| `bgPrimary` (`--bg-primary`) | Fondo base de la aplicación | `#0b0f19` | `#f3f4f8` |
+| `bgSecondary` (`--bg-secondary`) | Superficies secundarias y paneles | `#111827` | `#ffffff` |
+| `textPrimary` (`--text-primary`) | Texto principal y encabezados | `#f9fafb` | `#0f172a` |
+| `textSecondary` (`--text-secondary`) | Subtítulos y etiquetas | `#9ca3af` | `#475569` |
+| `accentRed` (`--accent-red`) | Acentos y acción primaria | `#ef4444` | `#ef4444` |
+| `accentGreen` (`--accent-green`) | Éxito / Estado saludable | `#10b981` | `#10b981` |
+| `accentYellow` (`--accent-yellow`) | Advertencia / Atención | `#f59e0b` | `#f59e0b` |
 
 ---
 

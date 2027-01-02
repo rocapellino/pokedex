@@ -56,6 +56,15 @@ test('VER-001 🔒 Contrato de versión: package.json == package-lock.json == Ch
   // GitOps targetRevision de las hijas (paridad estricta validada por argocd_pinning)
   const gitopsTag = preprodApp.match(/targetRevision:\s*(\S+)/)?.[1];
   assert.equal(gitopsTag, `v${pkgVersion}`, `GitOps targetRevision (${gitopsTag}) debe ser v${pkgVersion}`);
+
+  // OpenAPI 3.1: info.version debe coincidir con package.json
+  const openapi = fs.readFileSync(path.join(ROOT_DIR, 'docs/api/openapi.yaml'), 'utf-8');
+  const openapiVersion = openapi.match(/^ {2}version:\s*["']?([^"'\s#]+)/m)?.[1];
+  assert.equal(
+    openapiVersion,
+    pkgVersion,
+    `docs/api/openapi.yaml info.version (${openapiVersion}) debe igualar package.json (${pkgVersion})`,
+  );
 });
 
 test('VER-002 🔒 /version expone versión y commit como metadatos independientes', () => {
@@ -102,6 +111,14 @@ test('VER-001 🔒 Fase promote del workflow sincroniza package-lock.json junto 
     'La fase tag debe verificar la coherencia de package-lock.json antes de taggear',
   );
   assert.ok(wf.includes('l.packages[""].version'), 'La fase tag debe leer packages[""].version de package-lock.json');
+  assert.ok(
+    wf.includes('sed -i "s/^  version: .*/  version: \\"${VERSION}\\"/" docs/api/openapi.yaml'),
+    'La fase promote debe actualizar info.version en docs/api/openapi.yaml',
+  );
+  assert.ok(
+    wf.includes('OPENAPI_VERSION='),
+    'La fase tag debe verificar la coherencia de docs/api/openapi.yaml antes de taggear',
+  );
 });
 
 test('AUD-DEP-LOCK-001 🔒 Paridad de descriptores: cada workspace de package-lock.json coincide con su package.json', () => {

@@ -13,7 +13,7 @@ enum PokemonClassification {
   /// Convierte el valor textual del contrato API en enum, o `null` si no aplica.
   static PokemonClassification? fromApiValue(String? value) {
     if (value == null) return null;
-    final normalized = value.trim().toLowerCase();
+    final normalized = value.trim().toLowerCase().replaceAll('í', 'i');
     for (final entry in PokemonClassification.values) {
       if (entry.apiValue == normalized) return entry;
     }

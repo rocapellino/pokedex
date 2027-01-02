@@ -113,5 +113,20 @@ void main() {
         expect(pokemon.evolutions.first.evolvesTo.length, 2);
       },
     );
+
+    test('acepta clasificación mítica con o sin tilde', () {
+      expect(
+        PokemonClassification.fromApiValue('mítico'),
+        PokemonClassification.mythical,
+      );
+      expect(
+        PokemonClassification.fromApiValue(' MÍTICO '),
+        PokemonClassification.mythical,
+      );
+      expect(
+        PokemonClassification.fromApiValue('mitico'),
+        PokemonClassification.mythical,
+      );
+    });
   });
 }

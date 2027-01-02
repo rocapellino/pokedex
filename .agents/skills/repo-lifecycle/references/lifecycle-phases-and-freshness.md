@@ -12,6 +12,7 @@ Después de ejecutar, `repo-lifecycle update` sincroniza lo que el cambio dejó 
 | :--- | :--- | :--- |
 | Inventario de tests | Se agregó, movió o eliminó un test | `npm run test:surface:update` |
 | `apps/frontend/nginx.conf` | Cambió `nginx.conf.template` | `npm run nginx:conf` |
+| `apps/mobile/lib/ui/core/theme/pokedex_tokens.g.dart` | Cambió `docs/design/tokens.json` | `npm run design:tokens:generate` |
 | Pines de digest en GitOps | Se publicó una imagen que debe promoverse | `npm run gitops:pin` (solo en flujo de release) |
 | Hechos del stack en skills | Cambió algo descrito en [methodology.md](../../_shared/methodology.md) §2 o en un `SKILL.md` | Editar la skill o reemplazar el dato por un enlace ([skill-contract.md](../../_shared/skill-contract.md)) |
 | Estado del hallazgo | Toda remediación de un `AUD-*` | Actualizar el tracker (ver ciclo de estados) |

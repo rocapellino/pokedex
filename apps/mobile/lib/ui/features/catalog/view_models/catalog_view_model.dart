@@ -50,6 +50,13 @@ class CatalogViewModel extends ChangeNotifier {
   bool _sortAscending = true;
   int _requestToken = 0;
   Timer? _debounceTimer;
+  bool _disposed = false;
+
+  void _safeNotifyListeners() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
 
   /// Elementos visibles aplicando filtros locales y criterio de ordenamiento.
   List<Pokemon> get items => List.unmodifiable(_computeVisibleItems());
@@ -110,7 +117,7 @@ class CatalogViewModel extends ChangeNotifier {
         : type.trim();
     if (_selectedType == normalized) return;
     _selectedType = normalized;
-    notifyListeners();
+    _safeNotifyListeners();
     await _loadPage(reset: true);
   }
 
@@ -122,21 +129,21 @@ class CatalogViewModel extends ChangeNotifier {
         : null;
     if (_selectedGeneration == normalized) return;
     _selectedGeneration = normalized;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Filtra localmente por clasificación (`legendario` / `mitico`).
   void selectClassification(PokemonClassification? classification) {
     if (_selectedClassification == classification) return;
     _selectedClassification = classification;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Activa o desactiva el filtro local de especies con megaevolución.
   void setOnlyMega(bool value) {
     if (_onlyMega == value) return;
     _onlyMega = value;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Cambia el criterio y sentido de ordenamiento del catálogo.
@@ -145,7 +152,7 @@ class CatalogViewModel extends ChangeNotifier {
     if (_sortKey == key && _sortAscending == nextAscending) return;
     _sortKey = key;
     _sortAscending = nextAscending;
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Restablece el orden natural por número de Pokédex ascendente.
@@ -199,10 +206,10 @@ class CatalogViewModel extends ChangeNotifier {
     _sortAscending = nextSortAscending;
 
     if (typeChanged) {
-      notifyListeners();
+      _safeNotifyListeners();
       await _loadPage(reset: true);
     } else if (anyChanged) {
-      notifyListeners();
+      _safeNotifyListeners();
     }
   }
 
@@ -211,7 +218,7 @@ class CatalogViewModel extends ChangeNotifier {
     final normalized = query.trim();
     if (_searchQuery == normalized) return;
     _searchQuery = normalized;
-    notifyListeners();
+    _safeNotifyListeners();
 
     _debounceTimer?.cancel();
     if (searchDebounce == Duration.zero) {
@@ -234,7 +241,7 @@ class CatalogViewModel extends ChangeNotifier {
     _onlyMega = false;
     _sortKey = CatalogSortKey.id;
     _sortAscending = true;
-    notifyListeners();
+    _safeNotifyListeners();
     await _loadPage(reset: true);
   }
 
@@ -300,6 +307,9 @@ class CatalogViewModel extends ChangeNotifier {
   }
 
   Future<void> _loadPage({required bool reset}) async {
+    if (reset) {
+      _debounceTimer?.cancel();
+    }
     final token = ++_requestToken;
     final offset = reset ? 0 : _loadedItems.length;
 
@@ -310,7 +320,7 @@ class CatalogViewModel extends ChangeNotifier {
       _isLoadingMore = true;
       _errorMessage = null;
     }
-    notifyListeners();
+    _safeNotifyListeners();
 
     try {
       final page = await _repository.fetchPokemons(
@@ -320,8 +330,8 @@ class CatalogViewModel extends ChangeNotifier {
         offset: offset,
       );
 
-      // Descarta respuestas tardías si el usuario lanzó otra consulta.
-      if (token != _requestToken) return;
+      // Descarta respuestas tardías si el usuario lanzó otra consulta o el VM fue descartado.
+      if (_disposed || token != _requestToken) return;
 
       if (reset) {
         _loadedItems
@@ -338,22 +348,23 @@ class CatalogViewModel extends ChangeNotifier {
       _total = page.total;
       _errorMessage = null;
     } on PokedexApiException catch (error) {
-      if (token != _requestToken) return;
+      if (_disposed || token != _requestToken) return;
       _errorMessage = error.message;
     } on Object {
-      if (token != _requestToken) return;
+      if (_disposed || token != _requestToken) return;
       _errorMessage = 'Ocurrió un error inesperado al cargar el catálogo.';
     } finally {
-      if (token == _requestToken) {
+      if (!_disposed && token == _requestToken) {
         _isLoading = false;
         _isLoadingMore = false;
-        notifyListeners();
+        _safeNotifyListeners();
       }
     }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _debounceTimer?.cancel();
     super.dispose();
   }

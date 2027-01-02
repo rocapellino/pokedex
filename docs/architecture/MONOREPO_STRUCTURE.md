@@ -89,10 +89,13 @@ pokedex/
 │       │   ├── backoffice.ts     # Operaciones CRUD, autenticación y telemetría
 │       │   ├── theme.ts          # Selector de tema (Claro / Oscuro / Sistema) Zero-FOUC
 │       │   ├── sanitizer.ts      # Envoltorio de seguridad DOMPurify anti-XSS
+│       │   ├── styles/           # Estilos modulares CSS (01-fonts.css..14-evolutions-advanced.css, backoffice.css)
 │       │   └── types.ts          # Tipos e interfaces de Pokémon
-│       └── public/               # Assets estáticos servidos al navegador (CSS, favicon)
-│           ├── css/              # Estilos visuales con variables CSS y glassmorphism
-│           └── favicon.*         # Iconografía y branding
+│       └── public/               # Assets estáticos servidos al navegador
+│           ├── fonts/            # Fuentes autoalojadas (Outfit y Space Grotesk en .woff2)
+│           ├── favicon.*         # Iconografía y branding
+│           ├── robots.txt        # Directivas de rastreo para buscadores
+│           └── theme-init.js     # Inicialización temprana de tema Zero-FOUC
 │   └── mobile/                   # Cliente móvil multiplataforma (Flutter / Dart) — Android e iOS
 │       ├── pubspec.yaml          # Dependencias y metadatos de pokedex_mobile
 │       ├── analysis_options.yaml # Reglas estáticas de flutter_lints
@@ -117,7 +120,6 @@ pokedex/
 │   ├── helm/pokedex/             # Chart oficial de Helm 4 (Deployments, PgBouncer, HPA, NetPols)
 │   ├── k8s/                      # ClusterPolicy de Kyverno para verificación de firmas Cosign y ESO
 │   ├── opentofu/                 # Entornos Proxmox VE (on-premise), lab y cloud-template (blueprint prod)
-│   ├── proxmox/                  # Plantillas Cloud-Init y contenedores LXC on-premise
 │   └── ansible/                  # Playbooks de baseline de nodos y hardening de firewall UFW
 ├── gitops/                       # GitOps con ArgoCD
 │   ├── apps/                     # Definiciones de ArgoCD Applications (app-proxmox-preprod, app-cloud)
@@ -129,6 +131,7 @@ pokedex/
 │   ├── audits/                   # Evidencia histórica fechada (nunca SSOT actual)
 │   ├── best-practices/           # Guías de Dockerfiles seguros y estándares de ingeniería
 │   ├── decisions/                # Registros de Decisión Arquitectónica (ADRs)
+│   ├── design/                   # SSOT de design tokens compartidos web/móvil (tokens.json)
 │   ├── devops/                   # Guías de workflows CI/CD, branching y stack tecnológico
 │   ├── operations/               # Procedimientos operativos, DR, retención y referencia Taskfile
 │   ├── runbooks/                 # Manuales operativos de Helm, Proxmox, DR, HPA y pruebas de estrés

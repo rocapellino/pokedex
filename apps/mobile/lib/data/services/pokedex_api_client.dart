@@ -78,7 +78,7 @@ class PokedexApiClient {
     if (response.statusCode != 200) {
       throw PokedexApiException(
         _extractErrorMessage(
-          utf8.decode(response.bodyBytes),
+          utf8.decode(response.bodyBytes, allowMalformed: true),
           fallback: 'No se pudo cargar el catálogo de Pokémon.',
         ),
         statusCode: response.statusCode,
@@ -133,7 +133,7 @@ class PokedexApiClient {
     if (response.statusCode != 200) {
       throw PokedexApiException(
         _extractErrorMessage(
-          utf8.decode(response.bodyBytes),
+          utf8.decode(response.bodyBytes, allowMalformed: true),
           fallback: 'No se pudo cargar el detalle del Pokémon #$id.',
         ),
         statusCode: response.statusCode,

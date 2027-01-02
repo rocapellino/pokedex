@@ -38,6 +38,32 @@ test('🔐 Checkov: el job de IaC sigue bloqueando y además sube su SARIF a Cod
   );
 });
 
+test('🔐 Checkov: .checkov.yaml restringe los mismos frameworks que el job validate-checkov de CI', () => {
+  const job = workflow('infra.yaml').jobs['validate-checkov'];
+  const checkovStep = job.steps.find((step: { uses?: string }) =>
+    String(step.uses ?? '').startsWith('bridgecrewio/checkov-action@'),
+  );
+  assert.ok(checkovStep, 'validate-checkov debe ejecutar checkov-action');
+
+  const ciFrameworks = String(checkovStep.with.framework ?? '')
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .sort();
+  assert.ok(ciFrameworks.length > 0, 'infra.yaml debe declarar framework en validate-checkov');
+
+  const localConfig = readYaml<{ framework?: string[] }>('.checkov.yaml');
+  const localFrameworks = [...(localConfig.framework ?? [])]
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .sort();
+  assert.deepEqual(
+    localFrameworks,
+    ciFrameworks,
+    '.checkov.yaml debe declarar los mismos frameworks que validate-checkov en infra.yaml (AUD-OPS-CHECKOV-001)',
+  );
+});
+
 // ==============================================================================
 // AUD-CI-PIPE-001: `grep -q` no debe cerrar una tubería cuyo productor sigue escribiendo
 // ==============================================================================

@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Pokédex Public API
-  version: "1.125.1"
+  version: "1.127.1"
   description: >
     Contrato OpenAPI 3.1 de los endpoints públicos consumidos por el cliente
     móvil multiplataforma Flutter (Android e iOS en apps/mobile), alineado con
