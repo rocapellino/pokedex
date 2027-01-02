@@ -172,4 +172,31 @@ void main() {
       themeController.dispose();
     },
   );
+
+  testWidgets(
+    'actualiza el contador de cabecera al activar un filtro local sin coincidencia',
+    (tester) async {
+      final repo = _StubRepository(fixtures);
+      final vm = CatalogViewModel(
+        repository: repo,
+        searchDebounce: Duration.zero,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PokedexTheme.light(),
+          home: CatalogScreen(viewModel: vm, repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 resultados'), findsOneWidget);
+
+      vm.selectGeneration(2);
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 de 2 cargados'), findsOneWidget);
+      expect(find.text('2 resultados'), findsNothing);
+    },
+  );
 }

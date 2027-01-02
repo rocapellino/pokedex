@@ -91,6 +91,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 children: [
                   _CatalogGlassHeader(
                     total: viewModel.total,
+                    visibleCount: viewModel.items.length,
+                    loadedCount: viewModel.loadedCount,
+                    hasLocalFilters: viewModel.hasLocalFilters,
                     isLoading: viewModel.isLoading,
                     onRefresh: viewModel.refresh,
                     themeModeController: themeController,
@@ -184,12 +187,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
 class _CatalogGlassHeader extends StatelessWidget {
   const _CatalogGlassHeader({
     required this.total,
+    required this.visibleCount,
+    required this.loadedCount,
+    required this.hasLocalFilters,
     required this.isLoading,
     required this.onRefresh,
     required this.themeModeController,
   });
 
   final int total;
+  final int visibleCount;
+  final int loadedCount;
+  final bool hasLocalFilters;
   final bool isLoading;
   final VoidCallback onRefresh;
   final ThemeModeController? themeModeController;
@@ -236,7 +245,16 @@ class _CatalogGlassHeader extends StatelessWidget {
                           height: 1.1,
                         ),
                       ),
-                      if (total > 0)
+                      if (hasLocalFilters && loadedCount > 0)
+                        Text(
+                          '$visibleCount de $loadedCount cargados',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: tokens.surfaces.textSecondary,
+                          ),
+                        )
+                      else if (total > 0)
                         Text(
                           '$total resultados',
                           maxLines: 1,

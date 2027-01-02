@@ -40,6 +40,37 @@ void main() {
         );
       },
     );
+
+    test(
+      'normaliza mayúsculas, espacios y diacríticos al resolver tipos elementales',
+      () {
+        expect(pokemonTypeColor('fuego'), pokemonTypeColor('Fuego'));
+        expect(pokemonTypeColor('Electrico'), pokemonTypeColor('Eléctrico'));
+        expect(pokemonTypeColor('  dragon '), pokemonTypeColor('Dragón'));
+        expect(
+          pokemonTypePalette('psiquico').label,
+          pokemonTypePalette('Psíquico').label,
+        );
+        expect(
+          pokemonTypePalette('electrico').color,
+          pokemonTypePalette('Eléctrico').color,
+        );
+      },
+    );
+
+    test('normaliza mayúsculas, espacios y diacríticos al resolver tipos elementales', () {
+      expect(pokemonTypeColor('fuego'), pokemonTypeColor('Fuego'));
+      expect(pokemonTypeColor('Electrico'), pokemonTypeColor('Eléctrico'));
+      expect(pokemonTypeColor('  dragon '), pokemonTypeColor('Dragón'));
+      expect(
+        pokemonTypePalette('psiquico').label,
+        pokemonTypePalette('Psíquico').label,
+      );
+      expect(
+        pokemonTypePalette('electrico').color,
+        pokemonTypePalette('Eléctrico').color,
+      );
+    });
   });
 
   group('Widgets de identidad visual', () {

@@ -12,13 +12,33 @@ final List<String> supportedPokemonTypes = pokemonTypeColors.keys.toList(
   growable: false,
 );
 
+String _normalizeTypeKey(String raw) {
+  return raw
+      .trim()
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll('ü', 'u')
+      .replaceAll('ñ', 'n');
+}
+
+final Map<String, PokemonTypePalette> _normalizedTypePalettes =
+    Map.unmodifiable({
+      for (final entry in PokedexDesignTokensData.pokemonTypePalettes.entries)
+        _normalizeTypeKey(entry.key): entry.value,
+    });
+
 /// Devuelve el color semántico asociado a un tipo elemental en español.
 Color pokemonTypeColor(String type) =>
-    pokemonTypeColors[type] ?? const Color(0xFF9CA3AF);
+    _normalizedTypePalettes[_normalizeTypeKey(type)]?.color ??
+    const Color(0xFF9CA3AF);
 
 /// Devuelve la paleta completa (sólida, texto WCAG y oficial) para un tipo en español.
 PokemonTypePalette pokemonTypePalette(String type) =>
-    PokedexDesignTokensData.pokemonTypePalettes[type] ??
+    _normalizedTypePalettes[_normalizeTypeKey(type)] ??
     PokedexDesignTokensData.pokemonTypePalettes['Normal']!;
 
 /// Devuelve el color de tier de una estadística base según los umbrales de la SSOT.
