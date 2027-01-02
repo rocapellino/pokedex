@@ -169,44 +169,41 @@ void main() {
       },
     );
 
-    test(
-      'maneja cuerpos de error HTTP con bytes no-UTF8 sin lanzar FormatException',
-      () async {
-        final mockClient = MockClient((_) async {
-          return http.Response.bytes(
-            const [0xFF, 0xFE, 0xFD],
+    test('maneja cuerpos de error HTTP con bytes no-UTF8 sin lanzar FormatException', () async {
+      final mockClient = MockClient((_) async {
+        return http.Response.bytes(
+          const [0xFF, 0xFE, 0xFD],
+          502,
+          headers: const {'content-type': 'text/plain'},
+        );
+      });
+
+      final api = PokedexApiClient(
+        baseUri: Uri.parse('http://localhost:3000'),
+        client: mockClient,
+      );
+
+      expect(
+        () => api.getPokemons(),
+        throwsA(
+          isA<PokedexApiException>().having(
+            (error) => error.statusCode,
+            'statusCode',
             502,
-            headers: const {'content-type': 'text/plain'},
-          );
-        });
-
-        final api = PokedexApiClient(
-          baseUri: Uri.parse('http://localhost:3000'),
-          client: mockClient,
-        );
-
-        expect(
-          () => api.getPokemons(),
-          throwsA(
-            isA<PokedexApiException>().having(
-              (error) => error.statusCode,
-              'statusCode',
-              502,
-            ),
           ),
-        );
-        expect(
-          () => api.getPokemonById(1),
-          throwsA(
-            isA<PokedexApiException>().having(
-              (error) => error.statusCode,
-              'statusCode',
-              502,
-            ),
+        ),
+      );
+      expect(
+        () => api.getPokemonById(1),
+        throwsA(
+          isA<PokedexApiException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            502,
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
 
     test('maneja cuerpos de error HTTP con bytes no-UTF8 sin lanzar FormatException', () async {
       final mockClient = MockClient((_) async {

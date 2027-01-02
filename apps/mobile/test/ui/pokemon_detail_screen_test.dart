@@ -270,4 +270,84 @@ void main() {
       expect(find.byType(PokemonTypeBadge), findsWidgets);
     },
   );
+
+  testWidgets(
+    'permite navegación evolutiva encadenada sin colisiones de Hero',
+    (tester) async {
+      const bulbasaur = Pokemon(
+        id: 1,
+        name: 'Bulbasaur',
+        imageUrl: 'https://example.com/1.png',
+        primaryType: 'Planta',
+        types: ['Planta'],
+        characteristics: PokemonCharacteristics(
+          weightKg: 6.9,
+          heightMeters: 0.7,
+          power: 49,
+        ),
+        abilities: ['Espesura'],
+        evolutions: [
+          EvolutionNode(id: 1, name: 'Bulbasaur'),
+          EvolutionNode(id: 2, name: 'Ivysaur', method: 'Nivel 16'),
+        ],
+      );
+      const ivysaur = Pokemon(
+        id: 2,
+        name: 'Ivysaur',
+        imageUrl: 'https://example.com/2.png',
+        primaryType: 'Planta',
+        types: ['Planta'],
+        characteristics: PokemonCharacteristics(
+          weightKg: 13.0,
+          heightMeters: 1.0,
+          power: 62,
+        ),
+        abilities: ['Espesura'],
+        evolutions: [
+          EvolutionNode(id: 1, name: 'Bulbasaur'),
+          EvolutionNode(id: 2, name: 'Ivysaur', method: 'Nivel 16'),
+        ],
+      );
+      final repo = _MapDetailRepository({1: bulbasaur, 2: ivysaur});
+      final vm = PokemonDetailViewModel(repository: repo, pokemonId: 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PokedexTheme.light(),
+          home: PokemonDetailScreen(viewModel: vm, repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('#2 Ivysaur (Nivel 16)'), 200);
+      await tester.tap(find.text('#2 Ivysaur (Nivel 16)'));
+      await tester.pumpAndSettle();
+      expect(find.text('#0002 · Ivysaur'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('#1 Bulbasaur'), 200);
+      await tester.tap(find.text('#1 Bulbasaur'));
+      await tester.pumpAndSettle();
+      expect(find.text('#0001 · Bulbasaur'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _MapDetailRepository implements PokemonRepository {
+  _MapDetailRepository(this.entries);
+
+  final Map<int, Pokemon> entries;
+
+  @override
+  Future<PokemonPage> fetchPokemons({
+    String? type,
+    String? query,
+    int limit = 24,
+    int offset = 0,
+  }) async => const PokemonPage(items: [], total: 0, offset: 0, limit: 24);
+
+  @override
+  Future<Pokemon> fetchPokemonById(int id, {bool forceRefresh = false}) async {
+    return entries[id]!;
+  }
 }
